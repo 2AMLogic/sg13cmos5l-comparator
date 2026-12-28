@@ -1,0 +1,88 @@
+# 0001: Target specification
+
+- **Status**: proposed
+- **Date**: 2026-12-28
+- **Issue**: [#1](https://github.com/2AMLogic/sg13cmos5l-comparator/issues/1)
+- **Changes spec rows**: yes. Needs an EE review, a market review and operator
+  ratification.
+- **Table**: [`../target-spec.md`](../target-spec.md)
+- **Supersedes**: none
+
+## Context
+
+The README carried a draft table taken mostly from
+[sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/spec/decision-records/0002-target-spec-ratification.md).
+This repo has no design, testbench or result. Every value below is therefore a
+target set before evidence exists here. The sibling's results say how hard a row
+is likely to be. They are not results of this block.
+
+The sibling misses noise and kickback charge before layout, and decision time
+after it. None of those targets is relaxed here.
+
+## Decision
+
+Ratify, partially, the table in `../target-spec.md`.
+
+- **Ratified:** rows 1, 2, 4–10 and 13; the 0.600 V value of row 3; the stretch
+  of row 11.
+- **Not ratified (open):** the common-mode range of row 3, the power target of
+  row 11, and row 12 (area). `target-spec.md` names the missing evidence.
+
+No numeric target or stretch differs from the README draft. No row is dropped
+and none is added. The draft's sentence on temperature and the 45-point grid is
+now the "Grid" condition.
+
+## Changes from the draft other than values
+
+Each of these fixes what a number means. The reviewers should judge them as they
+would a value.
+
+| # | change | effect | reason |
+|---|---|---|---|
+| 4 | Offset graded as \|mean\| + 3σ, not 3σ alone | tighter | 3σ alone hides a systematic offset, which layout can introduce and a user sees in full. On a symmetric schematic the mean is zero apart from sampling error. |
+| 4 | 200 draws per point (sibling whole latch: 60) | more precise | 60 draws were too few for the sibling's yield report, which needed 183. |
+| 5 | Every point must meet the noise target; the sibling graded the 45-point mean | tighter | Rows 4 and 6–10 are graded at every point. A mean lets hot corners exceed the target unseen (the sibling's points ran up to 1.77 mV against a 1.305 mV mean). |
+| 5 | At least 400 trials per rung (sibling: 80) | more precise | Worst-point grading needs less scatter per point. |
+| 5 | Internal noise injection is required | tighter | Input-only injection is a lower bound. |
+| 9 | Charge must be integrated directly, with a checked instrument | tighter | The sibling's peak-volts estimate read 2.2 times low. |
+| 10 | The quantity is named "signal-dependent" differential residue | states the source's quantity | The draft cites the sibling and says "Met there"; what the sibling met is the signal-dependent part. Read literally, "differential" could also include a fixed part, so this could be seen as narrower. Raw displacements are reported. |
+| 6–8 | A netlist without fingers and junctions cannot grade timing | tighter | `CLAUDE.md`; on the sibling, drawn devices broke decision time at 24 of 45 corners before wires. |
+| 4–12 | "Applies to" stated per row | none on values | Issue #1. |
+
+## Judgment and use
+
+No user set any value. The noise target is judgment that is consistent with an
+8-bit, 1.2 V peak-to-peak differential converter (0.31 effective bit lost). The
+offset target is judgment; the same converter's LSB is shown for scale only.
+The arithmetic is in `target-spec.md`.
+
+## Alternatives considered
+
+- **Leave noise and kickback unratified until a circuit meets them.** Rejected:
+  it lets the circuit set the target.
+- **Relax them to the sibling's measurements.** Rejected: `CLAUDE.md`.
+- **Tighten noise to suit a 10-bit converter.** Rejected: nobody has asked for
+  one, and the port already misses the present value.
+- **Keep the sibling's grid-mean rule for noise.** Simpler and comparable with
+  the sibling. Rejected for the reason in the table; the mean is still reported
+  so the comparison can be made.
+- **Set a power target from the sibling's 22.9–29.5 µW.** Rejected: that figure
+  is set by a test current.
+
+## Risks
+
+- The noise and kickback targets may be unreachable together with this circuit.
+  Issue #5 compares other circuits. A miss is recorded, not relaxed.
+- Taking the worst of 45 noisy noise estimates biases the graded figure upward,
+  by roughly 15 % if all points were truly equal. It can cause a false fail, not
+  make a false pass more likely.
+- The noise injection is a model. Excluded sources (for example 1/f) can only
+  raise the true figure.
+- Rows 6 and 7 are separate limits. A circuit near the row 6 limit needs τ near
+  80 ps to meet row 7, much less than the row 8 limit of 250 ps.
+
+## Consequences
+
+- Issues #2–#6 run against this table. #6's offset bench follows row 4.
+- The bench work must supply internal noise injection and a direct charge
+  instrument before rows 5 and 9 can be graded.

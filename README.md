@@ -24,8 +24,8 @@ Design stage: spec
      Area (measured, post-layout): the as-built area of a DRC-clean,
      LVS-matched layout, as a number with units (e.g. 1.059 mm²), taken from
      this repo's own committed measurement. Never a target, a plan, or an
-     estimate — the ratified bound is the AREA row of the target-specification
-     table below. Until a layout exists, the literal "not yet measured".
+     estimate — any ratified bound is the Area row of spec/target-spec.md.
+     Until a layout exists, the literal "not yet measured".
 
      Design stage: exactly one token, from this ladder, in order —
      spec | schematic-sim | layout-DRC-LVS-clean | extracted-verified | silicon
@@ -54,7 +54,7 @@ Not here, and what each item waits on:
   both. Issue #5 compares the two circuit changes nobody has tried on this
   device set.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
-  The draft specifies one common-mode voltage only.
+  The spec states one common-mode voltage only.
 
 ## Built agent-native
 
@@ -67,36 +67,18 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using IHP SG13CMOS5L, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #1)
+## Target specification
 
-| Parameter | Target | Stretch | Source, and what must be re-derived |
-|---|---|---|---|
-| Supply | 1.2 V ±10 % (1.08–1.32 V), low-voltage devices | — | [sg13g2-comparator] |
-| Clock | 33.3 MHz (30 ns period, 10 ns strobe) | — | [sg13g2-comparator]. A test condition, not a speed limit |
-| Input common mode | 0.600 V; range OPEN | — | [sg13g2-comparator]. Its range study ended without a supported range |
-| Offset, 3σ, uncalibrated | ≤ 15 mV | ≤ 8 mV | [sg13g2-comparator]. Statistical row; needs Monte Carlo on the whole latch |
-| Input-referred noise | ≤ 1.0 mV rms, whole latch, transient noise | ≤ 0.6 mV rms | [sg13g2-comparator]. Missed there: 1.305 mV rms grid mean |
-| Decision time at 50 mV overdrive | ≤ 1.5 ns | ≤ 0.8 ns | [sg13g2-comparator]. Met before layout, missed after layout at 43 of 45 corners |
-| Decision time at 0.1 mV overdrive | ≤ 2.0 ns | — | [sg13g2-comparator]. No valid value after layout |
-| Regeneration time constant | ≤ 250 ps | — | [sg13g2-comparator]. Met before layout |
-| Kickback charge, per side | ≤ 25 fC peak, into 1 kΩ and 100 fF | ≤ 8 fC | [sg13g2-comparator]. Missed there at 39 of 45 points |
-| Kickback residue, differential | ≤ 100 µV after a 30 ns cycle, 1 GΩ and 1 pF source | ≤ 30 µV | [sg13g2-comparator]. Met there |
-| Average power | OPEN | ≤ 20 µW at 33.3 MHz, bias included | [sg13g2-comparator] has no target. About 95 % of its power is a 20 µA bias current that was a test setting, not a design choice |
-| Area | OPEN | — | The sibling's target table has no area row |
-| Signoff | DRC and LVS clean; all rows re-checked on the extracted netlist | — | Practice of the sibling blocks |
+The targets, their test conditions and what stays open are in
+[`spec/target-spec.md`](spec/target-spec.md). The decision record,
+[DR-0001](spec/decision-records/0001-target-spec-ratification.md), carries the
+ratification status. No target has a result yet.
 
-Temperature is −40 to 125 °C on every row. Grids cover five MOS corners and
-three supplies (45 points). A schematic pass does not settle a row: this table
-is meant to hold on the extracted netlist too.
-
-[sg13g2-comparator]: https://github.com/2AMLogic/sg13g2-comparator#target-specification-ratified--dr-0002
-
-Issue #1 takes this target spec through review. A separate EE reviewer and a
-separate market reviewer, neither the author of the PR or of the design, read centrally pinned
-instructions and record their reviews against the PR's current head; the
-operator then ratifies, and the `2am/ratification` status turns green. The
-review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+A separate EE reviewer and a separate market reviewer, neither the author of the
+PR or of the design, read centrally pinned instructions and record their reviews
+against the PR's head; the operator then ratifies, and the `2am/ratification`
+status turns green. The review instructions are not stored in this repo, and a
+new push to the PR starts the reviews over.
 
 ## Repo layout
 
@@ -105,7 +87,7 @@ design/        schematics (xschem)
 layout/        physical verification (DRC/LVS) + its tooling; artifact locations set by the adopted flow
 measurements/  silicon characterization (empty until tape-out)
 sim/           analog testbenches + PVT corner results
-spec/          ratified spec + decision records
+spec/          target spec + decision records
 ```
 
 ## License
