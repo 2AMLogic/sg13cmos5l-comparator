@@ -51,8 +51,11 @@ has no way to know in advance.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -106,6 +109,14 @@ class PdkNotFound(RuntimeError):
     """Raised when no usable PDK install can be located."""
 
 
+class PdkRefused(PdkNotFound):
+    """An install was found but is not the one ``sim/pdk.json`` pins."""
+
+
+#: Install marker the fleet PDK store writes into the variant directory.
+STORE_MARKER = ".pdk-store.json"
+
+
 @dataclass(frozen=True)
 class Pdk:
     """A located PDK install."""
@@ -116,6 +127,12 @@ class Pdk:
     source: str           # how it was found (for provenance)
     model_lib_rel: str    # relative path to the model .lib file, from config
     design_include_rel: str | None = None
+    #: Compiled (OSDI) device models the harness loads, relative to the variant.
+    osdi_rel: tuple[str, ...] = ()
+
+    @property
+    def osdi(self) -> tuple[Path, ...]:
+        return tuple(self.path / rel for rel in self.osdi_rel)
 
     @property
     def model_lib(self) -> Path:
@@ -129,12 +146,35 @@ class Pdk:
 
     @property
     def version(self) -> str:
-        """Best-effort install revision, if the PDK records one in SOURCES."""
+        """Best-effort install revision.
+
+        First hit wins: ``<variant>/SOURCES``, ``<root>/.pdk-revision``, the
+        root's own git HEAD, then the fleet store marker (which must name this
+        variant). Same order as ``sim/env.sh`` after ``SOURCES``.
+        """
         sources = self.path / "SOURCES"
         if sources.is_file():
             text = sources.read_text().strip()
             if text:
                 return text.splitlines()[0].strip()
+        root = self.path.parent
+        marker = root / ".pdk-revision"
+        if marker.is_file():
+            lines = marker.read_text().strip().splitlines()
+            return lines[0].strip() if lines else "unknown"
+        if (root / ".git").exists():  # never an ancestor repo's HEAD
+            proc = subprocess.run(
+                ["git", "-C", str(root), "rev-parse", "HEAD"],
+                capture_output=True, text=True, check=False,
+            )
+            if proc.returncode == 0:
+                return proc.stdout.strip()
+        try:
+            store = json.loads((self.path / STORE_MARKER).read_text())
+            if str(store["name"]).strip() == self.path.name:
+                return str(store["version"]).strip()
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         return "unknown"
 
     def provenance(self) -> dict:
@@ -184,14 +224,88 @@ def _is_valid_variant_dir(path: Path, model_lib_rel: str) -> bool:
     return (path / model_lib_rel).is_file()
 
 
+_INCLUDE_RE = re.compile(
+    r"""^\s*\.(include|inc|lib)\s+(?:"([^"]+)"|'([^']+)'|(\S+))(\s+\S+)?""", re.IGNORECASE
+)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def file_hashes(pdk: Pdk) -> dict:
+    """SHA-256 of every model file the deck can reach, and of each OSDI object.
+
+    Follows ``.include`` / ``.lib <file> <section>`` from the model library and
+    design include across all their sections. Keys are relative to the PDK
+    root, so a record carries no machine path.
+    """
+    def key(path: Path) -> str:
+        return Path(os.path.relpath(path, pdk.path.parent)).as_posix()
+
+    models: dict[str, str] = {}
+    queue = [pdk.model_lib] + ([pdk.design_include] if pdk.design_include else [])
+    while queue:
+        path = Path(os.path.abspath(queue.pop()))
+        if key(path) in models:
+            continue
+        models[key(path)] = _sha256(path)
+        for line in path.read_text(errors="replace").splitlines():
+            match = _INCLUDE_RE.match(line)
+            # ``.lib <name>`` (one token) opens a section; it includes nothing.
+            if not match or (match.group(1).lower() == "lib" and not match.group(5)):
+                continue
+            queue.append(path.parent / next(g for g in match.group(2, 3, 4) if g))
+    return {
+        "models": dict(sorted(models.items())),
+        "osdi": {key(path): _sha256(path) for path in pdk.osdi},
+    }
+
+
+def _check_pin(pdk: Pdk, sim_dir: Path) -> None:
+    """Refuse an install that is not what the committed ``sim/pdk.json`` pins.
+
+    Reads the committed file only, so ``pdk.local.json`` can say where the
+    PDK is but cannot move the pin.
+    """
+    path = sim_dir / CONFIG_FILENAME
+    pin = json.loads(path.read_text()) if path.is_file() else {}
+    name, revision, sibling = pin.get("pdk"), pin.get("revision"), pin.get("sibling")
+    if name and pdk.path.name != name:
+        raise PdkRefused(f"PDK_NAME_MISMATCH: resolved {pdk.path}, sim/pdk.json pins {name!r}")
+    if sibling and not (pdk.path.parent / sibling / "libs.tech/ngspice/models").is_dir():
+        raise PdkRefused(
+            f"SIBLING_MISSING: {sibling} is not installed next to {pdk.path}; "
+            "the SG13CMOS5L model files depend on it"
+        )
+    if revision and pdk.version != revision:
+        raise PdkRefused(
+            f"PDK_REVISION_MISMATCH: installed {pdk.version} at {pdk.path}, "
+            f"sim/pdk.json pins {revision}"
+        )
+    missing = [str(p) for p in pdk.osdi if not p.is_file()]
+    if missing:
+        raise PdkRefused(
+            "OSDI_MISSING: " + ", ".join(missing) + " (sim/README.md 'OSDI build')"
+        )
+
+
 def find_pdk(sim_dir: Path | None = None) -> Pdk:
-    """Locate a PDK install, or raise :class:`PdkNotFound` / :class:`PdkConfigError`."""
+    """Locate the pinned PDK install, or raise :class:`PdkNotFound` (including
+    :class:`PdkRefused`) / :class:`PdkConfigError`."""
     sim_dir = sim_dir or SIM_DIR
+    pdk = _locate_pdk(sim_dir)
+    _check_pin(pdk, sim_dir)
+    return pdk
+
+
+def _locate_pdk(sim_dir: Path) -> Pdk:
     config = _load_config(sim_dir)
 
     name = _require_config(config, "name", sim_dir)
     model_lib_rel = _require_config(config, "model_lib", sim_dir)
     design_include_rel = config.get("design_include")
+    osdi_rel = tuple(config.get("osdi_preload") or ())
     variant = os.environ.get("PDK") or config.get("variant") or config.get("default_variant")
     if not variant:
         raise PdkConfigError(
@@ -210,6 +324,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
         return Pdk(
             name=name, path=path, variant=path.name, source=env_var,
             model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+            osdi_rel=osdi_rel,
         )
 
     tried: list[str] = []
@@ -222,6 +337,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
             return Pdk(
                 name=name, path=path, variant=variant, source="PDK_ROOT",
                 model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+                osdi_rel=osdi_rel,
             )
 
     roots = list(config.get("search_roots") or ()) + list(BUILTIN_SEARCH_ROOTS)
@@ -232,6 +348,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
             return Pdk(
                 name=name, path=path, variant=variant, source=f"search_root:{root}",
                 model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+                osdi_rel=osdi_rel,
             )
 
     raise PdkNotFound(

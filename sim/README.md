@@ -1,3 +1,89 @@
 # sim
 
-Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md); testbenches and results are empty until there is something to simulate.
+ngspice testbenches and results. `harness/` is the runner (`harness/README.md`).
+Each experiment is `<slug>/testbench/`, with `records/`, `corners/` and
+`netlist-snapshots/` added by recorded runs. Records are append-only.
+
+| File | What it pins |
+|---|---|
+| `pdk.json` | IHP-Open-PDK `dev` commit, the model library, the OSDI object the harness loads |
+| `toolchain.json` | ngspice floor (43; ngspice 42 cannot load these models) |
+| `env.sh` | finds the PDK and refuses a wrong one (copied from `sg13cmos5l-bandgap`) |
+
+## From a clean checkout
+
+Needs `git`, Python 3.9+, ngspice 43+ built with OSDI, and network access.
+Run everything from the repo root.
+
+If a PDK store already holds the pinned `ihp-sg13cmos5l`, `ihp-sg13g2` and
+`psp103.osdi` under `~/share/pdk` (the fleet does), skip to "Run".
+
+### PDK and compiled models
+
+The PDK ships Verilog-A but no `.osdi` files at this commit. The build script
+is `sg13g2-bandgap`'s, at the commit `sg13cmos5l-bandgap` uses; it downloads a
+checksum-checked `openvaf-r` and `libLLVM`.
+
+```sh
+git init -q sim/build/IHP-Open-PDK
+git -C sim/build/IHP-Open-PDK fetch -q --depth 1 https://github.com/IHP-GmbH/IHP-Open-PDK f7bca32694fe3d58be0cc7d9df4b9f5db7161a14
+git -C sim/build/IHP-Open-PDK checkout -q FETCH_HEAD
+
+git clone -q https://github.com/2AMLogic/sg13g2-bandgap sim/build/sg13g2-bandgap
+git -C sim/build/sg13g2-bandgap checkout -q 66f9d846130fc6f06ecaa24b1021c3304496f6b9
+PDK_ROOT="$PWD/sim/build/IHP-Open-PDK" PDK=ihp-sg13cmos5l \
+  SG13G2_TOOLS_CACHE="$PWD/sim/build/cache" \
+  sim/build/sg13g2-bandgap/sim/tools/build-osdi.sh
+```
+
+`env.sh` looks in `sim/build/IHP-Open-PDK` first. An exported `PDK_ROOT` wins.
+
+### Run
+
+```sh
+source sim/env.sh
+export PYTHONPATH=sim
+python3 -m harness.cli run sim/smoke --no-write      # typical, 27 C, 1.2 V
+python3 -m harness.cli selftest sim/smoke --corners mos   # corner control
+python3 -m unittest discover -s sim/tests            # pin refusals; no PDK needed
+```
+
+`selftest` runs the five MOS corners twice, once with every corner forced to
+typical, and fails unless only the first run moves. It is ten small
+simulations: on a shared dispatch host, send it to the batch fleet instead
+(below).
+
+To write a record, drop `--no-write`. The smoke bench is one point, so a
+recorded run needs `--subset-reason "<why>"`.
+
+### `selftest` on the batch fleet
+
+`scripts/fleet-selftest.sh` runs it on the fleet's `cmos5l` image:
+
+```sh
+python3 <2am>/infra/aws/repo-script-submit.py --source-dir . \
+  --script sim/scripts/fleet-selftest.sh --image-profile cmos5l \
+  --requirements "" --output sim/build/fleet-selftest.log \
+  --wait-for-capacity 600
+```
+
+## Refusals
+
+A run stops before any simulation when the installed PDK is not the pinned
+commit (`PDK_REVISION_MISMATCH`), `ihp-sg13g2` is not installed next to
+`ihp-sg13cmos5l` (`SIBLING_MISSING`), `psp103.osdi` is absent (`OSDI_MISSING`),
+or ngspice is older than the floor. The revision is read from
+`$PDK_ROOT/.pdk-revision`, the checkout's git HEAD, or the fleet store marker.
+`--allow-toolchain-drift` does not override the PDK refusals.
+
+## Notes
+
+- The harness loads `psp103.osdi` with `pre_osdi`; testbenches hold no paths.
+- ngspice warns that `pspnqs103va` is unknown. That is the NQS model, which the
+  devices used here do not need.
+- The harness runs ngspice with one thread (`--num-threads 1`). With ngspice's
+  default on a heavily loaded 8-core host, the smoke deck had not finished
+  after several minutes; with one thread it takes under a second.
+- Records name the PDK commit, ngspice version and SHA-256 of every model file
+  reachable from the model library and of each OSDI object. A job sent to
+  another machine should stage the models or record the same hashes there.

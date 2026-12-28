@@ -166,6 +166,9 @@ def compose_deck(
         "set numdgt=10",
         "set noaskquit",
     ]
+    # ``pre_`` commands run before the circuit is parsed. The harness loads the
+    # compiled models here so that no testbench carries a machine path.
+    lines += [f"pre_osdi {absolute_path(path)}" for path in pdk.osdi]
     if num_threads:
         lines.append(f"set num_threads={num_threads}")
     lines += [f"  {analysis}" for analysis in tb.analyses]

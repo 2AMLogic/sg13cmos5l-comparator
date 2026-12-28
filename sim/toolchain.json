@@ -1,0 +1,4 @@
+{
+  "_comment": "Checked before any simulation (sim/harness/toolchain.py). The PDK revision is pinned once, in sim/pdk.json. ngspice 42 cannot load the OSDI v0.4 models that the PDK's openvaf-r build emits.",
+  "ngspice_min_major": 43
+}
