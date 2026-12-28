@@ -61,24 +61,37 @@ result decides.
 5. **Noise.** See [Statistical rows](#statistical-rows).
 6. **Decision time, 50 mV.** Time from the clock crossing 50 % of supply
    (rising) to `dout` crossing 50 % of supply, on a strobe that has to flip the
-   previous decision. Both polarities; the slower one is graded. No added output
-   load. Noise sources off.
+   previous decision. Record the crossing in each direction and verify the
+   expected decision by the end of the strobe. Grade the slower delay. A missing
+   or wrong decision in either direction leaves the point without a pass.
+   No added output load. Noise sources off.
 7. **Decision time, 0.1 mV.** As row 6 at 0.1 mV. This is a noiseless probe of
    regeneration depth. With noise on, a 0.1 mV input gives a random decision.
-8. **τ.** `(t(0.1 mV) − t(1 mV)) / ln 10`, from the runs of rows 6–7 with 1 mV
-   added.
-9. **Kickback charge.** 1 mV differential. Each input is driven from an ideal
-   source through 1 kΩ, with 100 fF to ground at the input pin. The charge is
-   `max |q(t) − q(t_ref)|` of the current integrated at that node, with `t_ref`
-   1 ns before the strobe edge and a window of 15 ns from 1 ns after `t_ref`.
-   The larger side is graded. Integrate the current directly; peak volts × 100 fF
-   is not accepted. The instrument is checked against a known injected charge.
-   The peak voltage excursion is reported at every point.
-10. **Kickback residue.** Each input is driven through 1 GΩ with 1 pF to ground.
-    Take the differential input displacement from 1 ns before the strobe edge to
-    25 ns after it. The graded value is the absolute difference between that
-    displacement at 1 mV and at 100 mV input. Both raw displacements are
-    reported.
+8. **τ.** Use the timing bench of row 6 at 1 mV and 0.1 mV overdrive magnitude.
+   At each grid point, pair delays by output direction. For each of rising and
+   falling, compute `τ = (t_direction(0.1 mV) − t_direction(1 mV)) / ln(10)`.
+   Report both values and grade the larger. All four runs must give a valid
+   flip as in row 6. A missing flip or a nonpositive fitted τ leaves the point
+   without a valid τ.
+9. **Kickback charge.** At 1 mV differential, drive each input from an ideal
+   voltage source through 1 kΩ and shunt the driven node to ground with 100 fF.
+   Connect that RC junction to the DUT pin through a series 0 V ammeter. With current positive
+   out of the DUT, the equivalent sum is `i_pin = C·dVnode/dt + (Vnode − Vsource)/R`.
+   Let `t0` be the start of the rising clock ramp. Integrate signed pin current
+   from `t0 − 1 ns` to each time `t`, then take the peak absolute integral over
+   `t0 ≤ t ≤ t0 + 15 ns`. Grade the larger of the two pin peaks and report the
+   peak voltage excursion on each side.
+
+   To check each probe, replace the DUT with a 30 µA rectangular current pulse
+   into the pin for 1 ns starting at `t0`. Keep the settled RC network connected.
+   At the end of the pulse the signed integral must read +30 fC within 1 %,
+   and the peak magnitude over the window must agree within the same tolerance.
+   At pulse end the capacitor holds about 3 fC and the resistor has carried 27 fC.
+10. **Kickback residue.** Drive each input through 1 GΩ with 1 pF to ground.
+    For each of 1 mV and 100 mV differential input, measure the signed change in
+    `vinp − vinn` from `t0 − 1 ns` to the end of the 30 ns cycle, immediately
+    before the next rising ramp starts (`t0 + 30 ns`, left-hand limit).
+    Report both displacements and grade the absolute difference between them.
 11. **Average power.** Static supply current × supply, plus switching energy per
     decision × 33.3 MHz. The bias reference current is included.
 12. **Area.** Bounding box of the DRC-clean, LVS-matched layout.
@@ -87,20 +100,29 @@ result decides.
 
 ## Statistical rows
 
+A point can be graded only after its controls pass.
+
 ### Offset (row 4)
 
 - **Bench.** The whole latch with its real clock. A differential input staircase
   with one decision per level, a step of at most 3 mV, and a range wide enough
   that no draw ends at either edge. 10 fF on each output.
-- **Statistic.** `|μ| + 3σ` over the draws, with σ corrected for the step
-  (`σ² = σ_raw² − step²/12`). μ, σ and the 95 % confidence interval on σ are
-  reported.
+- **Statistic.** Let μ and σ_raw be the sample mean and sample standard
+  deviation of the draw offsets. Grade `|μ| + 3σ` using the corrected variance
+  `σ² = σ_raw² − step²/12`. If this variance is zero or negative with mismatch
+  on, halve the step and rerun all 200 draws with the same seed, draw order and
+  input span. Repeat until the variance is positive. If the next step is below
+  the bench's declared voltage resolution, record the point as resolution-limited
+  with no verdict. Report the step, μ, σ_raw, corrected σ and its 95 %
+  confidence interval for a resolved point.
 - **Run count and seed.** 200 draws at each of the 45 points; `setseed 20260916`
   at every point. Mismatch sections `mos_<corner>_mismatch` with `mm_ok=1` on
   every transistor card.
-- **Controls.** Off: `mm_ok=0`, same seed, gives zero spread. On: the spread is
-  not zero, and two equal devices draw different values. A 0.5 mV source in
-  series with one input moves μ by 0.5 mV.
+- **Controls.** With `mm_ok=0` and the same seed, require σ_raw = 0 before
+  the step correction. With mismatch on, require σ_raw > 0 and verify that
+  two nominally equal devices draw different values. A 0.5 mV series input
+  source must shift μ by 0.5 mV in the expected direction. Use the same draws
+  and a staircase step that divides 0.5 mV for this control.
 - **Verdict.** The point estimate at every point. A failed draw is listed and
   replaced by nothing: a point with a missing draw has no verdict.
 
@@ -111,18 +133,33 @@ result decides.
   latch pair and reset devices, with the density calibrated for this circuit.
   Sources left out are listed. An AC `.noise` result is a lower bound and does
   not grade the row.
-- **Statistic.** σ from the probit slope of the decision fraction at −1 mV and
-  +1 mV, with a 0 mV rung as a check. If a rung saturates, report the bound, not
-  a value.
-- **Run count and seed.** At least 400 trials per rung at each of the 45 points
-  (about 7 % standard error per point, scaled from the sibling's 15 % at 80).
-  Seed 20260916 is recorded. The sibling found that ngspice 46 transient noise
+- **Statistic.** Start at −1 and +1 mV, with a 0 mV rung as a check. Let
+  `p_lo` and `p_hi` be the fractions deciding in favor of the positive input
+  at the two outer voltages. For `0 < p_lo < 0.5 < p_hi < 1`, grade
+  `σ = (V_hi − V_lo) / (Φ⁻¹(p_hi) − Φ⁻¹(p_lo))`, where Φ is the standard
+  normal CDF.
+- **Saturated or off-center rungs.** If the initial pair misses that condition,
+  retain its counts. Use pilot trials to locate the transition and bisect in
+  input voltage to find two rungs near the 16 % and 84 % decision fractions.
+  Fix those voltages, then take fresh independent grading trials at both.
+  Use only that pair for the retry estimate. If the transition cannot be
+  resolved or the fresh fractions still miss the condition, report the voltages
+  and counts with no verdict. A unanimous rung alone supplies no numeric σ.
+- **Run count and seed.** At least 400 independent grading trials per rung at
+  each of the 45 points. Record voltages and decision counts for every rung and
+  the base seed 20260916. The sibling found that ngspice 46 transient noise
   ignores the seed; if it still does, the record says so, shows that samples do
   not repeat, and rests precision on the trial count.
-- **Controls.** Off: every noise source scaled to zero gives the same decision in
-  every trial of a rung. On: the ±1 mV rungs give mixed decisions.
+- **Controls.** Repeat trials from the same reset state. With all noise sources
+  scaled to zero, require identical decisions at each grading rung. At nominal
+  noise density, verify activity at the input and the specified internal noise
+  sources, and mixed decisions at both voltages used for the estimate. Apply
+  these controls at the retry voltages when a retry is needed.
 - **Verdict.** σ at every point. The grid mean is reported and is not the
   verdict. Mismatch is off.
+
+[Worked grading examples](grading-examples.md) give synthetic inputs and
+expected results for rows 4, 5 and 8–10.
 
 ## What the numbers mean to a user
 

@@ -41,11 +41,13 @@ would a value.
 |---|---|---|---|
 | 4 | Offset graded as \|mean\| + 3σ, not 3σ alone | tighter | 3σ alone hides a systematic offset, which layout can introduce and a user sees in full. On a symmetric schematic the mean is zero apart from sampling error. |
 | 4 | 200 draws per point (sibling whole latch: 60) | more precise | 60 draws were too few for the sibling's yield report, which needed 183. |
+| 4 | Refine the staircase when the corrected variance is nonpositive | resolves small spreads | Quantization can put almost every draw in one bin. Only a resolved spread can support the offset verdict. |
 | 5 | Every point must meet the noise target; the sibling graded the 45-point mean | tighter | Rows 4 and 6–10 are graded at every point. A mean lets hot corners exceed the target unseen (the sibling's points ran up to 1.77 mV against a 1.305 mV mean). |
-| 5 | At least 400 trials per rung (sibling: 80) | more precise | Worst-point grading needs less scatter per point. |
+| 5 | At least 400 grading trials per rung (sibling: 80), with fresh trials near the transition if the original pair saturates or misses the trip point | resolves quiet latches | Identical decisions far from the trip point are consistent with low noise. Mixed decisions near the trip point give a finite probit slope. |
 | 5 | Internal noise injection is required | tighter | Input-only injection is a lower bound. |
-| 9 | Charge must be integrated directly, with a checked instrument | tighter | The sibling's peak-volts estimate read 2.2 times low. |
-| 10 | The quantity is named "signal-dependent" differential residue | states the source's quantity | The draft cites the sibling and says "Met there"; what the sibling met is the signal-dependent part. Read literally, "differential" could also include a fixed part, so this could be seen as narrower. Raw displacements are reported. |
+| 8 | Fit τ within each output direction and grade the slower regeneration | defines the fit | The slowest direction can change with overdrive. Subtracting the two worst delays can hide a failing direction. |
+| 9 | Integrate current at each DUT pin with a probe checked under source restoration | tighter | Both the resistor and capacitor carry pin current. At the sibling's binding corner the capacitor alone gave 14.3 fC and the pin gave 31.46 fC. [Sibling measurement][pin-charge] |
+| 10 | Grade the signal-dependent part of differential residue at the draft's 30 ns endpoint | defines the quantity and sample | The sibling measured the signal-dependent part. A fixed displacement cancels in the difference, so both raw displacements are reported. The sibling sampled after 25 ns. Its result leaves the final 5 ns unmeasured. [Sibling bench][residue-bench] |
 | 6–8 | A netlist without fingers and junctions cannot grade timing | tighter | `CLAUDE.md`; on the sibling, drawn devices broke decision time at 24 of 45 corners before wires. |
 | 4–12 | "Applies to" stated per row | none on values | Issue #1. |
 
@@ -73,9 +75,8 @@ The arithmetic is in `target-spec.md`.
 
 - The noise and kickback targets may be unreachable together with this circuit.
   Issue #5 compares other circuits. A miss is recorded, not relaxed.
-- Taking the worst of 45 noisy noise estimates biases the graded figure upward,
-  by roughly 15 % if all points were truly equal. It can cause a false fail, not
-  make a false pass more likely.
+- Taking the worst of 45 noise estimates can bias the graded figure upward.
+  The sampling uncertainty depends on the decision counts at the chosen rungs.
 - The noise injection is a model. Excluded sources (for example 1/f) can only
   raise the true figure.
 - Rows 6 and 7 are separate limits. A circuit near the row 6 limit needs τ near
@@ -86,3 +87,6 @@ The arithmetic is in `target-spec.md`.
 - Issues #2–#6 run against this table. #6's offset bench follows row 4.
 - The bench work must supply internal noise injection and a direct charge
   instrument before rows 5 and 9 can be graded.
+
+[pin-charge]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/klt-corner-verification/README.md#L278-L288
+[residue-bench]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/comparator-kickback/testbench/tb_kickback.spice#L45-L55
