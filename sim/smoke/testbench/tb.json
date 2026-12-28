@@ -1,0 +1,26 @@
+{
+  "name": "smoke",
+  "netlist": "smoke.spice",
+  "claim": "The pinned PDK's sg13_lv_nmos and sg13_lv_pmos load and switch in a clocked inverter under the repo harness. No spec row is graded.",
+  "nominal_supply_v": 1.2,
+  "supply_tolerance": 0,
+  "temperatures_c": [
+    27
+  ],
+  "corners": [
+    "tt"
+  ],
+  "analyses": [
+    "tran 5p 10n",
+    "meas tran t_hl trig v(in) val=0.6 rise=2 targ v(out) val=0.6 fall=2",
+    "meas tran t_lh trig v(in) val=0.6 fall=2 targ v(out) val=0.6 rise=2"
+  ],
+  "measure": {
+    "tphl_s": "t_hl",
+    "tplh_s": "t_lh"
+  },
+  "evidence": {
+    "record_kind": "characterization",
+    "data_provenance": "simulated (ngspice, schematic-level, no spec limit)"
+  }
+}

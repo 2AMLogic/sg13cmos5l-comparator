@@ -52,10 +52,18 @@
     "                         (klayout-tools' own pyproject.toml pins a",
     "                         floor of its own; recorded here so a drift",
     "                         in *this* repo's pin is visible next to",
-    "                         klt's)."
+    "                         klt's).",
+    "",
+    "2026-12-28, issue #2: first verified pin, replacing the v0.10.9 starting",
+    "point. `klt drc --deck sg13cmos5l` was run here at a14b44f1 (klayout",
+    "0.30.14) on layout/smoke/trivial.gds (clean, exit 0) and on the",
+    "negative control layout/smoke/narrow.gds (metal1.width.1, exit 3).",
+    "Reports: layout/smoke/*.drc.json. The deck reports released: false.",
+    "klayout_package_min 0.30 matches klt's pyproject.toml floor at a14b44f1.",
+    "Only `drc` was exercised; extract and lvs were not."
   ],
-  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@a14b44f112950352b0c3ee8b27615917e21b952c",
   "klt_required_commands": ["drc"],
-  "klt_last_verified_commit": null,
+  "klt_last_verified_commit": "a14b44f112950352b0c3ee8b27615917e21b952c",
   "klayout_package_min": "0.30"
 }
