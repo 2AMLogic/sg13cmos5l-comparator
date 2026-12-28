@@ -1,6 +1,6 @@
 # 0001: Target specification
 
-- **Status**: proposed
+- **Status**: RATIFIED (partial: the rows listed under "Decision"; open items are not ratified)
 - **Date**: 2026-12-28
 - **Issue**: [#1](https://github.com/2AMLogic/sg13cmos5l-comparator/issues/1)
 - **Changes spec rows**: yes. Needs an EE review, a market review and operator
