@@ -40,25 +40,51 @@ decisions at +1 mV favor the positive input is close to one.
 
 Suppose the −1 and +1 mV rungs give 0 and 400 positive decisions. A pilot
 locates two closer voltages. Fresh trials at −0.20 and +0.20 mV give 64 and
-336 positive decisions out of 400 each. With the controls passing at those
-voltages, this point meets the stretch noise limit.
+336 positive decisions out of 400 each. With every source included and the
+controls passing at those voltages, this point meets the stretch noise limit.
 
     >>> z_lo, z_hi = normal.inv_cdf(64 / 400), normal.inv_cdf(336 / 400)
     >>> round((0.20 - (-0.20)) / (z_hi - z_lo), 3)
     0.201
 
-A source left out of the bench is bounded before a pass. Take a measured
-0.9 mV with up to 0.3 mV omitted. If the two are shown to be uncorrelated, the
-upper bound is 0.949 mV and the point passes 1.0 mV. At a correlation of +0.5
-the total is 1.082 mV, a miss. With correlation unknown the bounds are 0.6 and
-1.2 mV, so the point has no verdict.
+Take 0.90 mV rms of included noise and an upper bound of 0.30 mV rms for
+omitted noise. If the two are shown to be uncorrelated, the upper bound on
+the total is 0.949 mV and the point passes the 1.0 mV target.
 
     >>> def total_mv(a, b, rho):
     ...     return sqrt(a*a + b*b + 2*rho*a*b)
-    >>> round(total_mv(0.9, 0.3, 0), 3), round(total_mv(0.9, 0.3, 0.5), 3)
-    (0.949, 1.082)
-    >>> [round(total_mv(0.9, 0.3, rho), 1) for rho in (-1, 1)]
-    [0.6, 1.2]
+    >>> def noise_verdict(lower, upper, limit):
+    ...     if upper <= limit:
+    ...         return "pass"
+    ...     if lower > limit:
+    ...         return "miss"
+    ...     return "no verdict"
+    >>> included, omitted_max, limit = 0.90, 0.30, 1.0
+    >>> upper = total_mv(included, omitted_max, 0)
+    >>> round(upper, 3), noise_verdict(included, upper, limit)
+    (0.949, 'pass')
+
+If the omitted rms is known to be exactly 0.30 mV and the correlation is
+known to be +0.5, the total is 1.082 mV and the point misses the target.
+
+    >>> total = total_mv(included, 0.30, 0.5)
+    >>> round(total, 3), noise_verdict(total, total, limit)
+    (1.082, 'miss')
+
+If 0.30 mV is only an upper bound, then even at correlation +0.5 the actual
+omitted rms could be 0.10 mV, giving a passing 0.954 mV. Both outcomes fit the
+upper bound. The conservative interval from 0.6 to 1.2 mV gives no verdict
+for this point and also applies when the correlation is unknown.
+
+    >>> total = total_mv(included, 0.10, 0.5)
+    >>> round(total, 3), noise_verdict(total, total, limit)
+    (0.954, 'pass')
+    >>> lower = max(0.0, included - omitted_max)
+    >>> upper = included + omitted_max
+    >>> round(lower, 1), round(upper, 1), noise_verdict(lower, upper, limit)
+    (0.6, 1.2, 'no verdict')
+    >>> noise_verdict(0.8, limit, limit), noise_verdict(limit, 1.1, limit)
+    ('pass', 'no verdict')
 
 Each source is counted once. An input pair giving 0.8 mV at the pin source
 passes; adding an independent copy of it at the transistors would report a miss.

@@ -11,9 +11,9 @@ rows carry a target and a test condition that the work runs against, but are not
 ratified. **Open** items are not ratified and lack the evidence named in
 [Open items](#open-items).
 
-These are targets. Nothing in this repo has been designed or simulated yet, so no
-row has a result. Figures quoted from
-[sg13g2-comparator at d0e54c9][sib] are the sibling's, not this block's.
+The SG13CMOS5L comparator has yet to be designed and simulated. Its performance
+rows are unmeasured. The quoted measurements come from
+[sg13g2-comparator at d0e54c9][sib].
 
 ## Table
 
@@ -142,32 +142,34 @@ A point can be graded only after its controls pass.
 
 ### Noise (row 5)
 
-- **Bench.** Transient noise on the whole latch with its real clock, for every
-  device and resistor in the latch, with the density calibrated for this
-  circuit. An AC `.noise` result is a lower bound and does not grade the row.
-- **Source allocation.** Count each physical noise source exactly once: either
-  injected at its device or resistor, or represented by an equivalent source at
-  the input pins. The record lists which sources each pin source represents, and
-  none of those is injected again inside the circuit. On the sibling the pin
-  source stands for the input pair, so a port that keeps it adds no internal
-  input-pair copy of the same noise. Every source appears in the list as pin,
-  internal or omitted.
+- **Bench.** Use transient noise on the whole latch with its real clock and
+  calibrate the noise density for this circuit. An AC `.noise` result is a
+  lower bound and does not grade the row.
+- **Source allocation.** In the run record, list each physical noise source
+  from every device and resistor exactly once. Mark each as injected internally,
+  represented by an equivalent source at the input pins, or omitted and
+  subject to the bounds below. Identify the physical sources represented by
+  each pin source. The sibling's pin source represents the input pair, so a
+  port that keeps it adds no internal copy of the same noise.
 - **Omitted sources.** State `σ_omit`, an upper bound on the combined
-  input-referred rms contribution of the omitted sources, with the method that
-  gives it. With correlation unknown, the total lies between
-  `L = max(0, σ − σ_omit)` and `U = σ + σ_omit`: pass if `U` meets the limit,
-  miss if `L` exceeds it. Only if the record shows that the omitted sources are
-  uncorrelated with the included ones, use `U = √(σ² + σ_omit²)` and `L = σ`.
-  Otherwise, or with no bound on an omitted source, the point has no verdict.
-  With nothing left out, `σ_omit = 0` and `L = U = σ`.
+  input-referred rms contribution of the omitted sources, and how it was
+  obtained. The conservative bounds are `L = max(0, σ − σ_omit)` and
+  `U = σ + σ_omit`. If the included and omitted contributions are shown to be
+  uncorrelated, use `L = σ` and `U = √(σ² + σ_omit²)`. If both the actual
+  omitted rms `b` and its input-referred correlation `ρ` with the included
+  noise are known, use `L = U = √(σ² + b² + 2ρσb)`. This last case requires
+  the actual `b` even when `ρ` is known. With every source included, use
+  `L = U = σ`. Without a bound on the combined omitted contribution, the
+  point has no verdict.
 - **Correlated sources.** Sources that the device model correlates, such as
   drain and induced gate noise in PSP103, are injected with that correlation.
   A bench that cannot do so injects one and counts the other as omitted.
 - **Statistic.** Start at −1 and +1 mV, with a 0 mV rung as a check. Let
   `p_lo` and `p_hi` be the fractions deciding in favor of the positive input
-  at the two outer voltages. For `0 < p_lo < 0.5 < p_hi < 1`, grade
-  `σ = (V_hi − V_lo) / (Φ⁻¹(p_hi) − Φ⁻¹(p_lo))`, where Φ is the standard
-  normal CDF.
+  at the two outer voltages. For `0 < p_lo < 0.5 < p_hi < 1`, estimate the
+  input-referred rms of the included noise as
+  `σ = (V_hi − V_lo) / (Φ⁻¹(p_hi) − Φ⁻¹(p_lo))`, where Φ is the standard normal
+  CDF.
 - **Saturated or off-center rungs.** If the initial pair misses that condition,
   retain its counts. Use pilot trials to locate the transition and bisect in
   input voltage to find two rungs near the 16 % and 84 % decision fractions.
@@ -185,8 +187,10 @@ A point can be graded only after its controls pass.
   noise density, verify activity at every pin and internal source in the
   allocation list, and mixed decisions at both voltages used for the estimate. Apply
   these controls at the retry voltages when a retry is needed.
-- **Verdict.** σ at every point. The grid mean is reported and is not the
-  verdict. Mismatch is off.
+- **Verdict.** Report `σ` and the total bounds `L` and `U` at each point where
+  available. For each limit, pass if `U ≤ limit`, miss if `L > limit`, and
+  record no verdict otherwise. The row meets a limit only if every point
+  passes it. Report the grid mean of `σ` for comparison. Mismatch is off.
 
 [Worked grading examples](grading-examples.md) give synthetic inputs and
 expected results for rows 4, 5 and 8–10.
