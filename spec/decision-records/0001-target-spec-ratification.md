@@ -51,7 +51,7 @@ would a value.
 | 4 | Grade staircase interval bounds, refining the step until they settle the limit; no step correction | tighter | A narrow distribution centred on a threshold splits between two bins. At 3 mV, subtracting step²/12 then reports σ of about 1.23 mV for offsets that may all be equal. |
 | 5 | Every point must meet the noise target; the sibling graded the 45-point mean | tighter | Rows 4 and 6–10 are graded at every point. A mean lets hot corners exceed the target unseen (the sibling's points ran up to 1.77 mV against a 1.305 mV mean). |
 | 5 | At least 400 grading trials per rung (sibling: 80), with fresh trials near the transition if the original pair saturates or misses the trip point | resolves quiet latches | Identical decisions far from the trip point are consistent with low noise. Mixed decisions near the trip point give a finite probit slope. |
-| 5 | Internal noise injection is required for every device and resistor; omitted sources need a bound that is added before a pass | tighter | An omitted independent source adds variance and can turn a reported pass into a miss. |
+| 5 | Internal noise injection is required for every device and resistor; each source is counted once; omitted sources need a bound, added linearly unless shown uncorrelated | tighter | An omitted source can turn a reported pass into a miss, by more than quadrature if correlated. A pin source plus an internal copy of the same noise overstates it. |
 | 8 | Fit τ within each output direction and grade the slower regeneration | defines the fit | The slowest direction can change with overdrive. Subtracting the two worst delays can hide a failing direction. |
 | 9 | Integrate current at each DUT pin with a probe checked under source restoration | tighter | Both the resistor and capacitor carry pin current. At the sibling's binding corner the capacitor alone gave 14.3 fC and the pin gave 31.46 fC. [Sibling measurement][pin-charge] |
 | 10 | Grade the signal-dependent part of differential residue at the draft's 30 ns endpoint | defines the quantity and sample | The sibling measured the signal-dependent part. A fixed displacement cancels in the difference, so both raw displacements are reported. The sibling sampled after 25 ns. Its result leaves the final 5 ns unmeasured. [Sibling bench][residue-bench] |
@@ -60,7 +60,12 @@ would a value.
 
 ## Judgment and use
 
-No user set any value. The noise target is judgment that is consistent with an
+No user set any value in the table. The SG13CMOS5L SAR ADC, a 10-bit
+converter, has since requested 0.50 mV rms noise and a 15 mV offset budget
+([issue #8](https://github.com/2AMLogic/sg13cmos5l-comparator/issues/8),
+[requirements R1 and R2][sar-req]). That requirement is marked proposed. This
+record keeps the 8-bit reference and the existing targets and leaves adoption
+to #8. The noise target is judgment that is consistent with an
 8-bit, 1.2 V peak-to-peak differential converter (0.31 effective bit lost). The
 offset target is judgment; the same converter's LSB is shown for scale only.
 The arithmetic is in `target-spec.md`.
@@ -73,8 +78,10 @@ The arithmetic is in `target-spec.md`.
   it lets the circuit set the target. Ratification waits for a measured
   disposition, and a recorded miss qualifies.
 - **Relax them to the sibling's measurements.** Rejected: `CLAUDE.md`.
-- **Tighten noise to suit a 10-bit converter.** Rejected: nobody has asked for
-  one, and the port already misses the present value.
+- **Tighten noise to suit a 10-bit converter.** Not decided here. The SAR ADC
+  has asked for 0.50 mV (#8); adopting it needs its own disposition and record.
+  This block's noise is unmeasured; the SG13G2 sibling misses the present
+  1.0 mV target.
 - **Keep the sibling's grid-mean rule for noise.** Simpler and comparable with
   the sibling. Rejected for the reason in the table; the mean is still reported
   so the comparison can be made.
@@ -89,6 +96,7 @@ The arithmetic is in `target-spec.md`.
   The sampling uncertainty depends on the decision counts at the chosen rungs.
 - The noise injection is a model. A source that cannot be injected (for example
   1/f) needs a stated bound, or the point cannot pass.
+  Without evidence that it is uncorrelated, the bound adds linearly.
 - The offset bounds are wide at a coarse step: at 3 mV, U exceeds
   `|μ| + 3σ_raw` by about 6 mV. Finer steps cost more decisions per draw.
 - At the 20 µA test bias the row 11 stretch cannot be met at any supply.
@@ -101,5 +109,6 @@ The arithmetic is in `target-spec.md`.
 - The bench work must supply internal noise injection and a direct charge
   instrument before rows 5 and 9 can be graded.
 
+[sar-req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/a7d1250ce68bd0b192bcf5ab9b512b7c4b8beeae/spec/comparator-requirement.md#L24-L29
 [pin-charge]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/klt-corner-verification/README.md#L278-L288
 [residue-bench]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/comparator-kickback/testbench/tb_kickback.spice#L45-L55

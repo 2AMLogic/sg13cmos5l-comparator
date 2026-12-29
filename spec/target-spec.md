@@ -142,16 +142,27 @@ A point can be graded only after its controls pass.
 
 ### Noise (row 5)
 
-- **Bench.** Transient noise on the whole latch with its real clock. Noise is
-  applied at the input and inside the circuit, for every device and resistor in
-  the latch, with the density calibrated for this circuit. An AC `.noise` result
-  is a lower bound and does not grade the row.
-- **Omitted sources.** List every source left out and state `σ_omit`, an upper
-  bound on their combined input-referred rms contribution, with the method that
-  gives it. A point passes only if `√(σ² + σ_omit²)` meets the limit, and
-  misses if σ alone exceeds it. Otherwise, or if a source is left out with no
-  bound and σ meets the limit, the point has no verdict. With nothing left out,
-  `σ_omit = 0`.
+- **Bench.** Transient noise on the whole latch with its real clock, for every
+  device and resistor in the latch, with the density calibrated for this
+  circuit. An AC `.noise` result is a lower bound and does not grade the row.
+- **Source allocation.** Count each physical noise source exactly once: either
+  injected at its device or resistor, or represented by an equivalent source at
+  the input pins. The record lists which sources each pin source represents, and
+  none of those is injected again inside the circuit. On the sibling the pin
+  source stands for the input pair, so a port that keeps it adds no internal
+  input-pair copy of the same noise. Every source appears in the list as pin,
+  internal or omitted.
+- **Omitted sources.** State `σ_omit`, an upper bound on the combined
+  input-referred rms contribution of the omitted sources, with the method that
+  gives it. With correlation unknown, the total lies between
+  `L = max(0, σ − σ_omit)` and `U = σ + σ_omit`: pass if `U` meets the limit,
+  miss if `L` exceeds it. Only if the record shows that the omitted sources are
+  uncorrelated with the included ones, use `U = √(σ² + σ_omit²)` and `L = σ`.
+  Otherwise, or with no bound on an omitted source, the point has no verdict.
+  With nothing left out, `σ_omit = 0` and `L = U = σ`.
+- **Correlated sources.** Sources that the device model correlates, such as
+  drain and induced gate noise in PSP103, are injected with that correlation.
+  A bench that cannot do so injects one and counts the other as omitted.
 - **Statistic.** Start at −1 and +1 mV, with a 0 mV rung as a check. Let
   `p_lo` and `p_hi` be the fractions deciding in favor of the positive input
   at the two outer voltages. For `0 < p_lo < 0.5 < p_hi < 1`, grade
@@ -171,8 +182,8 @@ A point can be graded only after its controls pass.
   not repeat, and rests precision on the trial count.
 - **Controls.** Repeat trials from the same reset state. With all noise sources
   scaled to zero, require identical decisions at each grading rung. At nominal
-  noise density, verify activity at the input and the specified internal noise
-  sources, and mixed decisions at both voltages used for the estimate. Apply
+  noise density, verify activity at every pin and internal source in the
+  allocation list, and mixed decisions at both voltages used for the estimate. Apply
   these controls at the retry voltages when a retry is needed.
 - **Verdict.** σ at every point. The grid mean is reported and is not the
   verdict. Mismatch is off.
@@ -182,8 +193,11 @@ expected results for rows 4, 5 and 8–10.
 
 ## What the numbers mean to a user
 
-No user of this block has set any value. The reference use below is a yardstick
-chosen for this spec: an **8-bit SAR converter, 1.2 V peak-to-peak differential
+No user set any value in this table. Since the values were chosen, the
+[SG13CMOS5L SAR ADC][sar-req], a 10-bit converter, has requested 0.50 mV rms
+noise and a 15 mV offset budget ([issue #8][i8]). That requirement is marked
+proposed. This spec keeps its targets and leaves adoption to #8. The reference
+use below is a yardstick chosen for this spec: an **8-bit SAR converter, 1.2 V peak-to-peak differential
 full scale**, inputs centred on 0.600 V.
 
 `LSB = 1.2 V / 2⁸ = 4.69 mV`; quantization noise `= LSB/√12 = 1.35 mV rms`.
@@ -200,7 +214,7 @@ supports an 8-bit claim and no higher one.
 **Offset is judgment.** 15 mV is 3.2 LSB and 8 mV is 1.7 LSB of the reference
 converter. In a single-comparator SAR a fixed offset shifts every code alike
 rather than bending the transfer curve, so whether 15 mV is acceptable depends on
-the user's offset budget, which nobody has given.
+the user's offset budget. The SAR ADC's proposed requirement budgets 15 mV.
 
 The residue target, 100 µV, is 0.02 LSB.
 
@@ -230,5 +244,7 @@ common to both inputs; row 10 bounds what depends on the signal.
 | Average power stretch (row 11) | One stated bias that meets ≤ 20 µW together with rows 4–10 at every grid point. The 20 µA test bias cannot. |
 | Area (row 12) | A first DRC-clean, LVS-matched layout, and an integrator's area budget. |
 
+[sar-req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/a7d1250ce68bd0b192bcf5ab9b512b7c4b8beeae/spec/comparator-requirement.md#L24-L29
+[i8]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/8
 [sib]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/README.md#target-specification-ratified--dr-0002
 [sib37]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/spec/decision-records/0037-input-common-mode-window-early-stop.md

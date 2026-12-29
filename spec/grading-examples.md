@@ -47,12 +47,24 @@ voltages, this point meets the stretch noise limit.
     >>> round((0.20 - (-0.20)) / (z_hi - z_lo), 3)
     0.201
 
-A source left out of the bench is bounded and added before a pass. A measured
-0.9 mV with up to 0.5 mV omitted does not pass the 1.0 mV target, and is not a
-miss either.
+A source left out of the bench is bounded before a pass. Take a measured
+0.9 mV with up to 0.3 mV omitted. If the two are shown to be uncorrelated, the
+upper bound is 0.949 mV and the point passes 1.0 mV. At a correlation of +0.5
+the total is 1.082 mV, a miss. With correlation unknown the bounds are 0.6 and
+1.2 mV, so the point has no verdict.
 
-    >>> round(sqrt(0.9**2 + 0.5**2), 2)
-    1.03
+    >>> def total_mv(a, b, rho):
+    ...     return sqrt(a*a + b*b + 2*rho*a*b)
+    >>> round(total_mv(0.9, 0.3, 0), 3), round(total_mv(0.9, 0.3, 0.5), 3)
+    (0.949, 1.082)
+    >>> [round(total_mv(0.9, 0.3, rho), 1) for rho in (-1, 1)]
+    [0.6, 1.2]
+
+Each source is counted once. An input pair giving 0.8 mV at the pin source
+passes; adding an independent copy of it at the transistors would report a miss.
+
+    >>> round(total_mv(0.8, 0.8, 0), 2)
+    1.13
 
 ## Direction change between timing rungs (row 8)
 
