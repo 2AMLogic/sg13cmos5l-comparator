@@ -55,7 +55,7 @@ from pathlib import Path
 from . import HARNESS_VERSION, UPSTREAM_PATTERN
 from .corners import DEFAULT_SUPPLY_TOLERANCE, DEFAULT_TEMPERATURES_C
 from .evidence import BaseExtensions
-from .pdk import Pdk
+from .pdk import Pdk, file_hashes
 from .runner import PointResult
 from .strict_json import no_duplicate_keys
 from .testbench import AXES, Testbench
@@ -490,6 +490,7 @@ def environment(
         "host": socket.gethostname(),
         "user": user,
         "pdk": pdk.provenance(),
+        "pdk_files": file_hashes(pdk),
         "git": git if git is not None else git_provenance(repo_root),
         "toolchain": toolchain or {},
     }
@@ -1041,6 +1042,11 @@ def render_markdown(record: dict) -> str:
     if toolchain.get("pinned"):
         state = "satisfied" if toolchain.get("conforms") else "DRIFTED"
         lines.append(f"- Toolchain pins: **{state}**")
+    for kind, label in (("models", "Model files"), ("osdi", "OSDI objects")):
+        hashes = (env.get("pdk_files") or {}).get(kind)
+        if hashes:
+            lines += ["", f"### {label} (SHA-256, relative to PDK_ROOT)"]
+            lines += [f"- `{name}` `{digest}`" for name, digest in hashes.items()]
     lines.append("")
     return "\n".join(lines)
 
