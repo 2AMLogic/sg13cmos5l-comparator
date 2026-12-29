@@ -79,7 +79,7 @@ HEADER = """\
 *     python3 design/netlist.py
 *
 * Source of record: design/comparator*.sch (ported from sg13g2-comparator, see
-* reuse.lock.json and spec/decision-records/0001-reuse-sg13g2-latch.md).
+* reuse.lock.json and spec/decision-records/0002-reuse-sg13g2-latch.md).
 * comparator_dut_analog is a loop-broken reduced sub-model, NOT the design's
 * front end -- read design/README.md before quoting anything measured on it.
 *

@@ -1,0 +1,123 @@
+{
+  "_comment": "Pinned reuse of 2AMLogic/sg13g2-comparator (spec/decision-records/0002-reuse-sg13g2-latch.md). source_blob is the git blob at the pinned commit; change 'none' means byte-identical. Bump only with a decision record naming the old and new commit.",
+  "schema_version": 1,
+  "sources": [
+    {
+      "repo": "2AMLogic/sg13g2-comparator",
+      "commit": "d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f",
+      "read_date": "2026-12-29",
+      "mode": "migrate",
+      "decision_record": "spec/decision-records/0002-reuse-sg13g2-latch.md",
+      "files": [
+        {
+          "source": "design/comparator.sch",
+          "dest": "design/comparator.sch",
+          "source_blob": "5f85658572dce0450f1af5b9ce4aaad64341618f",
+          "change": "sg13g2_pr/ -> sg13cmos5l_pr/"
+        },
+        {
+          "source": "design/comparator.sym",
+          "dest": "design/comparator.sym",
+          "source_blob": "0a26b1c56953d90624b5faf22fef3551807cf8b3",
+          "change": "none"
+        },
+        {
+          "source": "design/comparator_dut.sch",
+          "dest": "design/comparator_dut.sch",
+          "source_blob": "08c12318f4a7cf4c06f92a5f651641e3859e59d9",
+          "change": "sg13g2_pr/ -> sg13cmos5l_pr/"
+        },
+        {
+          "source": "design/comparator_dut.sym",
+          "dest": "design/comparator_dut.sym",
+          "source_blob": "da3e61f7fc4d2edf55f627039fe24e473a77718e",
+          "change": "none"
+        },
+        {
+          "source": "design/comparator_dut_analog.sch",
+          "dest": "design/comparator_dut_analog.sch",
+          "source_blob": "6e2612efd9f284463d8ddf93158801bf6a10a18e",
+          "change": "sg13g2_pr/ -> sg13cmos5l_pr/"
+        },
+        {
+          "source": "design/comparator_dut_analog.sym",
+          "dest": "design/comparator_dut_analog.sym",
+          "source_blob": "15bd548d9ea97d813ebe079a292517681f0da9b9",
+          "change": "none"
+        },
+        {
+          "source": "design/comparator_dut_latch.sch",
+          "dest": "design/comparator_dut_latch.sch",
+          "source_blob": "627d5d1ce958bc3fae8e113ca8a8eee6e186baa3",
+          "change": "none"
+        },
+        {
+          "source": "design/comparator_dut_latch.sym",
+          "dest": "design/comparator_dut_latch.sym",
+          "source_blob": "d4d78a48fee823ee85ee6f765ed02be926cf6e94",
+          "change": "none"
+        },
+        {
+          "source": "design/comparator_netlist_top.sch",
+          "dest": "design/comparator_netlist_top.sch",
+          "source_blob": "4ca24cf8c156ad1746dc2eb24959747f7330bbb0",
+          "change": "none"
+        },
+        {
+          "source": "design/netlist.py",
+          "dest": "design/netlist.py",
+          "source_blob": "381a91e5fdd4a012b389cb34a50006f31cd6e5ff",
+          "change": "header text, PDK_ROOT/PDK passed to xschem"
+        },
+        {
+          "source": "design/comparator.spice",
+          "dest": "design/reference/sg13g2-comparator-d0e54c9.spice",
+          "source_blob": "60c7d38e8ad1ff340e25758fa783fe96046ea9cf",
+          "change": "none"
+        },
+        {
+          "source": "sim/harness/dut.py",
+          "dest": "sim/harness/dut.py",
+          "source_blob": "a002592173da59e57f6be7ddefa9a137b6c40b8c",
+          "change": "comments only"
+        },
+        {
+          "source": "sim/dut.json",
+          "dest": "sim/dut.json",
+          "source_blob": "accbe24724d99bc3c46904a6db0f0590c7d4fdd4",
+          "change": "id, description and notes; netlist and params unchanged"
+        },
+        {
+          "source": "sim/dut/README.md",
+          "dest": "sim/dut/README.md",
+          "source_blob": "591d36e1a29261120fa311d337f5a435a3e3e2e9",
+          "change": "rewritten for this repo; contract unchanged"
+        },
+        {
+          "source": "sim/klt-corner-verification/benches/regeneration.circuit.spice",
+          "dest": "sim/kltsim/benches/regeneration.circuit.spice",
+          "source_blob": "3586c2f595b92c68193d99a42d37a5013eff4661",
+          "change": "none"
+        },
+        {
+          "source": "sim/klt-corner-verification/benches/kickback.circuit.spice",
+          "dest": "sim/kltsim/benches/kickback.circuit.spice",
+          "source_blob": "3f8e6aa37ad6d73769c89916dac0b54d7a5422bd",
+          "change": "none"
+        },
+        {
+          "source": "sim/klt-corner-verification/campaigns/20261009-d73a9ac/regeneration.request.json",
+          "dest": "sim/kltsim/benches/regeneration.measurements.json",
+          "source_blob": "d826a6f36014e86f4ef6272061d1392ca97841aa",
+          "change": "measurements, limits and timeout only; adds q_dec, e_dec_fj"
+        },
+        {
+          "source": "sim/klt-corner-verification/campaigns/20261009-d73a9ac/kickback.request.json",
+          "dest": "sim/kltsim/benches/kickback.measurements.json",
+          "source_blob": "1550cbc67cc694acd91b0b270e285e755b2e5abc",
+          "change": "measurements, limits and timeout only"
+        }
+      ]
+    }
+  ]
+}

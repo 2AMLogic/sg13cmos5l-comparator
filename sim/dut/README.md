@@ -6,7 +6,7 @@ one, and `sim/harness/dut.py` loads and checks it.
 Bound today: [`design/comparator.spice`](../../design/comparator.spice),
 generated from `design/comparator*.sch` by `design/netlist.py`,
 `provenance: schematic` (ported from `sg13g2-comparator`, see
-[DR-0001](../../spec/decision-records/0001-reuse-sg13g2-latch.md)).
+[DR-0002](../../spec/decision-records/0002-reuse-sg13g2-latch.md)).
 
 ## Interface contract
 
