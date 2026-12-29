@@ -47,7 +47,8 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No schematic, testbench or result.** They wait on issues #2 and #3.
+- **Simulation harness.** Issue #2 landed the pinned PDK harness and smoke test.
+  The comparator schematic, benches and baseline results are tracked in issue #3.
 - **No layout.** It waits on a circuit sized with real transistor fingers and
   junctions (issue #4).
 - **No fix for the noise and kickback misses.** No sizing found so far meets
@@ -106,6 +107,8 @@ layout/        physical verification (DRC/LVS) + its tooling; artifact locations
 measurements/  silicon characterization (empty until tape-out)
 sim/           analog testbenches + PVT corner results
 spec/          ratified spec + decision records
+WORK_LOG.md    merged pull requests and closed issues
+WORK_PLAN.md   backlog snapshot from GitHub labels
 ```
 
 ## License
