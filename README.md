@@ -47,8 +47,9 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **Simulation harness.** Issue #2 landed the pinned PDK harness and smoke test.
-  The comparator schematic, benches and baseline results are tracked in issue #3.
+- **No comparator schematic, bench or result.** The pinned PDK harness and smoke
+  test landed (issue #2); the schematic, benches and baseline results wait on
+  issue #3.
 - **No layout.** It waits on a circuit sized with real transistor fingers and
   junctions (issue #4).
 - **No fix for the noise and kickback misses.** No sizing found so far meets
