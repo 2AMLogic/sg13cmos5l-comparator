@@ -1,6 +1,6 @@
 # DR-0002: start from the `sg13g2-comparator` latch
 
-Status: proposed
+Status: RATIFIED
 
 Process record: it changes no spec row and no bound. (DR-0001, the target
 specification, is under review in PR #7.)
