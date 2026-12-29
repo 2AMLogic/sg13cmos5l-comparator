@@ -202,7 +202,13 @@ def main(argv: list[str]) -> int:
     def provenance(r):
         e = env[r]["environment"]
         remote = e.get("remote") or {}
-        return {"job_id": remote.get("job_id"), "engine_version": e.get("engine_version"),
+        worker = remote.get("worker_environment") or {}
+        stamp = worker.get("pdk") or {}
+        pin = json.loads((REPO / "sim" / "pdk.json").read_text())["revision"]
+        if stamp.get("stamp_text") != f"store:{pin}":
+            raise SystemExit(f"{r}: worker PDK stamp {stamp.get('stamp_text')!r} "
+                             f"is not the pinned revision {pin}")
+        return {"worker_pdk_stamp": stamp["stamp_text"],"job_id": remote.get("job_id"), "engine_version": e.get("engine_version"),
                 "models_lib_sha256": e.get("models_lib_sha256"),
                 "netlist_sha256": e.get("netlist_sha256"),
                 "envelope_sha256": hashlib.sha256(
@@ -238,9 +244,11 @@ def main(argv: list[str]) -> int:
            f"`{result['readme_commit']}` (on `main`), not ratified",
            "- Grid: tt/ff/ss/fs/sf x -40/27/125 C x 1.08/1.20/1.32 V = 45 points; "
            "supply and temperature verified as applied at every point", "",
-           "| Run | Batch job | ngspice | Envelope sha256 |", "|---|---|---|---|"]
+           "| Run | Batch job | ngspice | Worker PDK | Envelope sha256 |",
+           "|---|---|---|---|---|"]
     for r, p in result["provenance"].items():
-        out.append(f"| {r} | `{p['job_id']}` | {p['engine_version']} | `{p['envelope_sha256']}` |")
+        out.append(f"| {r} | `{p['job_id']}` | {p['engine_version']} | "
+                   f"`{p['worker_pdk_stamp']}` | `{p['envelope_sha256']}` |")
 
     out += ["", "## Grades against the draft targets", "",
             "| Row | Min | Max | Worst point | Target | Stretch |",
