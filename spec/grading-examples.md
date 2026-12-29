@@ -133,3 +133,42 @@ edge, the two signed displacements differ by 120 µV and the point fails.
     >>> # Pre-strobe baselines of 1,000 and 100,000 µV in this fixture
     >>> residue_uv(980, 100_050), residue_uv(980, 100_100)
     (70, 120)
+
+## Qualification of kickback points (rows 9 and 10)
+
+Output levels are fractions of supply at `t0 − 1 ns`, `t0` and just before the
+next edge. The crossing is the rising 50 % crossing in ns after `t0`, or `None`.
+
+    >>> def fresh(before, at_t0, crossing, end):
+    ...     return (before <= 0.1 and at_t0 <= 0.1 and crossing is not None
+    ...             and 0 < crossing <= 15 and end >= 0.9)
+    >>> fresh(0.0, 0.0, 1.08, 1.0)
+    True
+
+A stale output is high before the strobe and at the end, and never crosses. A
+small charge or residue from that run gets no verdict.
+
+    >>> fresh(1.0, 1.0, None, 1.0)
+    False
+
+Row 10 also checks the pin differentials at `t0`, here in mV. The collapsed
+stimulus below has correct-looking final outputs but does not qualify, even
+with a 7 µV residue.
+
+    >>> def applied(small_mv, big_mv):
+    ...     return abs(small_mv - 1) <= 0.02 and abs(big_mv - 100) <= 2
+    >>> applied(0.5809, 58.09), applied(1.000, 100.0)
+    (False, True)
+    >>> def row10(residue, pins_mv, branches, released):
+    ...     if not (released and applied(*pins_mv) and all(fresh(*b) for b in branches)):
+    ...         return "no verdict"
+    ...     return "pass" if residue <= 100 else "miss"
+    >>> good, stale = (0.0, 0.0, 1.1, 1.0), (1.0, 1.0, None, 1.0)
+    >>> row10(7, (0.5809, 58.09), [good, good], True)
+    'no verdict'
+    >>> row10(7, (1.0, 100.0), [good, stale], True)
+    'no verdict'
+    >>> row10(10, (1.0, 100.0), [good, good], False)
+    'no verdict'
+    >>> row10(10, (1.0, 100.0), [good, good], True)
+    'pass'

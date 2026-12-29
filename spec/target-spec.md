@@ -80,14 +80,15 @@ result decides.
    Report both values and grade the larger. All four runs must give a valid
    flip as in row 6. A missing flip or a nonpositive fitted τ leaves the point
    without a valid τ.
-9. **Kickback charge.** At 1 mV differential, drive each input from an ideal
+9. **Kickback charge.** At +1 mV differential, drive each input from an ideal
    voltage source through 1 kΩ and shunt the driven node to ground with 100 fF.
    Connect that RC junction to the DUT pin through a series 0 V ammeter. With current positive
    out of the DUT, the equivalent sum is `i_pin = C·dVnode/dt + (Vnode − Vsource)/R`.
    Let `t0` be the start of the rising clock ramp. Integrate signed pin current
    from `t0 − 1 ns` to each time `t`, then take the peak absolute integral over
    `t0 ≤ t ≤ t0 + 15 ns`. Grade the larger of the two pin peaks and report the
-   peak voltage excursion on each side.
+   peak voltage excursion on each side. A point is graded only if it qualifies
+   under [Kickback qualification](#kickback-qualification-rows-9-and-10).
 
    To check each probe, replace the DUT with a 30 µA rectangular current pulse
    into the pin for 1 ns starting at `t0`. Keep the settled RC network connected.
@@ -98,12 +99,45 @@ result decides.
     For each of 1 mV and 100 mV differential input, measure the signed change in
     `vinp − vinn` from `t0 − 1 ns` to the end of the 30 ns cycle, immediately
     before the next rising ramp starts (`t0 + 30 ns`, left-hand limit).
-    Report both displacements and grade the absolute difference between them.
+    Report both displacements and grade the absolute difference between them,
+    only at a point that qualifies under
+    [Kickback qualification](#kickback-qualification-rows-9-and-10).
 11. **Average power.** Static supply current × supply, plus switching energy per
     decision × 33.3 MHz. The bias reference current is included.
 12. **Area.** Bounding box of the DRC-clean, LVS-matched layout.
 13. **Signoff.** `klt drc --deck sg13cmos5l` and `klt` LVS against the exported
     netlist, with deck coverage and any unchecked verdict stated.
+
+## Kickback qualification (rows 9 and 10)
+
+A charge or a displacement says nothing about kickback unless the latch made the
+intended decision on the intended input. Each grid point is checked from the
+waveforms of the run that is graded; a decision seen in another bench, such as
+row 6, does not count. `t0` is the start of the graded rising clock ramp. The
+branches checked are the driven one for row 9 and both floating ones for
+row 10. All their inputs are positive, so the expected output is high.
+
+- **Fresh, correct decision.** `dout` is at or below 10 % of supply at
+  `t0 − 1 ns` and at `t0`, rises through 50 % after `t0` and no later than
+  `t0 + 15 ns`, and is at or above 90 % of supply just before the next rising
+  ramp (`t0 + 30 ns`, left-hand limit). An output that is already high, or
+  never crosses, is not a decision.
+- **Applied stimulus (row 10).** `vinp − vinn` at the DUT pins at `t0` is within
+  ±2 % of the programmed value: 0.98–1.02 mV and 98–102 mV. The programmed
+  source value is not evidence of what reached the pins.
+- **Initialization drive.** A bench may set the pins or the previous output
+  state with an earlier cycle or a temporary drive. A temporary drive must be
+  off from `t0 − 1 ns` to `t0 + 30 ns`, shown by its recorded control signal.
+
+If evidence for a condition is missing or the condition fails, that row has no
+verdict at that point, whatever the measured value. Rows 9 and 10 are qualified
+separately. List each unqualified point with the failed condition; as under
+[Grid](#conditions-shared-by-the-electrical-rows-111), it is not a pass.
+
+The sibling recorded both failures at one point: the floating pins held 0.58 mV
+and 58 mV for programmed 1 mV and 100 mV, and the driven branch's output was
+high before the strobe, while all three final outputs read high
+([record][sib-qual]). The 2 % tolerance is this spec's judgment.
 
 ## Statistical rows
 
@@ -251,4 +285,5 @@ common to both inputs; row 10 bounds what depends on the signal.
 [sar-req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/a7d1250ce68bd0b192bcf5ab9b512b7c4b8beeae/spec/comparator-requirement.md#L24-L29
 [i8]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/8
 [sib]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/README.md#target-specification-ratified--dr-0002
+[sib-qual]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md
 [sib37]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/spec/decision-records/0037-input-common-mode-window-early-stop.md
