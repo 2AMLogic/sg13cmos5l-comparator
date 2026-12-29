@@ -83,13 +83,19 @@ python3 sim/kltsim/build.py $C
   klt sim $r --backend batch --require-pdk-match --timeout-s 75 \
     --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
 done)
+python3 sim/kltsim/probe_tail.py $C   # local single corners; tail_probe.json
 python3 sim/kltsim/compare.py $C      # writes klt-corner-verification/records/<id>.md
 ```
 
 `klt sim` exits nonzero when a bound is missed (kickback) and for the
 reversed-polarity control, which must fail. `compare.py` compares every point
 with `klt-corner-verification/reference/`, taken from the sibling at its
-pinned commit.
+pinned commit, and exits nonzero on any difference above tolerance that the
+tail probe does not trace. `probe_tail.py` probes the points that differed in
+the recorded campaign; a new difference elsewhere needs its own cause.
+
+Git keeps each campaign's requests, netlists, envelopes and receipts; the
+per-corner decks and logs stay local.
 
 ## Refusals
 

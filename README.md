@@ -13,7 +13,7 @@ for every bit.
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: schematic-sim
 ```
 
 <!-- The two fields above are correct as they stand for a repo where nothing is
@@ -32,22 +32,24 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**Schematic baseline recorded.** The starting latch is in `design/` and has
+been simulated at schematic level. Nothing is laid out or taped out.
 
 This is a port. The starting circuit is
 [sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator), a clocked
 latch (StrongARM type) on IHP's SG13G2 process. It uses only low-voltage
 transistors whose models SG13CMOS5L shares, and its layout uses three metal
-layers that also exist here. None of it has been copied here yet, and none of
-its results count as results of this repo.
+layers that also exist here. Its schematic is copied here
+([DR-0002](spec/decision-records/0002-reuse-sg13g2-latch.md)); only results
+recorded in this repo count as its results
+([latch baseline](sim/klt-corner-verification/records/)).
 
 That design does not meet its own targets. In simulation it misses the noise and
 kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No schematic, testbench or result.** They wait on issues #2 and #3.
+- **No offset or noise result.** The baseline is nominal, mismatch off.
 - **No layout.** It waits on a circuit sized with real transistor fingers and
   junctions (issue #4).
 - **No fix for the noise and kickback misses.** No sizing found so far meets

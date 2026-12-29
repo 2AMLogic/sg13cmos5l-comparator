@@ -1,0 +1,209 @@
+[
+ {
+  "point": "ss/-40/1.08",
+  "tail_ic_v": null,
+  "qkick_fc": 23.486,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.08",
+  "tail_ic_v": 0.4,
+  "qkick_fc": 22.9236,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 6.72408e-09,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.08",
+  "tail_ic_v": 0.56,
+  "qkick_fc": 23.4342,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.08",
+  "tail_ic_v": 0.58,
+  "qkick_fc": 23.5765,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.08",
+  "tail_ic_v": 0.6,
+  "qkick_fc": 23.7056,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.20",
+  "tail_ic_v": null,
+  "qkick_fc": 23.8855,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 7.24733e-09,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.20",
+  "tail_ic_v": 0.05,
+  "qkick_fc": 22.9619,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.20",
+  "tail_ic_v": 0.4,
+  "qkick_fc": 23.2423,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.20",
+  "tail_ic_v": 0.58,
+  "qkick_fc": 24.5207,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.20",
+  "tail_ic_v": 0.6,
+  "qkick_fc": 24.6572,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.32",
+  "tail_ic_v": null,
+  "qkick_fc": 24.8768,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 8.34416e-09,
+  "dout_float_big_end": 8.34416e-09,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.32",
+  "tail_ic_v": 0.05,
+  "qkick_fc": 23.9508,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.32",
+  "tail_ic_v": 0.4,
+  "qkick_fc": 24.2215,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.32",
+  "tail_ic_v": 0.58,
+  "qkick_fc": 25.476,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "ss/-40/1.32",
+  "tail_ic_v": 0.6,
+  "qkick_fc": 25.6241,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.20",
+  "tail_ic_v": null,
+  "qkick_fc": 24.9495,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.20",
+  "tail_ic_v": 0.05,
+  "qkick_fc": 23.6454,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.20",
+  "tail_ic_v": 0.4,
+  "qkick_fc": 23.7873,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.20",
+  "tail_ic_v": 0.52,
+  "qkick_fc": 24.5877,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 3.69089e-08,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.32",
+  "tail_ic_v": null,
+  "qkick_fc": 25.9469,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.32",
+  "tail_ic_v": 0.4,
+  "qkick_fc": 24.7817,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.32",
+  "tail_ic_v": 0.58,
+  "qkick_fc": 26.0147,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ },
+ {
+  "point": "sf/-40/1.32",
+  "tail_ic_v": 0.6,
+  "qkick_fc": 26.1525,
+  "dout_1k_end": 1.0,
+  "dout_float_small_end": 1.0,
+  "dout_float_big_end": 1.0,
+  "engine_version": "47"
+ }
+]

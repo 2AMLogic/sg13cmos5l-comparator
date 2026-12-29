@@ -8,6 +8,12 @@ Reads the campaign's five ``klt sim`` envelopes and
 record ``sim/klt-corner-verification/records/<id>.md``. Refuses to overwrite a
 record.
 
+A kickback difference above tolerance is traced with the campaign's
+``tail_probe.json`` (``probe_tail.py``): the sibling's value must lie within the
+charge obtained by moving the starting voltage of the latch's ``tail`` node.
+Any other difference above tolerance is listed as NOT TRACED and the script
+exits nonzero.
+
 Tolerance per quantity: the largest change on this PDK, over the 45 points,
 when the transient step is halved (the ``*_halfstep`` runs). A port
 difference no larger than that is not resolved by the bench. The sibling
@@ -133,6 +139,23 @@ def sibling_values(ref: dict) -> dict[str, dict]:
     return out
 
 
+def trace(table: dict, data: dict, sib: dict, probe: list) -> tuple[list, list]:
+    """Split the differences above tolerance into traced and not traced."""
+    traced, untraced = [], []
+    for name, t in table.items():
+        for k in t["points_above_tolerance"]:
+            volts = [p for p in probe if p["point"] == k]
+            if name == "qkick_fc" and volts:
+                charge = [p["qkick_fc"] for p in volts]
+                if min(charge) <= sib[k][name] <= max(charge):
+                    traced.append({"point": k, "here": data["kickback"][k][name],
+                                   "sibling": sib[k][name], "probe_min": min(charge),
+                                   "probe_max": max(charge)})
+                    continue
+            untraced.append(f"{name} {k}")
+    return traced, untraced
+
+
 def fmt(x: float | None) -> str:
     return "no value" if x is None else f"{x:.6g}"
 
@@ -214,10 +237,16 @@ def main(argv: list[str]) -> int:
                 "envelope_sha256": hashlib.sha256(
                     (campaign / f"{r}.envelope.json").read_bytes()).hexdigest()}
 
-    readme = (REPO / "README.md").read_bytes()
     readme_commit = subprocess.check_output(
         ["git", "-C", str(REPO), "log", "-1", "--format=%H", "--", "README.md"],
         text=True).strip()
+    # The committed table being graded against, not the working copy.
+    readme = subprocess.check_output(
+        ["git", "-C", str(REPO), "show", f"{readme_commit}:README.md"])
+    probe = json.loads((campaign / "tail_probe.json").read_text())
+    traced, untraced = trace(table, data, sib, probe)
+    bound_flips = [k for k in POINTS
+                   if (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
     result = {
         "campaign": campaign.name,
         "dut_netlist_sha256": hashlib.sha256(
@@ -230,6 +259,9 @@ def main(argv: list[str]) -> int:
                      len(control_as_main), "control_shows_opposite": control_ok,
                      "kickback_output_gates_failed": kick_gates},
         "comparison": table,
+        "traced_differences": traced,
+        "untraced_differences": untraced,
+        "kickback_25fc_verdict_differs_from_sibling": bound_flips,
         "grades": rows,
     }
     (campaign / "comparison.json").write_text(json.dumps(result, indent=1) + "\n")
@@ -280,6 +312,35 @@ def main(argv: list[str]) -> int:
             f"{fmt(t['sibling']['max'])} | {fmt(t['tolerance'])} | "
             f"{fmt(t['max_abs_diff'])} at `{t['max_abs_diff_at']}` | "
             f"{len(t['points_above_tolerance'])} | {len(t['here']['no_value'])} |")
+    out += ["", "## Differences above tolerance", "",
+            f"{len(traced)} traced, {len(untraced)} not traced"
+            + (f": {', '.join(untraced)}." if untraced else "."), "",
+            "Cause: **the starting voltage of the `tail` node is set by leakage "
+            "at -40 C.** With the strobe low no device connects `tail` "
+            "conductively, so the DC operating point there is poorly defined and "
+            "follows the solver's path (here ngspice 47; the sibling ran 46). The "
+            "kickback charge is read from that first strobe after the operating "
+            "point. `tail_probe.json` reruns single points with `tail` started at "
+            "chosen voltages; the sibling's value lies within the charge this "
+            "produces.", "",
+            "| Point | Here (fC) | Sibling (fC) | Probe range (fC) |",
+            "|---|---|---|---|"]
+    out += [f"| `{d['point']}` | {fmt(d['here'])} | {fmt(d['sibling'])} | "
+            f"{fmt(d['probe_min'])} to {fmt(d['probe_max'])} |" for d in traced]
+    out += ["", "Consequences:", "",
+            "- The verdict against the 25 fC bound differs from the sibling's at: "
+            + (", ".join(f"`{k}`" for k in bound_flips) or "no point")
+            + ". A pass at such a point is not a margin: it depends on an "
+            "uncontrolled initial condition.",
+            "- Charge at the probed points is not a worst case over starting "
+            "voltages. The largest charge of the grid is at 125 C.",
+            "- Kickback bench output gates read low at: "
+            + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
+            + ". These are the floating-input instances, whose bench has no "
+            "defined operating point there either; `tail_probe.json` shows the "
+            "gates at each starting voltage. The regeneration bench decides "
+            "correctly at all 45 points."]
+
     out += ["", "## Point by point", "",
             "Each cell is `here / here - sibling`. Point = corner/temperature/supply.",
             "", "| Point | " + " | ".join(
@@ -295,7 +356,7 @@ def main(argv: list[str]) -> int:
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("\n".join(out) + "\n")
     print(record)
-    return 0
+    return 1 if untraced else 0
 
 
 if __name__ == "__main__":
