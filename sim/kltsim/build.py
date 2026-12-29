@@ -12,10 +12,12 @@ block in the body) and the DUT netlist bound by ``sim/dut.json``.
 Runs: the two benches, a reversed-polarity control, and the two benches again
 at half the time step (the basis of the comparison tolerances).
 
-Submit each with, from the campaign directory:
+Submit from the campaign directory, with PDK_ROOT set to the pinned install
+(``source sim/env.sh`` checks it; ``--require-pdk-match`` then holds the fleet
+worker to the same PDK stamp):
 
-    klt sim <name>.request.json -o artifacts/<name> \\
-        --report-out <name>.envelope.json --wait-for-capacity 600
+    klt sim --batch-set *.request.json -o artifacts --require-pdk-match \\
+        --wait-for-capacity 600
 """
 
 from __future__ import annotations
@@ -93,7 +95,6 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
         "models": {
             "pdk": pin["pdk"],
             "lib": pin["model_lib"],
-            "pdk_version": pin["revision"],
         },
         "corners": {
             "process": CORNERS,
