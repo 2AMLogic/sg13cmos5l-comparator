@@ -6,6 +6,11 @@ This file holds the only copy of the target table. Its ratification state is the
 once the PR that carries it has merged. A later change needs a new decision
 record.
 
+In the State column, **ratified** rows are ratified by DR-0001. **Proposed**
+rows carry a target and a test condition that the work runs against, but are not
+ratified. **Open** items are not ratified and lack the evidence named in
+[Open items](#open-items).
+
 These are targets. Nothing in this repo has been designed or simulated yet, so no
 row has a result. Figures quoted from
 [sg13g2-comparator at d0e54c9][sib] are the sibling's, not this block's.
@@ -18,17 +23,17 @@ result decides.
 
 | # | Parameter | Target | Stretch | Type | Applies to | State | Source |
 |---|---|---|---|---|---|---|---|
-| 1 | Supply | 1.2 V ±10 % (1.08–1.32 V), low-voltage devices | — | corner | both | ratified | [sibling][sib], DR-0002 row 5 |
+| 1 | Supply | 1.2 V ±10 % (1.08–1.32 V), low-voltage devices | — | corner | both | proposed | [sibling][sib], DR-0002 row 5 |
 | 2 | Clock | 33.3 MHz (30 ns period, 10 ns strobe). A test condition, not a speed limit | — | corner | both | ratified | [sibling][sib], DR-0002 row 5 |
-| 3 | Input common mode | 0.600 V. Range OPEN | — | corner | both | 0.600 V ratified; range open | [sibling][sib]; [DR-0037][sib37] (range study ended early) |
-| 4 | Offset, uncalibrated, \|mean\| + 3σ | ≤ 15 mV | ≤ 8 mV | statistical | both | ratified | value: [sibling][sib], judgment; statistic: DR-0001 here |
-| 5 | Input-referred noise, whole latch | ≤ 1.0 mV rms | ≤ 0.6 mV rms | statistical | both | ratified | [sibling][sib], judgment, checked against an 8-bit use |
-| 6 | Decision time, 50 mV overdrive | ≤ 1.5 ns | ≤ 0.8 ns | corner | both | ratified | [sibling][sib], DR-0002 row 3 |
-| 7 | Decision time, 0.1 mV overdrive | ≤ 2.0 ns | — | corner | both | ratified | [sibling][sib], DR-0002 row 3 |
-| 8 | Regeneration time constant τ | ≤ 250 ps | — | corner | both | ratified | [sibling][sib], DR-0002 row 3 |
-| 9 | Kickback charge, per side, peak | ≤ 25 fC | ≤ 8 fC | corner | both | ratified | [sibling][sib], DR-0002 row 4 |
-| 10 | Kickback residue, differential, signal-dependent | ≤ 100 µV | ≤ 30 µV | corner | both | ratified | [sibling][sib], DR-0002 row 4 |
-| 11 | Average power at 33.3 MHz, bias included | OPEN | ≤ 20 µW | corner | both | stretch ratified; target open | [sibling][sib], DR-0002 row 5 |
+| 3 | Input common mode | 0.600 V. Range OPEN | — | corner | both | 0.600 V proposed; range open | [sibling][sib]; [DR-0037][sib37] (range study ended early) |
+| 4 | Offset, uncalibrated, \|mean\| + 3σ | ≤ 15 mV | ≤ 8 mV | statistical | both | proposed | value: [sibling][sib], judgment; statistic: DR-0001 here |
+| 5 | Input-referred noise, whole latch | ≤ 1.0 mV rms | ≤ 0.6 mV rms | statistical | both | proposed | [sibling][sib], judgment, checked against an 8-bit use |
+| 6 | Decision time, 50 mV overdrive | ≤ 1.5 ns | ≤ 0.8 ns | corner | both | proposed | [sibling][sib], DR-0002 row 3 |
+| 7 | Decision time, 0.1 mV overdrive | ≤ 2.0 ns | — | corner | both | proposed | [sibling][sib], DR-0002 row 3 |
+| 8 | Regeneration time constant τ | ≤ 250 ps | — | corner | both | proposed | [sibling][sib], DR-0002 row 3 |
+| 9 | Kickback charge, per side, peak | ≤ 25 fC | ≤ 8 fC | corner | both | proposed | [sibling][sib], DR-0002 row 4 |
+| 10 | Kickback residue, differential, signal-dependent | ≤ 100 µV | ≤ 30 µV | corner | both | proposed | [sibling][sib], DR-0002 row 4 |
+| 11 | Average power at 33.3 MHz, bias included | OPEN | ≤ 20 µW | corner | both | open (target and stretch) | [sibling][sib], DR-0002 row 5 |
 | 12 | Area | OPEN | — | corner (one result) | layout | open | none: the sibling's table has no area row |
 | 13 | Signoff | DRC and LVS clean; rows 1–11 re-checked on the extracted netlist | — | corner (pass/fail) | layout and extracted | ratified | practice of the sibling blocks |
 
@@ -42,7 +47,9 @@ result decides.
 - **Bias.** 20 µA into `ibias`, with the reference branch inside the block. This
   is a test condition carried from the sibling. It is not a ratified design
   choice. A record that uses another current states it and grades rows 4–11 at
-  that one current.
+  that one current. At 20 µA the reference current alone draws 21.6–26.4 µW
+  across the three supplies, before any switching, so this condition cannot meet
+  the row 11 stretch of 20 µW.
 - **Netlist.** Timing evidence (rows 6–8) needs the finger counts and junction
   areas that will be drawn. An `ng=1` netlist with no junction geometry may be
   run for comparison, but it does not grade a timing row.
@@ -107,32 +114,44 @@ A point can be graded only after its controls pass.
 - **Bench.** The whole latch with its real clock. A differential input staircase
   with one decision per level, a step of at most 3 mV, and a range wide enough
   that no draw ends at either edge. 10 fF on each output.
-- **Statistic.** Let μ and σ_raw be the sample mean and sample standard
-  deviation of the draw offsets. Grade `|μ| + 3σ` using the corrected variance
-  `σ² = σ_raw² − step²/12`. If this variance is zero or negative with mismatch
-  on, halve the step and rerun all 200 draws with the same seed, draw order and
-  input span. Repeat until the variance is positive. If the next step is below
-  the bench's declared voltage resolution, record the point as resolution-limited
-  with no verdict. Report the step, μ, σ_raw, corrected σ and its 95 %
-  confidence interval for a resolved point.
+- **Statistic.** Each draw's offset is known only to lie between the last level
+  that decides low and the first that decides high. Record the midpoint of that
+  interval and let `h = step/2`. A draw with more than one transition has no
+  interval. Let μ and σ_raw be the sample mean and sample standard deviation
+  (N − 1 divisor) of the 200 midpoints, and `e = h·√(200/199)`. The offsets
+  consistent with the recorded intervals have `|mean| + 3σ` between
+  `L = max(0, |μ| − h) + 3·max(0, σ_raw − e)` and
+  `U = |μ| + h + 3·(σ_raw + e)`.
+- **Resolution.** A point passes a limit if `U ≤ limit` and misses it if
+  `L > limit`. If neither holds, or σ_raw is zero with mismatch on, halve the
+  step and rerun all 200 draws with the same seed, draw order and input span.
+  If the next step is below the bench's declared voltage resolution, record the
+  point as resolution-limited with no verdict against that limit. No correction
+  for the step is subtracted from σ_raw. Report the step, μ, σ_raw, the 95 %
+  confidence interval of σ_raw, L and U.
 - **Run count and seed.** 200 draws at each of the 45 points; `setseed 20260916`
   at every point. Mismatch sections `mos_<corner>_mismatch` with `mm_ok=1` on
   every transistor card.
-- **Controls.** With `mm_ok=0` and the same seed, require σ_raw = 0 before
-  the step correction. With mismatch on, require σ_raw > 0 and verify that
-  two nominally equal devices draw different values. A 0.5 mV series input
+- **Controls.** With `mm_ok=0` and the same seed, require σ_raw = 0. With
+  mismatch on, require σ_raw > 0 and verify that two nominally equal devices
+  draw different values. A 0.5 mV series input
   source must shift μ by 0.5 mV in the expected direction. Use the same draws
   and a staircase step that divides 0.5 mV for this control.
-- **Verdict.** The point estimate at every point. A failed draw is listed and
+- **Verdict.** L and U, as above, at every point. A failed draw is listed and
   replaced by nothing: a point with a missing draw has no verdict.
 
 ### Noise (row 5)
 
 - **Bench.** Transient noise on the whole latch with its real clock. Noise is
-  applied at the input and inside the circuit, at least for the input pair,
-  latch pair and reset devices, with the density calibrated for this circuit.
-  Sources left out are listed. An AC `.noise` result is a lower bound and does
-  not grade the row.
+  applied at the input and inside the circuit, for every device and resistor in
+  the latch, with the density calibrated for this circuit. An AC `.noise` result
+  is a lower bound and does not grade the row.
+- **Omitted sources.** List every source left out and state `σ_omit`, an upper
+  bound on their combined input-referred rms contribution, with the method that
+  gives it. A point passes only if `√(σ² + σ_omit²)` meets the limit, and
+  misses if σ alone exceeds it. Otherwise, or if a source is left out with no
+  bound and σ meets the limit, the point has no verdict. With nothing left out,
+  `σ_omit = 0`.
 - **Statistic.** Start at −1 and +1 mV, with a 0 mV rung as a check. Let
   `p_lo` and `p_hi` be the fractions deciding in favor of the positive input
   at the two outer voltages. For `0 < p_lo < 0.5 < p_hi < 1`, grade
@@ -208,6 +227,7 @@ common to both inputs; row 10 bounds what depends on the signal.
 |---|---|
 | Common-mode range (row 3) | A bounded study of this block with a stated rule for the span between sampled points. The sibling's ended without one. |
 | Average power target (row 11) | A bias and sizing study on the finger-and-junction netlist of the chosen circuit, and a user's power budget. On the sibling about 95 % of power was the 20 µA test current, and no swept current met every target. |
+| Average power stretch (row 11) | One stated bias that meets ≤ 20 µW together with rows 4–10 at every grid point. The 20 µA test bias cannot. |
 | Area (row 12) | A first DRC-clean, LVS-matched layout, and an integrator's area budget. |
 
 [sib]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/README.md#target-specification-ratified--dr-0002

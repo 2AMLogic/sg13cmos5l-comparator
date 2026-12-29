@@ -1,6 +1,6 @@
 # 0001: Target specification
 
-- **Status**: RATIFIED (partial: the rows listed under "Decision"; open items are not ratified)
+- **Status**: RATIFIED (partial: rows 2 and 13 only; every other row is proposed or open)
 - **Date**: 2026-12-28
 - **Issue**: [#1](https://github.com/2AMLogic/sg13cmos5l-comparator/issues/1)
 - **Changes spec rows**: yes. Needs an EE review, a market review and operator
@@ -23,10 +23,17 @@ after it. None of those targets is relaxed here.
 
 Ratify, partially, the table in `../target-spec.md`.
 
-- **Ratified:** rows 1, 2, 4–10 and 13; the 0.600 V value of row 3; the stretch
-  of row 11.
-- **Not ratified (open):** the common-mode range of row 3, the power target of
+- **Ratified:** rows 2 (clock, a test stimulus) and 13 (signoff, which names the
+  required checks and claims no compliance).
+- **Proposed (not ratified):** rows 1 and 4–10, and the 0.600 V value of row 3.
+  No SG13CMOS5L schematic, extracted netlist or bench of this latch has measured
+  them. A later record may ratify a row once a reproducible 45-point campaign on
+  each netlist the row applies to establishes its disposition, met or missed.
+- **Open:** the common-mode range of row 3, the power target and stretch of
   row 11, and row 12 (area). `target-spec.md` names the missing evidence.
+
+Proposed values remain the targets that the work runs against. A measured miss
+does not move them.
 
 No numeric target or stretch differs from the README draft. No row is dropped
 and none is added. The draft's sentence on temperature and the 45-point grid is
@@ -41,10 +48,10 @@ would a value.
 |---|---|---|---|
 | 4 | Offset graded as \|mean\| + 3σ, not 3σ alone | tighter | 3σ alone hides a systematic offset, which layout can introduce and a user sees in full. On a symmetric schematic the mean is zero apart from sampling error. |
 | 4 | 200 draws per point (sibling whole latch: 60) | more precise | 60 draws were too few for the sibling's yield report, which needed 183. |
-| 4 | Refine the staircase when the corrected variance is nonpositive | resolves small spreads | Quantization can put almost every draw in one bin. Only a resolved spread can support the offset verdict. |
+| 4 | Grade staircase interval bounds, refining the step until they settle the limit; no step correction | tighter | A narrow distribution centred on a threshold splits between two bins. At 3 mV, subtracting step²/12 then reports σ of about 1.23 mV for offsets that may all be equal. |
 | 5 | Every point must meet the noise target; the sibling graded the 45-point mean | tighter | Rows 4 and 6–10 are graded at every point. A mean lets hot corners exceed the target unseen (the sibling's points ran up to 1.77 mV against a 1.305 mV mean). |
 | 5 | At least 400 grading trials per rung (sibling: 80), with fresh trials near the transition if the original pair saturates or misses the trip point | resolves quiet latches | Identical decisions far from the trip point are consistent with low noise. Mixed decisions near the trip point give a finite probit slope. |
-| 5 | Internal noise injection is required | tighter | Input-only injection is a lower bound. |
+| 5 | Internal noise injection is required for every device and resistor; omitted sources need a bound that is added before a pass | tighter | An omitted independent source adds variance and can turn a reported pass into a miss. |
 | 8 | Fit τ within each output direction and grade the slower regeneration | defines the fit | The slowest direction can change with overdrive. Subtracting the two worst delays can hide a failing direction. |
 | 9 | Integrate current at each DUT pin with a probe checked under source restoration | tighter | Both the resistor and capacitor carry pin current. At the sibling's binding corner the capacitor alone gave 14.3 fC and the pin gave 31.46 fC. [Sibling measurement][pin-charge] |
 | 10 | Grade the signal-dependent part of differential residue at the draft's 30 ns endpoint | defines the quantity and sample | The sibling measured the signal-dependent part. A fixed displacement cancels in the difference, so both raw displacements are reported. The sibling sampled after 25 ns. Its result leaves the final 5 ns unmeasured. [Sibling bench][residue-bench] |
@@ -60,8 +67,11 @@ The arithmetic is in `target-spec.md`.
 
 ## Alternatives considered
 
+- **Ratify the operating and performance bounds before any measurement.**
+  Rejected on EE review: nothing shows their disposition on this block.
 - **Leave noise and kickback unratified until a circuit meets them.** Rejected:
-  it lets the circuit set the target.
+  it lets the circuit set the target. Ratification waits for a measured
+  disposition, and a recorded miss qualifies.
 - **Relax them to the sibling's measurements.** Rejected: `CLAUDE.md`.
 - **Tighten noise to suit a 10-bit converter.** Rejected: nobody has asked for
   one, and the port already misses the present value.
@@ -77,8 +87,11 @@ The arithmetic is in `target-spec.md`.
   Issue #5 compares other circuits. A miss is recorded, not relaxed.
 - Taking the worst of 45 noise estimates can bias the graded figure upward.
   The sampling uncertainty depends on the decision counts at the chosen rungs.
-- The noise injection is a model. Excluded sources (for example 1/f) can only
-  raise the true figure.
+- The noise injection is a model. A source that cannot be injected (for example
+  1/f) needs a stated bound, or the point cannot pass.
+- The offset bounds are wide at a coarse step: at 3 mV, U exceeds
+  `|μ| + 3σ_raw` by about 6 mV. Finer steps cost more decisions per draw.
+- At the 20 µA test bias the row 11 stretch cannot be met at any supply.
 - Rows 6 and 7 are separate limits. A circuit near the row 6 limit needs τ near
   80 ps to meet row 7, much less than the row 8 limit of 250 ps.
 

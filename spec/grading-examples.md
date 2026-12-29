@@ -6,20 +6,27 @@ with `python3 -m doctest spec/grading-examples.md`.
 
 ## Offset below staircase resolution (row 4)
 
-At a 3 mV step, 199 draws in one bin and one in the next give a positive raw
-spread in mV and a negative corrected variance in mV².
+At a 3 mV step, offsets packed around one staircase threshold fall half in each
+adjacent bin, with midpoints at −1.5 and +1.5 mV. Subtracting step²/12 would
+report about 1.23 mV of spread, although every offset could be the same. The
+interval bounds keep both readings possible: the point passes 15 mV, is not
+resolved against 8 mV, and needs a finer step for the stretch.
 
-    >>> from statistics import NormalDist, stdev
-    >>> step_mv = 3
-    >>> raw_mv = stdev([0] * 199 + [step_mv])
-    >>> round(raw_mv, 3), round(raw_mv**2 - step_mv**2 / 12, 3)
-    (0.212, -0.705)
+    >>> from math import sqrt
+    >>> from statistics import NormalDist, mean, stdev
+    >>> def bounds_mv(midpoints, step):
+    ...     h, n = step / 2, len(midpoints)
+    ...     m, s, e = abs(mean(midpoints)), stdev(midpoints), h * sqrt(n / (n - 1))
+    ...     return max(0.0, m - h) + 3 * max(0.0, s - e), m + h + 3 * (s + e)
+    >>> split = [-1.5] * 100 + [1.5] * 100
+    >>> round(sqrt(stdev(split)**2 - 3**2 / 12), 2)
+    1.23
+    >>> [round(v, 2) for v in bounds_mv(split, 3)]
+    [0.0, 10.52]
 
-The next measurement uses a 1.5 mV step over the same span for all 200 draws.
-The coarse measurement has no offset verdict. For the mismatch-off control,
-200 identical offsets give the required raw spread even at a nonzero step.
+For the mismatch-off control, 200 identical midpoints give zero raw spread.
 
-    >>> stdev([3] * 200)
+    >>> stdev([1.5] * 200)
     0.0
 
 ## Quiet latch (row 5)
@@ -39,6 +46,13 @@ voltages, this point meets the stretch noise limit.
     >>> z_lo, z_hi = normal.inv_cdf(64 / 400), normal.inv_cdf(336 / 400)
     >>> round((0.20 - (-0.20)) / (z_hi - z_lo), 3)
     0.201
+
+A source left out of the bench is bounded and added before a pass. A measured
+0.9 mV with up to 0.5 mV omitted does not pass the 1.0 mV target, and is not a
+miss either.
+
+    >>> round(sqrt(0.9**2 + 0.5**2), 2)
+    1.03
 
 ## Direction change between timing rungs (row 8)
 
