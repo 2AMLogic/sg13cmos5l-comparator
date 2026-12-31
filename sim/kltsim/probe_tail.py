@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Show what sets the kickback charge at the cold points that differ.
+"""Measure first-strobe kickback charge versus initial tail voltage.
 
     source sim/env.sh
     python3 sim/kltsim/probe_tail.py sim/klt-corner-verification/campaigns/<id>
 
-With the strobe low, the latch's ``tail`` node has no conducting path: its DC
-voltage is set by leakage, so at -40 C the operating point is poorly defined.
+With the strobe low, leakage can influence the latch's ``tail`` voltage.
+The sweep tests sensitivity without measuring either simulator's unforced
+starting voltage.
 This reruns single points of the campaign's kickback bench locally, with
 ``tail`` of the branch-A instance started at a given voltage (``.ic``), and
 writes ``tail_probe.json`` into the campaign. One corner per run, so it stays

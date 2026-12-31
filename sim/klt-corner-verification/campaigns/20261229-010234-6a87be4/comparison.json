@@ -214,44 +214,54 @@
    }
   }
  },
- "traced_differences": [
+ "tail_probe_bracketed_differences": [
   {
    "point": "ss/-40/1.08",
    "here": 23.486,
    "sibling": 23.5817,
    "probe_min": 22.9236,
-   "probe_max": 23.7056
+   "probe_max": 23.7056,
+   "min_tail_ic_v": 0.4,
+   "max_tail_ic_v": 0.6
   },
   {
    "point": "ss/-40/1.20",
    "here": 23.8855,
    "sibling": 24.5443,
    "probe_min": 22.9619,
-   "probe_max": 24.6572
+   "probe_max": 24.6572,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": 0.6
   },
   {
    "point": "ss/-40/1.32",
    "here": 24.8768,
    "sibling": 25.534,
    "probe_min": 23.9508,
-   "probe_max": 25.6241
+   "probe_max": 25.6241,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": 0.6
   },
   {
    "point": "sf/-40/1.20",
    "here": 24.9495,
    "sibling": 24.588,
    "probe_min": 23.6454,
-   "probe_max": 24.9495
+   "probe_max": 24.9495,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": null
   },
   {
    "point": "sf/-40/1.32",
    "here": 25.9469,
    "sibling": 25.9782,
    "probe_min": 24.7817,
-   "probe_max": 26.1525
+   "probe_max": 26.1525,
+   "min_tail_ic_v": 0.4,
+   "max_tail_ic_v": 0.6
   }
  ],
- "untraced_differences": [],
+ "unbracketed_differences": [],
  "kickback_25fc_verdict_differs_from_sibling": [
   "ss/-40/1.32"
  ],
@@ -262,6 +272,7 @@
    "min": 0.596482,
    "max": 0.850185,
    "max_at": "ss/125/1.32",
+   "invalid_points": [],
    "target": "met 45/45",
    "stretch": "**MISSED at 9/45**"
   },
@@ -271,6 +282,7 @@
    "min": 0.909752,
    "max": 1.66165,
    "max_at": "ss/-40/1.08",
+   "invalid_points": [],
    "target": "met 45/45",
    "stretch": "none"
   },
@@ -280,6 +292,7 @@
    "min": 42.5912,
    "max": 167.256,
    "max_at": "ss/-40/1.08",
+   "invalid_points": [],
    "target": "met 45/45",
    "stretch": "none"
   },
@@ -289,17 +302,22 @@
    "min": 23.486,
    "max": 31.4583,
    "max_at": "ff/125/1.32",
+   "invalid_points": [],
    "target": "**MISSED at 38/45**",
    "stretch": "**MISSED at 45/45**"
   },
   {
    "row": "Kickback residue <= 100 uV (stretch 30)",
    "measurement": "kick_sigdep_uv",
-   "min": 1.74967,
+   "min": 2.03447,
    "max": 14.6262,
    "max_at": "ss/-40/1.08",
-   "target": "met 45/45",
-   "stretch": "met 45/45"
+   "invalid_points": [
+    "ss/-40/1.20",
+    "ss/-40/1.32"
+   ],
+   "target": "43 valid passes, **2 invalid points**",
+   "stretch": "43 valid passes, **2 invalid points**"
   },
   {
    "row": "Average power: target OPEN (stretch 20 uW), supply integral",
@@ -307,6 +325,7 @@
    "min": 27.9043,
    "max": 38.7799,
    "max_at": "ff/125/1.32",
+   "invalid_points": [],
    "target": "none",
    "stretch": "**MISSED at 45/45**"
   },
@@ -316,6 +335,7 @@
    "min": 22.891809333333335,
    "max": 29.54236666666667,
    "max_at": "ff/125/1.32",
+   "invalid_points": [],
    "target": "none",
    "stretch": "**MISSED at 45/45**"
   }

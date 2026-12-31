@@ -8,11 +8,10 @@ Reads the campaign's five ``klt sim`` envelopes and
 record ``sim/klt-corner-verification/records/<id>.md``. Refuses to overwrite a
 record.
 
-A kickback difference above tolerance is traced with the campaign's
-``tail_probe.json`` (``probe_tail.py``): the sibling's value must lie within the
-charge obtained by moving the starting voltage of the latch's ``tail`` node.
-Any other difference above tolerance is listed as NOT TRACED and the script
-exits nonzero.
+For kickback charge differences above tolerance, ``tail_probe.json`` shows
+whether the sibling's value lies within the range measured across the unforced
+run and forced starts of the latch's ``tail`` node. Bracketing shows sensitivity, leaving
+the cause open. The script exits nonzero for any unbracketed difference.
 
 Tolerance per quantity: the largest change on this PDK, over the 45 points,
 when the transient step is halved (the ``*_halfstep`` runs). A port
@@ -39,6 +38,10 @@ POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES
 F_CLK_HZ = 1.0 / 30e-9
 RUNS = ["regeneration", "kickback", "regeneration_reversed",
         "regeneration_halfstep", "kickback_halfstep"]
+KICKBACK_GATES = {
+    "qkick_fc": ("dout_1k_end",),
+    "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
+}
 #: name, label, unit, run
 QUANTITIES = [
     ("td_od50_ns", "Decision time, 50 mV", "ns", "regeneration"),
@@ -100,23 +103,49 @@ def decision_levels(data: dict, first_low: bool) -> list[str]:
     return bad
 
 
+def output_high(value: float | None) -> bool:
+    return value is not None and value >= 0.9
+
+
+def gate_kickback(data: dict) -> list[str]:
+    """Mask invalid measurements in the working copy and list failed outputs."""
+    failed = []
+    for k, m in data.items():
+        for name, gates in KICKBACK_GATES.items():
+            for gate in gates:
+                if not output_high(m.get(gate)):
+                    failed.append(f"{k} {gate}")
+                    m[name] = None
+    return failed
+
+
 def span(data: dict, name: str) -> dict:
     have = [(data[k][name], k) for k in POINTS if data[k].get(name) is not None]
-    lo, hi = min(have), max(have)
+    lo = min(have, default=(None, None))
+    hi = max(have, default=(None, None))
     return {"n": len(have), "min": lo[0], "min_at": lo[1], "max": hi[0],
             "max_at": hi[1],
             "no_value": [k for k in POINTS if data[k].get(name) is None]}
 
 
-def over(data: dict, name: str, bound: float) -> int:
-    """Points that miss an upper bound; a point with no value is a miss."""
-    return sum(1 for k in POINTS
-               if data[k].get(name) is None or data[k][name] > bound)
+def grade(data: dict, name: str, bound: float | None) -> str:
+    if bound is None:
+        return "none"
+    valid = [data[k][name] for k in POINTS if data[k].get(name) is not None]
+    missed = sum(v > bound for v in valid)
+    invalid = len(POINTS) - len(valid)
+    if invalid:
+        result = f"{len(valid) - missed} valid passes, **{invalid} invalid points**"
+        return f"{result}, **{missed} misses**" if missed else result
+    if missed:
+        return f"**MISSED at {missed}/{len(POINTS)}**"
+    return f"met {len(valid)}/{len(POINTS)}"
 
 
-def max_abs_diff(a: dict, b: dict, name: str) -> tuple[float, str]:
-    return max((abs(a[k][name] - b[k][name]), k) for k in POINTS
-               if a[k].get(name) is not None and b[k].get(name) is not None)
+def max_abs_diff(a: dict, b: dict, name: str) -> tuple[float | None, str | None]:
+    pairs = ((abs(a[k][name] - b[k][name]), k) for k in POINTS
+             if a[k].get(name) is not None and b[k].get(name) is not None)
+    return max(pairs, default=(None, None))
 
 
 def sibling_values(ref: dict) -> dict[str, dict]:
@@ -139,21 +168,29 @@ def sibling_values(ref: dict) -> dict[str, dict]:
     return out
 
 
-def trace(table: dict, data: dict, sib: dict, probe: list) -> tuple[list, list]:
-    """Split the differences above tolerance into traced and not traced."""
-    traced, untraced = [], []
+def bracket_differences(table: dict, data: dict, sib: dict, probe: list) -> tuple[list, list]:
+    """Compare sibling charge with valid probe runs, including the unforced run."""
+    bracketed, unbracketed = [], []
+    charges = {}
+    for p in probe:
+        if p.get("qkick_fc") is not None and output_high(p.get("dout_1k_end")):
+            charges.setdefault(p["point"], []).append(p)
     for name, t in table.items():
         for k in t["points_above_tolerance"]:
-            volts = [p for p in probe if p["point"] == k]
-            if name == "qkick_fc" and volts:
-                charge = [p["qkick_fc"] for p in volts]
-                if min(charge) <= sib[k][name] <= max(charge):
-                    traced.append({"point": k, "here": data["kickback"][k][name],
-                                   "sibling": sib[k][name], "probe_min": min(charge),
-                                   "probe_max": max(charge)})
+            if (name == "qkick_fc" and k in charges
+                    and data["kickback"][k].get(name) is not None):
+                runs = charges[k]
+                low = min(runs, key=lambda p: p["qkick_fc"])
+                high = max(runs, key=lambda p: p["qkick_fc"])
+                if low["qkick_fc"] <= sib[k][name] <= high["qkick_fc"]:
+                    bracketed.append({"point": k, "here": data["kickback"][k][name],
+                                      "sibling": sib[k][name], "probe_min": low["qkick_fc"],
+                                      "probe_max": high["qkick_fc"],
+                                      "min_tail_ic_v": low["tail_ic_v"],
+                                      "max_tail_ic_v": high["tail_ic_v"]})
                     continue
-            untraced.append(f"{name} {k}")
-    return traced, untraced
+            unbracketed.append(f"{name} {k}")
+    return bracketed, unbracketed
 
 
 def fmt(x: float | None) -> str:
@@ -181,9 +218,8 @@ def main(argv: list[str]) -> int:
     control_mirror_bad = decision_levels(data["regeneration_reversed"], first_low=False)
     control_ok = (not control_mirror_bad and len(control_as_main) == 135
                   and env["regeneration_reversed"]["failed"] == 45)
-    kick_gates = [f"{k} {n}" for k in POINTS
-                  for n in ("dout_1k_end", "dout_float_small_end", "dout_float_big_end")
-                  if (data["kickback"][k].get(n) or 0.0) < 0.9]
+    kick_gates = gate_kickback(data["kickback"])
+    gate_kickback(data["kickback_halfstep"])
 
     rows, table = [], {}
     for name, label, unit, run in QUANTITIES:
@@ -191,7 +227,7 @@ def main(argv: list[str]) -> int:
         half = data[run + "_halfstep"]
         tol, tol_at = max_abs_diff(here, half, name)
         diff, diff_at = max_abs_diff(here, sib, name)
-        above = [k for k in POINTS if here[k].get(name) is None
+        above = [k for k in POINTS if tol is None or here[k].get(name) is None
                  or abs(here[k][name] - sib[k][name]) > tol]
         table[name] = {"label": label, "unit": unit, "tolerance": tol,
                        "tolerance_at": tol_at, "max_abs_diff": diff,
@@ -212,15 +248,11 @@ def main(argv: list[str]) -> int:
     ]:
         s = span(run_data, name)
 
-        def verdict(bound):
-            if bound is None:
-                return "none"
-            n = over(run_data, name, bound)
-            return "met 45/45" if n == 0 else f"**MISSED at {n}/45**"
-
         rows.append({"row": row, "measurement": name, "min": s["min"],
                      "max": s["max"], "max_at": s["max_at"],
-                     "target": verdict(target), "stretch": verdict(stretch)})
+                     "invalid_points": s["no_value"],
+                     "target": grade(run_data, name, target),
+                     "stretch": grade(run_data, name, stretch)})
 
     def provenance(r):
         e = env[r]["environment"]
@@ -244,9 +276,10 @@ def main(argv: list[str]) -> int:
     readme = subprocess.check_output(
         ["git", "-C", str(REPO), "show", f"{readme_commit}:README.md"])
     probe = json.loads((campaign / "tail_probe.json").read_text())
-    traced, untraced = trace(table, data, sib, probe)
+    bracketed, unbracketed = bracket_differences(table, data, sib, probe)
     bound_flips = [k for k in POINTS
-                   if (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
+                   if kick[k].get("qkick_fc") is not None
+                   and (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
     result = {
         "campaign": campaign.name,
         "dut_netlist_sha256": hashlib.sha256(
@@ -259,8 +292,8 @@ def main(argv: list[str]) -> int:
                      len(control_as_main), "control_shows_opposite": control_ok,
                      "kickback_output_gates_failed": kick_gates},
         "comparison": table,
-        "traced_differences": traced,
-        "untraced_differences": untraced,
+        "tail_probe_bracketed_differences": bracketed,
+        "unbracketed_differences": unbracketed,
         "kickback_25fc_verdict_differs_from_sibling": bound_flips,
         "grades": rows,
     }
@@ -273,7 +306,7 @@ def main(argv: list[str]) -> int:
            f"- DUT `design/comparator.spice` sha256 `{result['dut_netlist_sha256']}`",
            f"- Sibling `sg13g2-comparator` `{ref['commit']}`",
            f"- Targets: the DRAFT table in `README.md` as last changed in "
-           f"`{result['readme_commit']}` (on `main`), not ratified",
+           f"`{result['readme_commit']}`",
            "- Grid: tt/ff/ss/fs/sf x -40/27/125 C x 1.08/1.20/1.32 V = 45 points; "
            "supply and temperature verified as applied at every point", "",
            "| Run | Batch job | ngspice | Worker PDK | Envelope sha256 |",
@@ -288,7 +321,19 @@ def main(argv: list[str]) -> int:
     for r in rows:
         out.append(f"| {r['row']} | {fmt(r['min'])} | {fmt(r['max'])} | "
                    f"`{r['max_at']}` | {r['target']} | {r['stretch']} |")
-    out += ["", "Not measured here: offset, input-referred noise, area, layout "
+    out += ["", "The kickback strobe starts at 30 ns. For each floating input "
+            "(1 mV and 100 mV), the bench subtracts the differential voltage "
+            "at 29 ns from that at 55 ns. The residue is the absolute difference "
+            "between those two displacements.", "",
+            "Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
+            "for a valid residue. The 1 kΩ charge measurement requires only its "
+            "own output to meet that gate. Invalid points are excluded from "
+            "the range and both pass counts.", ""]
+    for r in rows:
+        if r["invalid_points"]:
+            points = ", ".join(f"`{k}`" for k in r["invalid_points"])
+            out.extend([f"Invalid `{r['measurement']}` at {points}.", ""])
+    out += ["Not measured here: offset, input-referred noise, area, layout "
             "signoff. The kickback waveform peak in mV is reported in the "
             "envelope and has no bound.", "",
             "## Decision polarity and control", "",
@@ -313,33 +358,35 @@ def main(argv: list[str]) -> int:
             f"{fmt(t['max_abs_diff'])} at `{t['max_abs_diff_at']}` | "
             f"{len(t['points_above_tolerance'])} | {len(t['here']['no_value'])} |")
     out += ["", "## Differences above tolerance", "",
-            f"{len(traced)} traced, {len(untraced)} not traced"
-            + (f": {', '.join(untraced)}." if untraced else "."), "",
-            "Cause: **the starting voltage of the `tail` node is set by leakage "
-            "at -40 C.** With the strobe low no device connects `tail` "
-            "conductively, so the DC operating point there is poorly defined and "
-            "follows the solver's path (here ngspice 47; the sibling ran 46). The "
-            "kickback charge is read from that first strobe after the operating "
-            "point. `tail_probe.json` reruns single points with `tail` started at "
-            "chosen voltages; the sibling's value lies within the charge this "
-            "produces.", "",
-            "| Point | Here (fC) | Sibling (fC) | Probe range (fC) |",
-            "|---|---|---|---|"]
-    out += [f"| `{d['point']}` | {fmt(d['here'])} | {fmt(d['sibling'])} | "
-            f"{fmt(d['probe_min'])} to {fmt(d['probe_max'])} |" for d in traced]
+            f"The tail probe brackets {len(bracketed)} sibling charge values. "
+            f"There are {len(unbracketed)} unbracketed differences."
+            + (f" {', '.join(unbracketed)}." if unbracketed else ""), "",
+            "`tail_probe.json` varies the starting voltage of branch A's `tail` "
+            "node and measures the first-strobe charge. The range includes "
+            "forced starts and the unforced run with a valid 1 kΩ output. "
+            "The bracketed differences "
+            "are consistent with sensitivity to tail initialization. Both "
+            "campaigns lack measurements of the unforced starting voltage, "
+            "so the cause remains open.", "",
+            "| Point | Here (fC) | Sibling (fC) | Probe range (fC) | Tail settings at min and max (V) |",
+            "|---|---|---|---|---|"]
+    for d in bracketed:
+        settings = ["unforced" if v is None else fmt(v)
+                    for v in (d["min_tail_ic_v"], d["max_tail_ic_v"])]
+        out.append(f"| `{d['point']}` | {fmt(d['here'])} | {fmt(d['sibling'])} | "
+                   f"{fmt(d['probe_min'])} to {fmt(d['probe_max'])} | "
+                   f"{settings[0]} and {settings[1]} |")
     out += ["", "Consequences:", "",
             "- The verdict against the 25 fC bound differs from the sibling's at: "
             + (", ".join(f"`{k}`" for k in bound_flips) or "no point")
-            + ". A pass at such a point is not a margin: it depends on an "
-            "uncontrolled initial condition.",
-            "- Charge at the probed points is not a worst case over starting "
-            "voltages. The largest charge of the grid is at 125 C.",
-            "- Kickback bench output gates read low at: "
+            + ". Treat a pass at such a point as sensitive to the starting "
+            "conditions when assessing margin.",
+            "- The probe samples a finite set of starting voltages. The largest "
+            f"valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
+            "- Kickback bench output gates failed at "
             + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
-            + ". These are the floating-input instances, whose bench has no "
-            "defined operating point there either; `tail_probe.json` shows the "
-            "gates at each starting voltage. The regeneration bench decides "
-            "correctly at all 45 points."]
+            + ". `tail_probe.json` shows the gates at each starting voltage. "
+            "The regeneration bench decides correctly at all 45 points."]
 
     out += ["", "## Point by point", "",
             "Each cell is `here / here - sibling`. Point = corner/temperature/supply.",
@@ -356,7 +403,7 @@ def main(argv: list[str]) -> int:
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("\n".join(out) + "\n")
     print(record)
-    return 1 if untraced else 0
+    return 1 if unbracketed else 0
 
 
 if __name__ == "__main__":
