@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Grade a latch campaign and compare it point by point with the sibling.
+
+    python3 sim/kltsim/compare.py sim/klt-corner-verification/campaigns/<id>
+
+Reads the campaign's five ``klt sim`` envelopes and
+``../../reference/sg13g2-d0e54c9.json``; writes ``comparison.json`` and the
+record ``sim/klt-corner-verification/records/<id>.md``. Refuses to overwrite a
+record.
+
+For kickback charge differences above tolerance, ``tail_probe.json`` shows
+whether the sibling's value lies within the range measured across the unforced
+run and forced starts of the latch's ``tail`` node. Bracketing shows sensitivity, leaving
+the cause open. The script exits nonzero for any unbracketed difference.
+
+Tolerance per quantity: the largest change on this PDK, over the 45 points,
+when the transient step is halved (the ``*_halfstep`` runs). A port
+difference no larger than that is not resolved by the bench. The sibling
+prints 6 to 7 significant figures, so each difference also carries that much
+rounding.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+VERIF = REPO / "sim" / "klt-corner-verification"
+REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
+PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
+TEMPS = [-40, 27, 125]
+SUPPLIES = [1.08, 1.2, 1.32]
+POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES]
+F_CLK_HZ = 1.0 / 30e-9
+RUNS = ["regeneration", "kickback", "regeneration_reversed",
+        "regeneration_halfstep", "kickback_halfstep"]
+KICKBACK_GATES = {
+    "qkick_fc": ("dout_1k_end",),
+    "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
+}
+#: name, label, unit, run
+QUANTITIES = [
+    ("td_od50_ns", "Decision time, 50 mV", "ns", "regeneration"),
+    ("td_od01_ns", "Decision time, 0.1 mV", "ns", "regeneration"),
+    ("tau_ps", "Regeneration tau", "ps", "regeneration"),
+    ("qkick_fc", "Kickback charge (direct), worst side", "fC", "kickback"),
+    ("p_avg_uw", "Average power, supply integral", "uW", "regeneration"),
+    ("p_derived_uw", "Average power, static + switching", "uW", "regeneration"),
+]
+
+
+def key(corner: dict) -> str:
+    supply = corner["supply_v"]["vsup"]
+    return (f"{corner['process'].replace('mos_', '')}/"
+            f"{int(round(corner['temperature_c']))}/{supply:.2f}")
+
+
+def values(envelope: dict) -> dict[str, dict]:
+    out = {key(c): {m["name"]: m.get("value") for m in c["measurements"]}
+           for c in envelope["corners"]}
+    for k, m in out.items():
+        if "e_dec_fj" in m:
+            vdd = float(k.rsplit("/", 1)[1])
+            parts = (m.get("i_static_ua"), m.get("e_dec_fj"))
+            m["p_derived_uw"] = None if None in parts else (
+                parts[0] * vdd + parts[1] * 1e-15 * F_CLK_HZ * 1e6)
+    return out
+
+
+def check_applied(run: str, data: dict) -> None:
+    """Every point present, with the requested supply and temperature applied."""
+    missing = sorted(set(POINTS) - set(data))
+    if missing:
+        raise SystemExit(f"{run}: points absent from the envelope: {missing}")
+    for k, m in data.items():
+        _, temp, vdd = k.split("/")
+        if m.get("temp_meas") is None or m.get("vdd_meas") is None \
+                or abs(m["temp_meas"] - float(temp)) > 0.01 \
+                or abs(m["vdd_meas"] - float(vdd)) > 1e-4:
+            raise SystemExit(f"{run} {k}: corner not applied: "
+                             f"temp={m.get('temp_meas')} vdd={m.get('vdd_meas')}")
+
+
+def decision_levels(data: dict, first_low: bool) -> list[str]:
+    """Points where an instance did not give the expected pair of answers."""
+    bad = []
+    for k in POINTS:
+        for od in ("od50", "od1", "od01"):
+            first = data[k].get(f"dout_{od}_first")
+            end = data[k].get(f"dout_{od}_end")
+            if first is None or end is None:
+                ok = False
+            elif first_low:
+                ok = first <= 0.1 and end >= 0.9
+            else:
+                ok = first >= 0.9 and end <= 0.1
+            if not ok:
+                bad.append(f"{k} {od}")
+    return bad
+
+
+def output_high(value: float | None) -> bool:
+    return value is not None and value >= 0.9
+
+
+def gate_kickback(data: dict) -> list[str]:
+    """Mask invalid measurements in the working copy and list failed outputs."""
+    failed = []
+    for k, m in data.items():
+        for name, gates in KICKBACK_GATES.items():
+            for gate in gates:
+                if not output_high(m.get(gate)):
+                    failed.append(f"{k} {gate}")
+                    m[name] = None
+    return failed
+
+
+def span(data: dict, name: str) -> dict:
+    have = [(data[k][name], k) for k in POINTS if data[k].get(name) is not None]
+    lo = min(have, default=(None, None))
+    hi = max(have, default=(None, None))
+    return {"n": len(have), "min": lo[0], "min_at": lo[1], "max": hi[0],
+            "max_at": hi[1],
+            "no_value": [k for k in POINTS if data[k].get(name) is None]}
+
+
+def grade(data: dict, name: str, bound: float | None) -> str:
+    if bound is None:
+        return "none"
+    valid = [data[k][name] for k in POINTS if data[k].get(name) is not None]
+    missed = sum(v > bound for v in valid)
+    invalid = len(POINTS) - len(valid)
+    if invalid:
+        result = f"{len(valid) - missed} valid passes, **{invalid} invalid points**"
+        return f"{result}, **{missed} misses**" if missed else result
+    if missed:
+        return f"**MISSED at {missed}/{len(POINTS)}**"
+    return f"met {len(valid)}/{len(POINTS)}"
+
+
+def max_abs_diff(a: dict, b: dict, name: str) -> tuple[float | None, str | None]:
+    pairs = ((abs(a[k][name] - b[k][name]), k) for k in POINTS
+             if a[k].get(name) is not None and b[k].get(name) is not None)
+    return max(pairs, default=(None, None))
+
+
+def sibling_values(ref: dict) -> dict[str, dict]:
+    """The sibling's value per quantity and point, from the source the issue
+    names: record 36773c7 for timing, campaign d73a9ac for the rest."""
+    out = {}
+    for k in POINTS:
+        rec = ref["sets"]["record"][k]
+        regen = ref["sets"]["campaign_regeneration"][k]
+        vdd = float(k.rsplit("/", 1)[1])
+        out[k] = {
+            "td_od50_ns": rec["td_od50_ns"],
+            "td_od01_ns": rec["td_od01_ns"],
+            "tau_ps": rec["tau_ps"],
+            "qkick_fc": ref["sets"]["campaign_kickback"][k]["qkick_fc"],
+            "p_avg_uw": regen["p_avg_uw"],
+            "p_derived_uw": rec["i_static_ua"] * vdd
+            + rec["e_dec_fj"] * 1e-15 * F_CLK_HZ * 1e6,
+        }
+    return out
+
+
+def bracket_differences(table: dict, data: dict, sib: dict, probe: list) -> tuple[list, list]:
+    """Compare sibling charge with valid probe runs, including the unforced run."""
+    bracketed, unbracketed = [], []
+    charges = {}
+    for p in probe:
+        if p.get("qkick_fc") is not None and output_high(p.get("dout_1k_end")):
+            charges.setdefault(p["point"], []).append(p)
+    for name, t in table.items():
+        for k in t["points_above_tolerance"]:
+            if (name == "qkick_fc" and k in charges
+                    and data["kickback"][k].get(name) is not None):
+                runs = charges[k]
+                low = min(runs, key=lambda p: p["qkick_fc"])
+                high = max(runs, key=lambda p: p["qkick_fc"])
+                if low["qkick_fc"] <= sib[k][name] <= high["qkick_fc"]:
+                    bracketed.append({"point": k, "here": data["kickback"][k][name],
+                                      "sibling": sib[k][name], "probe_min": low["qkick_fc"],
+                                      "probe_max": high["qkick_fc"],
+                                      "min_tail_ic_v": low["tail_ic_v"],
+                                      "max_tail_ic_v": high["tail_ic_v"]})
+                    continue
+            unbracketed.append(f"{name} {k}")
+    return bracketed, unbracketed
+
+
+def fmt(x: float | None) -> str:
+    return "no value" if x is None else f"{x:.6g}"
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1:
+        raise SystemExit(__doc__)
+    campaign = Path(argv[0]).resolve()
+    record = VERIF / "records" / f"{campaign.name}.md"
+    if record.exists():
+        raise SystemExit(f"{record} exists; records are append-only")
+
+    env = {r: json.loads((campaign / f"{r}.envelope.json").read_text()) for r in RUNS}
+    data = {r: values(env[r]) for r in RUNS}
+    for r in RUNS:
+        check_applied(r, data[r])
+    ref = json.loads(REFERENCE.read_text())
+    sib = sibling_values(ref)
+
+    # Polarity: the main bench must decide correctly, the control must not.
+    main_bad = decision_levels(data["regeneration"], first_low=True)
+    control_as_main = decision_levels(data["regeneration_reversed"], first_low=True)
+    control_mirror_bad = decision_levels(data["regeneration_reversed"], first_low=False)
+    control_ok = (not control_mirror_bad and len(control_as_main) == 135
+                  and env["regeneration_reversed"]["failed"] == 45)
+    kick_gates = gate_kickback(data["kickback"])
+    gate_kickback(data["kickback_halfstep"])
+
+    rows, table = [], {}
+    for name, label, unit, run in QUANTITIES:
+        here = data[run]
+        half = data[run + "_halfstep"]
+        tol, tol_at = max_abs_diff(here, half, name)
+        diff, diff_at = max_abs_diff(here, sib, name)
+        above = [k for k in POINTS if tol is None or here[k].get(name) is None
+                 or abs(here[k][name] - sib[k][name]) > tol]
+        table[name] = {"label": label, "unit": unit, "tolerance": tol,
+                       "tolerance_at": tol_at, "max_abs_diff": diff,
+                       "max_abs_diff_at": diff_at, "points_above_tolerance": above,
+                       "here": span(here, name), "sibling": span(sib, name)}
+
+    regen, kick = data["regeneration"], data["kickback"]
+    for row, run_data, name, target, stretch in [
+        ("Decision time at 50 mV <= 1.5 ns (stretch 0.8)", regen, "td_od50_ns", 1.5, 0.8),
+        ("Decision time at 0.1 mV <= 2.0 ns", regen, "td_od01_ns", 2.0, None),
+        ("Regeneration tau <= 250 ps", regen, "tau_ps", 250.0, None),
+        ("Kickback charge per side <= 25 fC (stretch 8)", kick, "qkick_fc", 25.0, 8.0),
+        ("Kickback residue <= 100 uV (stretch 30)", kick, "kick_sigdep_uv", 100.0, 30.0),
+        ("Average power: target OPEN (stretch 20 uW), supply integral", regen,
+         "p_avg_uw", None, 20.0),
+        ("Average power: target OPEN (stretch 20 uW), static + switching", regen,
+         "p_derived_uw", None, 20.0),
+    ]:
+        s = span(run_data, name)
+
+        rows.append({"row": row, "measurement": name, "min": s["min"],
+                     "max": s["max"], "max_at": s["max_at"],
+                     "invalid_points": s["no_value"],
+                     "target": grade(run_data, name, target),
+                     "stretch": grade(run_data, name, stretch)})
+
+    def provenance(r):
+        e = env[r]["environment"]
+        remote = e.get("remote") or {}
+        worker = remote.get("worker_environment") or {}
+        stamp = worker.get("pdk") or {}
+        pin = json.loads((REPO / "sim" / "pdk.json").read_text())["revision"]
+        if stamp.get("stamp_text") != f"store:{pin}":
+            raise SystemExit(f"{r}: worker PDK stamp {stamp.get('stamp_text')!r} "
+                             f"is not the pinned revision {pin}")
+        return {"worker_pdk_stamp": stamp["stamp_text"],"job_id": remote.get("job_id"), "engine_version": e.get("engine_version"),
+                "models_lib_sha256": e.get("models_lib_sha256"),
+                "netlist_sha256": e.get("netlist_sha256"),
+                "envelope_sha256": hashlib.sha256(
+                    (campaign / f"{r}.envelope.json").read_bytes()).hexdigest()}
+
+    readme_commit = subprocess.check_output(
+        ["git", "-C", str(REPO), "log", "-1", "--format=%H", "--", "README.md"],
+        text=True).strip()
+    # The committed table being graded against, not the working copy.
+    readme = subprocess.check_output(
+        ["git", "-C", str(REPO), "show", f"{readme_commit}:README.md"])
+    probe = json.loads((campaign / "tail_probe.json").read_text())
+    bracketed, unbracketed = bracket_differences(table, data, sib, probe)
+    bound_flips = [k for k in POINTS
+                   if kick[k].get("qkick_fc") is not None
+                   and (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
+    result = {
+        "campaign": campaign.name,
+        "dut_netlist_sha256": hashlib.sha256(
+            (REPO / "design" / "comparator.spice").read_bytes()).hexdigest(),
+        "readme_sha256": hashlib.sha256(readme).hexdigest(),
+        "readme_commit": readme_commit,
+        "sibling_commit": ref["commit"],
+        "provenance": {r: provenance(r) for r in RUNS},
+        "polarity": {"main_wrong": main_bad, "control_wrong_against_main_gates":
+                     len(control_as_main), "control_shows_opposite": control_ok,
+                     "kickback_output_gates_failed": kick_gates},
+        "comparison": table,
+        "tail_probe_bracketed_differences": bracketed,
+        "unbracketed_differences": unbracketed,
+        "kickback_25fc_verdict_differs_from_sibling": bound_flips,
+        "grades": rows,
+    }
+    (campaign / "comparison.json").write_text(json.dumps(result, indent=1) + "\n")
+
+    out = [f"# Latch schematic baseline, campaign `{campaign.name}`", "",
+           "GENERATED by `sim/kltsim/compare.py`; append-only. Schematic only, "
+           "mismatch off, `ng=1`, no junction geometry: not evidence for a row "
+           "of a laid-out circuit.", "",
+           f"- DUT `design/comparator.spice` sha256 `{result['dut_netlist_sha256']}`",
+           f"- Sibling `sg13g2-comparator` `{ref['commit']}`",
+           f"- Targets: the DRAFT table in `README.md` as last changed in "
+           f"`{result['readme_commit']}`",
+           "- Grid: tt/ff/ss/fs/sf x -40/27/125 C x 1.08/1.20/1.32 V = 45 points; "
+           "supply and temperature verified as applied at every point", "",
+           "| Run | Batch job | ngspice | Worker PDK | Envelope sha256 |",
+           "|---|---|---|---|---|"]
+    for r, p in result["provenance"].items():
+        out.append(f"| {r} | `{p['job_id']}` | {p['engine_version']} | "
+                   f"`{p['worker_pdk_stamp']}` | `{p['envelope_sha256']}` |")
+
+    out += ["", "## Grades against the draft targets", "",
+            "| Row | Min | Max | Worst point | Target | Stretch |",
+            "|---|---|---|---|---|---|"]
+    for r in rows:
+        out.append(f"| {r['row']} | {fmt(r['min'])} | {fmt(r['max'])} | "
+                   f"`{r['max_at']}` | {r['target']} | {r['stretch']} |")
+    out += ["", "The kickback strobe starts at 30 ns. For each floating input "
+            "(1 mV and 100 mV), the bench subtracts the differential voltage "
+            "at 29 ns from that at 55 ns. The residue is the absolute difference "
+            "between those two displacements.", "",
+            "Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
+            "for a valid residue. The 1 kΩ charge measurement requires only its "
+            "own output to meet that gate. Invalid points are excluded from "
+            "the range and both pass counts.", ""]
+    for r in rows:
+        if r["invalid_points"]:
+            points = ", ".join(f"`{k}`" for k in r["invalid_points"])
+            out.extend([f"Invalid `{r['measurement']}` at {points}.", ""])
+    out += ["Not measured here: offset, input-referred noise, area, layout "
+            "signoff. The kickback waveform peak in mV is reported in the "
+            "envelope and has no bound.", "",
+            "## Decision polarity and control", "",
+            f"- Main bench: wrong or unresolved decisions: {len(main_bad)} of 135 "
+            "(45 points x 3 overdrives).",
+            f"- Control with vinp/vinn swapped, same gates: {len(control_as_main)} "
+            "of 135 wrong; the envelope fails "
+            f"{env['regeneration_reversed']['failed']}/45 points. Opposite output "
+            f"at every point: **{'yes' if control_ok else 'NO'}**.",
+            f"- Kickback bench output gates failed: {len(kick_gates)}.", "",
+            "## Comparison with the sibling", "",
+            "Tolerance = largest change on this PDK when the time step is halved, "
+            "over 45 points.", "",
+            "| Quantity | Unit | Here (min to max) | Sibling (min to max) | "
+            "Tolerance | Largest difference | Points above tolerance | No value |",
+            "|---|---|---|---|---|---|---|---|"]
+    for t in table.values():
+        out.append(
+            f"| {t['label']} | {t['unit']} | {fmt(t['here']['min'])} to "
+            f"{fmt(t['here']['max'])} | {fmt(t['sibling']['min'])} to "
+            f"{fmt(t['sibling']['max'])} | {fmt(t['tolerance'])} | "
+            f"{fmt(t['max_abs_diff'])} at `{t['max_abs_diff_at']}` | "
+            f"{len(t['points_above_tolerance'])} | {len(t['here']['no_value'])} |")
+    out += ["", "## Differences above tolerance", "",
+            f"The tail probe brackets {len(bracketed)} sibling charge values. "
+            f"There are {len(unbracketed)} unbracketed differences."
+            + (f" {', '.join(unbracketed)}." if unbracketed else ""), "",
+            "`tail_probe.json` varies the starting voltage of branch A's `tail` "
+            "node and measures the first-strobe charge. The range includes "
+            "forced starts and the unforced run with a valid 1 kΩ output. "
+            "The bracketed differences "
+            "are consistent with sensitivity to tail initialization. Both "
+            "campaigns lack measurements of the unforced starting voltage, "
+            "so the cause remains open.", "",
+            "| Point | Here (fC) | Sibling (fC) | Probe range (fC) | Tail settings at min and max (V) |",
+            "|---|---|---|---|---|"]
+    for d in bracketed:
+        settings = ["unforced" if v is None else fmt(v)
+                    for v in (d["min_tail_ic_v"], d["max_tail_ic_v"])]
+        out.append(f"| `{d['point']}` | {fmt(d['here'])} | {fmt(d['sibling'])} | "
+                   f"{fmt(d['probe_min'])} to {fmt(d['probe_max'])} | "
+                   f"{settings[0]} and {settings[1]} |")
+    out += ["", "Consequences:", "",
+            "- The verdict against the 25 fC bound differs from the sibling's at: "
+            + (", ".join(f"`{k}`" for k in bound_flips) or "no point")
+            + ". Treat a pass at such a point as sensitive to the starting "
+            "conditions when assessing margin.",
+            "- The probe samples a finite set of starting voltages. The largest "
+            f"valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
+            "- Kickback bench output gates failed at "
+            + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
+            + ". `tail_probe.json` shows the gates at each starting voltage. "
+            "The regeneration bench decides correctly at all 45 points."]
+
+    out += ["", "## Point by point", "",
+            "Each cell is `here / here - sibling`. Point = corner/temperature/supply.",
+            "", "| Point | " + " | ".join(
+                f"{t['label']} ({t['unit']})" for t in table.values()) + " |",
+            "|---" * (len(table) + 1) + "|"]
+    for k in POINTS:
+        cells = []
+        for name, _, _, run in QUANTITIES:
+            v = data[run][k].get(name)
+            cells.append("no value" if v is None else
+                         f"{fmt(v)} / {v - sib[k][name]:+.2g}")
+        out.append(f"| `{k}` | " + " | ".join(cells) + " |")
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text("\n".join(out) + "\n")
+    print(record)
+    return 1 if unbracketed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -1,6 +1,7 @@
 # sim
 
-ngspice testbenches and results. `harness/` is the runner (`harness/README.md`).
+ngspice testbenches and results. `harness/` is the runner (`harness/README.md`);
+`kltsim/` builds the `klt sim` latch benches (below).
 Each experiment is `<slug>/testbench/`, with `records/`, `corners/` and
 `netlist-snapshots/` added by recorded runs. Records are append-only.
 
@@ -66,6 +67,40 @@ python3 <2am>/infra/aws/repo-script-submit.py --source-dir . \
   --requirements "" --output sim/build/fleet-selftest.log \
   --wait-for-capacity 600
 ```
+
+## Latch benches (`klt sim`)
+
+`kltsim/` holds the regeneration and kickback benches ported from
+`sg13g2-comparator`, run on the DUT bound by `dut.json`. A campaign is 45
+points per run (five MOS corners, three temperatures, three supplies), so it
+goes to the batch fleet.
+
+```sh
+source sim/env.sh
+C=sim/klt-corner-verification/campaigns/<id>
+python3 sim/kltsim/build.py $C
+(cd $C && for r in *.request.json; do n=${r%.request.json}
+  klt sim $r --backend batch --require-pdk-match --timeout-s 75 \
+    --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
+done)
+python3 sim/kltsim/probe_tail.py $C   # local single corners; tail_probe.json
+python3 sim/kltsim/compare.py $C      # writes klt-corner-verification/records/<id>.md
+```
+
+`klt sim` exits nonzero when a bound is missed (kickback) and for the
+reversed-polarity control, which must fail. `compare.py` compares every point
+with `klt-corner-verification/reference/`, taken from the sibling at its
+pinned commit, and exits nonzero if any difference above tolerance falls
+outside the probe coverage. `probe_tail.py` tests whether the charge range
+across forced tail voltages and the unforced run brackets the sibling value.
+This tests sensitivity and leaves the cause open.
+
+The charge grade requires the 1 kΩ output to reach 0.9 VDD at 55 ns. The
+residue grade requires both floating-input outputs to reach that level.
+The comparison excludes invalid readings from the ranges and pass counts.
+
+Git keeps each campaign's requests, netlists, envelopes and receipts; the
+per-corner decks and logs stay local.
 
 ## Refusals
 

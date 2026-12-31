@@ -1,0 +1,343 @@
+{
+ "campaign": "20261229-010234-6a87be4",
+ "dut_netlist_sha256": "c1975a0bd32551c61ac7b7a188366dc3729d7f20a51e52fb7eef817c273b6b4a",
+ "readme_sha256": "12834aa56f32ddc1314c16ea50e8570a84feb6cfa9f05113d0d0345fc713d373",
+ "readme_commit": "14d70cbf7673fdb9eb580bd29fd8a3495aabac3d",
+ "sibling_commit": "d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f",
+ "provenance": {
+  "regeneration": {
+   "worker_pdk_stamp": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "job_id": "klt-sim-87e3ced57690",
+   "engine_version": "47",
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "netlist_sha256": "e4f3ef54c6a4ab093639ff07017078fa89b3c299dd9e7fddbf3a7c83fdf5279f",
+   "envelope_sha256": "b5c45e22d6377428bfd949d0f1c5b29b0d16b927f0a15cc0e118411bc8c98e10"
+  },
+  "kickback": {
+   "worker_pdk_stamp": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "job_id": "klt-sim-a4aefa4c0559",
+   "engine_version": "47",
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "netlist_sha256": "233dffdf5d8ce2892b423cd2ba5d4c2d42455d1be5745631055fdb7dfd1eae8d",
+   "envelope_sha256": "3944abd0b7c015e658b65448adea8d8f1390a488ad020d9829dc5fbdf3a67361"
+  },
+  "regeneration_reversed": {
+   "worker_pdk_stamp": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "job_id": "klt-sim-1ed57788757a",
+   "engine_version": "47",
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "netlist_sha256": "4d076a9cad254f41e721596337846f24f53dc8ed2ed166d9eac5617d8cea1a75",
+   "envelope_sha256": "8dce763c318fa6116dd6f8afe0181bd8d6d7db651a7305f43650c7323bf4cfa8"
+  },
+  "regeneration_halfstep": {
+   "worker_pdk_stamp": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "job_id": "klt-sim-a684f59c43f7",
+   "engine_version": "47",
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "netlist_sha256": "04fd79442408f39c69bb53e8fb7195fcf9f46907d0e256be9a47165a47bd6139",
+   "envelope_sha256": "1655b8f9781c3233995573883ddcad0ee52e4f22c54ae9734426c68b2a807d6c"
+  },
+  "kickback_halfstep": {
+   "worker_pdk_stamp": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "job_id": "klt-sim-4ce100bf93f4",
+   "engine_version": "47",
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "netlist_sha256": "f962eec3b6d891098e6f5b8488e4331f0f518d0471a5a8c266a9873e3e16a24e",
+   "envelope_sha256": "52a43ecaf538daeef73561e015566bcd20caf225d4948594535e32e4be098f17"
+  }
+ },
+ "polarity": {
+  "main_wrong": [],
+  "control_wrong_against_main_gates": 135,
+  "control_shows_opposite": true,
+  "kickback_output_gates_failed": [
+   "ss/-40/1.20 dout_float_big_end",
+   "ss/-40/1.32 dout_float_small_end",
+   "ss/-40/1.32 dout_float_big_end"
+  ]
+ },
+ "comparison": {
+  "td_od50_ns": {
+   "label": "Decision time, 50 mV",
+   "unit": "ns",
+   "tolerance": 0.00014900000000006575,
+   "tolerance_at": "ff/-40/1.32",
+   "max_abs_diff": 6.000000000172534e-07,
+   "max_abs_diff_at": "sf/125/1.20",
+   "points_above_tolerance": [],
+   "here": {
+    "n": 45,
+    "min": 0.596482,
+    "min_at": "ff/-40/1.08",
+    "max": 0.850185,
+    "max_at": "ss/125/1.32",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 0.5964816,
+    "min_at": "ff/-40/1.08",
+    "max": 0.8501852,
+    "max_at": "ss/125/1.32",
+    "no_value": []
+   }
+  },
+  "td_od01_ns": {
+   "label": "Decision time, 0.1 mV",
+   "unit": "ns",
+   "tolerance": 9.999999999998899e-05,
+   "tolerance_at": "ss/27/1.32",
+   "max_abs_diff": 5.000000000032756e-06,
+   "max_abs_diff_at": "ss/27/1.32",
+   "points_above_tolerance": [],
+   "here": {
+    "n": 45,
+    "min": 0.909752,
+    "min_at": "ff/-40/1.32",
+    "max": 1.66165,
+    "max_at": "ss/-40/1.08",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 0.9097524,
+    "min_at": "ff/-40/1.32",
+    "max": 1.661647,
+    "max_at": "ss/-40/1.08",
+    "no_value": []
+   }
+  },
+  "tau_ps": {
+   "label": "Regeneration tau",
+   "unit": "ps",
+   "tolerance": 0.03669999999999618,
+   "tolerance_at": "fs/-40/1.20",
+   "max_abs_diff": 0.0004542300000025534,
+   "max_abs_diff_at": "sf/125/1.08",
+   "points_above_tolerance": [],
+   "here": {
+    "n": 45,
+    "min": 42.5912,
+    "min_at": "ff/-40/1.32",
+    "max": 167.256,
+    "max_at": "ss/-40/1.08",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 42.59125984,
+    "min_at": "ff/-40/1.32",
+    "max": 167.25592517,
+    "max_at": "ss/-40/1.08",
+    "no_value": []
+   }
+  },
+  "qkick_fc": {
+   "label": "Kickback charge (direct), worst side",
+   "unit": "fC",
+   "tolerance": 0.02020000000000266,
+   "tolerance_at": "fs/-40/1.32",
+   "max_abs_diff": 0.6587999999999994,
+   "max_abs_diff_at": "ss/-40/1.20",
+   "points_above_tolerance": [
+    "ss/-40/1.08",
+    "ss/-40/1.20",
+    "ss/-40/1.32",
+    "sf/-40/1.20",
+    "sf/-40/1.32"
+   ],
+   "here": {
+    "n": 45,
+    "min": 23.486,
+    "min_at": "ss/-40/1.08",
+    "max": 31.4583,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 23.5817,
+    "min_at": "ss/-40/1.08",
+    "max": 31.4623,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   }
+  },
+  "p_avg_uw": {
+   "label": "Average power, supply integral",
+   "unit": "uW",
+   "tolerance": 0.0031999999999996476,
+   "tolerance_at": "ff/-40/1.32",
+   "max_abs_diff": 0.00010000000000331966,
+   "max_abs_diff_at": "ss/125/1.20",
+   "points_above_tolerance": [],
+   "here": {
+    "n": 45,
+    "min": 27.9043,
+    "min_at": "ss/-40/1.08",
+    "max": 38.7799,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 27.9043,
+    "min_at": "ss/-40/1.08",
+    "max": 38.7798,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   }
+  },
+  "p_derived_uw": {
+   "label": "Average power, static + switching",
+   "unit": "uW",
+   "tolerance": 0.0015533333333337396,
+   "tolerance_at": "ff/-40/1.32",
+   "max_abs_diff": 0.0007293840000031082,
+   "max_abs_diff_at": "fs/-40/1.32",
+   "points_above_tolerance": [],
+   "here": {
+    "n": 45,
+    "min": 22.891809333333335,
+    "min_at": "sf/-40/1.08",
+    "max": 29.54236666666667,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   },
+   "sibling": {
+    "n": 45,
+    "min": 22.891823964,
+    "min_at": "sf/-40/1.08",
+    "max": 29.542353764000005,
+    "max_at": "ff/125/1.32",
+    "no_value": []
+   }
+  }
+ },
+ "tail_probe_bracketed_differences": [
+  {
+   "point": "ss/-40/1.08",
+   "here": 23.486,
+   "sibling": 23.5817,
+   "probe_min": 22.9236,
+   "probe_max": 23.7056,
+   "min_tail_ic_v": 0.4,
+   "max_tail_ic_v": 0.6
+  },
+  {
+   "point": "ss/-40/1.20",
+   "here": 23.8855,
+   "sibling": 24.5443,
+   "probe_min": 22.9619,
+   "probe_max": 24.6572,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": 0.6
+  },
+  {
+   "point": "ss/-40/1.32",
+   "here": 24.8768,
+   "sibling": 25.534,
+   "probe_min": 23.9508,
+   "probe_max": 25.6241,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": 0.6
+  },
+  {
+   "point": "sf/-40/1.20",
+   "here": 24.9495,
+   "sibling": 24.588,
+   "probe_min": 23.6454,
+   "probe_max": 24.9495,
+   "min_tail_ic_v": 0.05,
+   "max_tail_ic_v": null
+  },
+  {
+   "point": "sf/-40/1.32",
+   "here": 25.9469,
+   "sibling": 25.9782,
+   "probe_min": 24.7817,
+   "probe_max": 26.1525,
+   "min_tail_ic_v": 0.4,
+   "max_tail_ic_v": 0.6
+  }
+ ],
+ "unbracketed_differences": [],
+ "kickback_25fc_verdict_differs_from_sibling": [
+  "ss/-40/1.32"
+ ],
+ "grades": [
+  {
+   "row": "Decision time at 50 mV <= 1.5 ns (stretch 0.8)",
+   "measurement": "td_od50_ns",
+   "min": 0.596482,
+   "max": 0.850185,
+   "max_at": "ss/125/1.32",
+   "invalid_points": [],
+   "target": "met 45/45",
+   "stretch": "**MISSED at 9/45**"
+  },
+  {
+   "row": "Decision time at 0.1 mV <= 2.0 ns",
+   "measurement": "td_od01_ns",
+   "min": 0.909752,
+   "max": 1.66165,
+   "max_at": "ss/-40/1.08",
+   "invalid_points": [],
+   "target": "met 45/45",
+   "stretch": "none"
+  },
+  {
+   "row": "Regeneration tau <= 250 ps",
+   "measurement": "tau_ps",
+   "min": 42.5912,
+   "max": 167.256,
+   "max_at": "ss/-40/1.08",
+   "invalid_points": [],
+   "target": "met 45/45",
+   "stretch": "none"
+  },
+  {
+   "row": "Kickback charge per side <= 25 fC (stretch 8)",
+   "measurement": "qkick_fc",
+   "min": 23.486,
+   "max": 31.4583,
+   "max_at": "ff/125/1.32",
+   "invalid_points": [],
+   "target": "**MISSED at 38/45**",
+   "stretch": "**MISSED at 45/45**"
+  },
+  {
+   "row": "Kickback residue <= 100 uV (stretch 30)",
+   "measurement": "kick_sigdep_uv",
+   "min": 2.03447,
+   "max": 14.6262,
+   "max_at": "ss/-40/1.08",
+   "invalid_points": [
+    "ss/-40/1.20",
+    "ss/-40/1.32"
+   ],
+   "target": "43 valid passes, **2 invalid points**",
+   "stretch": "43 valid passes, **2 invalid points**"
+  },
+  {
+   "row": "Average power: target OPEN (stretch 20 uW), supply integral",
+   "measurement": "p_avg_uw",
+   "min": 27.9043,
+   "max": 38.7799,
+   "max_at": "ff/125/1.32",
+   "invalid_points": [],
+   "target": "none",
+   "stretch": "**MISSED at 45/45**"
+  },
+  {
+   "row": "Average power: target OPEN (stretch 20 uW), static + switching",
+   "measurement": "p_derived_uw",
+   "min": 22.891809333333335,
+   "max": 29.54236666666667,
+   "max_at": "ff/125/1.32",
+   "invalid_points": [],
+   "target": "none",
+   "stretch": "**MISSED at 45/45**"
+  }
+ ]
+}
