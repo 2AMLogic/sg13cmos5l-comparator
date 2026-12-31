@@ -581,6 +581,13 @@ def _int_at_least(minimum: int):
     return parse
 
 
+def _add_corner_and_job_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--corners", default=None,
+                        help="comma-separated corner or corner-set names; overrides the "
+                             "manifest's 'corners' (default: the manifest's selection)")
+    parser.add_argument("--jobs", type=_int_at_least(1), default=1)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sim-harness", description=__doc__)
     parser.add_argument("--version", action="version", version=f"sim-harness-core {HARNESS_VERSION}")
@@ -591,10 +598,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_run = sub.add_parser("run", help="run a testbench's PVT grid")
     p_run.add_argument("experiment", help="sim/<experiment-slug>/ (or its testbench/ dir)")
-    p_run.add_argument("--corners", default=None,
-                       help="comma-separated corner or corner-set names; overrides the "
-                            "manifest's 'corners' (default: the manifest's selection)")
-    p_run.add_argument("--jobs", type=_int_at_least(1), default=1)
+    _add_corner_and_job_arguments(p_run)
     p_run.add_argument("--num-threads", type=_int_at_least(0), default=1,
                        help="ngspice threads per point (default 1: on a shared host the "
                             "simulator's own default can stall a tiny deck for minutes; "
@@ -617,10 +621,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_selftest = sub.add_parser("selftest", help="negative-control corner-switching self-test")
     p_selftest.add_argument("experiment")
-    p_selftest.add_argument("--corners", default=None,
-                            help="comma-separated corner or corner-set names; overrides the "
-                                 "manifest's 'corners' (default: the manifest's selection)")
-    p_selftest.add_argument("--jobs", type=_int_at_least(1), default=1)
+    _add_corner_and_job_arguments(p_selftest)
     p_selftest.add_argument("--num-threads", type=_int_at_least(0), default=1)
     p_selftest.add_argument("--workdir", default="",
                             help="parent directory for this selftest's own scratch "
