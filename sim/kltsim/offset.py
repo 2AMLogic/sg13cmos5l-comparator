@@ -198,7 +198,7 @@ def request(body_name: str, info: dict, corners: dict, *, n: int, span_uv: int,
             m("vos_mv", f"param='{vos}'", "mV"),
         ],
         "options": {
-            "timeout_s": 600,
+            "timeout_s": 300,
             "keep_artifacts": True,
             "save_mode": "netlist",
             "summarise_coverage": True,
