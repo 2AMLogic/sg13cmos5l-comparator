@@ -72,7 +72,8 @@ Not here, and what each item waits on:
   white density.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
   The target table states one common-mode voltage only. The SAR ADC profile
-  asks for 0.50 to 0.70 V, and nothing is measured there.
+  asks for 0.50 to 0.70 V. The schematic kickback measurements sample
+  0.500, 0.600 and 0.700 V.
 
 ## Built agent-native
 
@@ -96,8 +97,28 @@ The same file holds a second set of rows, the SAR ADC use profile. It states
 what [sg13cmos5l-sar-adc](https://github.com/2AMLogic/sg13cmos5l-sar-adc), a
 10-bit converter that plans to use this block, needs at the comparator pins.
 [DR-0003](spec/decision-records/0003-sar-adc-requirement-disposition.md) gives
-the disposition of each requested row. The profile is proposed, and none of
-its rows is measured.
+the disposition of each requested row. The profile is proposed. The first
+campaign put the ported schematic in the converter's array source
+([record](sim/array-source-kickback/records/20270101-182110-83d5164.md),
+[corrections](sim/array-source-kickback/records/20270101-182110-83d5164-clarification.md),
+definitions proposed in
+[DR-0006](spec/decision-records/0006-array-source-kickback-definitions.md)).
+It ran before the core was given real fingers and junctions
+([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)), so
+no profile row has been graded on the current netlist.
+
+- **Peak pin disturbance (R5) misses at every point.** Peaks range from
+  6.80 to 15.35 mV against a 2.4 mV limit.
+- **Input capacitance (R9) has no verdict at any point.** The 17.6 to
+  18.7 fF readings lack evidence that the pins had settled.
+- **Residue at the next decision (R6)** is reported for each point. It has no
+  limit of its own.
+
+The converter's repo answered the open measurement questions while that
+campaign ran. Against its answer the campaign lacks one sign of R6 and, at
+0.500 and 0.700 V, one graded half of an R9 sweep
+([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
+The other rows are not measured.
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews

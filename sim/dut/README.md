@@ -41,7 +41,7 @@ three is the bound design.
 
 ## Which benches use it
 
-`sim/kltsim/` (decision time, tau, power, kickback, and the transient-noise
-bench of `sim/topology-comparison/`). `python3 -m harness.cli` (the smoke
-bench) does not include a DUT. The sibling's mismatch runner is not ported
-yet.
+`sim/kltsim/` (decision time, tau, power, kickback, kickback into the SAR ADC
+array source, and the transient-noise bench of `sim/topology-comparison/`).
+`python3 -m harness.cli` (the smoke bench) does not include a DUT. The
+sibling's mismatch runner is not ported yet.

@@ -91,9 +91,28 @@ def embedded_dut(name: str, body: str) -> dict:
     raise ValueError(f"{name}: the deck does not contain the DUT netlist it names ({named[2]})")
 
 
+def batch_settings(timeout_s: int) -> tuple[dict, dict]:
+    """Model and execution settings shared by the latch and array benches."""
+    pin = json.loads((REPO / "sim" / "pdk.json").read_text())
+    models = {
+        "pdk": pin["pdk"],
+        "lib": pin["model_lib"],
+        # klt's store-version-sha256 hashes the bare version string. A
+        # source checkout on the submitter need not have a store marker.
+        "pdk_expect": {"stamp_sha256": hashlib.sha256(pin["revision"].encode()).hexdigest()},
+    }
+    options = {
+        "require_pdk_match": True,
+        "timeout_s": timeout_s,
+        "keep_artifacts": True,
+        "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
+    }
+    return models, options
+
+
 def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
     spec = json.loads((HERE / "benches" / f"{bench}.measurements.json").read_text())
-    pin = json.loads((REPO / "sim" / "pdk.json").read_text())
+    models, options = batch_settings(spec["options"]["timeout_s"])
     measurements = spec["measurements"]
     if reversed_:
         # The control keeps the main run's output gates, unchanged, so that a
@@ -108,13 +127,7 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
         "netlist": f"{name}.body.spice",
         "netlist_source": "schematic",
         "backend": "batch",
-        "models": {
-            "pdk": pin["pdk"],
-            "lib": pin["model_lib"],
-            # klt's store-version-sha256 hashes the bare version string. A
-            # source checkout on the submitter need not have a store marker.
-            "pdk_expect": {"stamp_sha256": hashlib.sha256(pin["revision"].encode()).hexdigest()},
-        },
+        "models": models,
         "corners": {
             "process": CORNERS,
             "supply_v": supply,
@@ -122,12 +135,7 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
         },
         "analysis": {"kind": "tran", "args": step},
         "measurements": measurements,
-        "options": {
-            "require_pdk_match": True,
-            "timeout_s": spec["options"]["timeout_s"],
-            "keep_artifacts": True,
-            "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
-        },
+        "options": options,
     }
 
 
