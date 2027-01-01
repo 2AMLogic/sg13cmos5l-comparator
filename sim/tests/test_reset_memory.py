@@ -193,6 +193,39 @@ class UnitTest(unittest.TestCase):
         self.assertIn("long run missing", unit["withheld"])
 
 
+class EnvelopeTest(unittest.TestCase):
+    """A corner as klt reports it: values printed to six digits."""
+
+    UNIT = ("tt", 1.2, 27, 10.15, 0.6)
+
+    def corner(self, **edit):
+        values = {"vdd_meas": 1.2, "temp_meas": 27.0, "vcm_meas": 0.6, "cs_pf": 10.15,
+                  "vfo": 1.02219}
+        values.update(edit)
+        return {"status": "pass", "exit": 0, "values": values}
+
+    def test_six_digit_full_overdrive_is_accepted(self):
+        graded, why = grade.grade_run("memory", self.corner(), self.UNIT)
+        self.assertIsNone(why)
+        self.assertEqual(sorted(graded), sorted(rm.RUNS["memory"]))
+
+    def test_wrong_corner_or_missing_unit_has_a_reason(self):
+        for edit, reason in (({"vdd_meas": 1.08}, "corner not applied"),
+                             ({"vfo": 1.0}, "full overdrive"),
+                             ({"vdd_meas": None}, "did not complete")):
+            with self.subTest(reason=reason):
+                graded, why = grade.grade_run("memory", self.corner(**edit), self.UNIT)
+                self.assertIsNone(graded)
+                self.assertIn(reason, why)
+        self.assertEqual(grade.grade_run("memory", None, self.UNIT),
+                         (None, "absent from the envelope"))
+
+    def test_unit_keys_cover_the_grid_once(self):
+        keys = [grade.unit_key(*u) for u in grade.units()]
+        self.assertEqual(len(keys), 270)
+        self.assertEqual(len(set(keys)), 270)
+
+
 class DeckTest(unittest.TestCase):
     def test_a_pin_meets_only_its_source_and_its_dut(self):
         histories = rm.RUNS["memory"] + rm.RUNS["long"][1:]

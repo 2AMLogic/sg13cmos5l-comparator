@@ -133,7 +133,8 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     imb = [v for u in units.values() if u["memory"]
            for v in (u["memory"]["dis"].get("imbalance_mv") or []) if v is not None]
     passed_dis = sum(1 for e in excess if e > results["resolution_uv"])
-    add(f"- **Disturbance** ({rm.DISTURB_A * 1e6:g} µA drawn from `np` until `t0`): "
+    add(f"- **Disturbance** ({rm.DISTURB_A * 1e9:g} nA drawn from `np` from the end of the "
+        "preceding strobe's fall, without switching again): "
         f"bracketed at {len(dis)} of {len(units)} units. `np − nn` at `t0` is "
         f"{span(imb)} mV. `L` of the disturbed history against the reference is "
         f"{span([d['L'] for d in dis])} µV, and it exceeds `U` of the undisturbed "
@@ -242,7 +243,8 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("")
     add("## Provenance")
     add("")
-    add(f"- DUT: `{dut['id']}`, `{dut['netlist']}`. {body.removeprefix('* ')}")
+    add(f"- DUT: `{dut['id']}`, `design/{Path(dut['netlist']).name}`, netlist sha256 "
+        f"`{body.rsplit('sha256=', 1)[-1]}` as embedded in both decks.")
     add(f"- Bias: {dut['params']['dut_ib'] * 1e6:g} µA into `ibias`. Output load "
         f"{rm.COUT_F * 1e15:g} fF on each of `dout` and `doutb`. `R_s` {rm.RS_OHM:g} Ω.")
     add(f"- PDK: `{pdk['pdk']}` at `{pdk['revision']}`. Each request requires the worker's "

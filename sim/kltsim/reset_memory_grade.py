@@ -21,6 +21,7 @@ PIN_TOLERANCE = 0.02            # conditioning and initialising pin level
 STILL_V = 1e-9 + 1e-15          # a held source may move by this much
 PIN_CM_V = 1e-3                 # each pin from the common mode at t0
 RESOLUTION_UV = rm.MAX_WIDTH_UV
+MEAS_DIGITS = 1e-5              # relative resolution of a printed .meas value
 CLOCK_NS = 0.002                # measured clock times from their nominal values
 
 
@@ -272,7 +273,7 @@ def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, 
     if not applied:
         return None, "corner not applied as requested"
     vfo = rm.full_overdrive(vdd, vcm)
-    if abs(v["vfo"] - vfo) > 1e-6:
+    if abs(v["vfo"] - vfo) > MEAS_DIGITS * vfo:      # .meas prints six digits
         return None, "full overdrive differs from the formula"
     return {h: grade_history(v, h, vdd, vfo, vcm) for h in rm.RUNS[run]}, None
 
@@ -282,6 +283,12 @@ def grade(campaign: Path) -> int:
     envelopes = {run: load_envelope(campaign, run) for run in rm.RUNS}
     if envelopes["memory"] is None:
         raise SystemExit(f"{campaign}: memory envelope missing")
+    for run, env in envelopes.items():
+        # a unit counts only if the worker ran the deck stored beside the request
+        ran = ((env or {}).get("environment") or {}).get("netlist_sha256")
+        body = hashlib.sha256((campaign / f"{run}.body.spice").read_bytes()).hexdigest()
+        if env is not None and ran != body:
+            raise SystemExit(f"{run}: the envelope ran netlist {ran}, not {run}.body.spice ({body})")
     data = {run: corner_values(env) if env else {} for run, env in envelopes.items()}
     results = {}
     for unit in units():
