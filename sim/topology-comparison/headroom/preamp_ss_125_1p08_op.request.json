@@ -1,0 +1,113 @@
+{
+  "engine": "ngspice",
+  "netlist": "preamp_ss_125_1p08.body.spice",
+  "netlist_source": "schematic",
+  "backend": "local",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "options": {
+    "timeout_s": 60,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "@n.xa.xmp1.nsg13_lv_nmos[gm]",
+      "@n.xa.xmp1.nsg13_lv_nmos[vdss]",
+      "@n.xa.xmp1.nsg13_lv_nmos[vth]",
+      "@n.xa.xmpl1.nsg13_lv_pmos[gds]",
+      "@n.xa.xmpl1.nsg13_lv_pmos[gm]",
+      "@n.xa.xmpt.nsg13_lv_nmos[ids]",
+      "@n.xa.xmpt.nsg13_lv_nmos[vdss]"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ss",
+        "temperature_c": 125.0,
+        "supply_v": {
+          "vsup": 1.08
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "op",
+    "args": ""
+  },
+  "measurements": [
+    {
+      "name": "i_tail_ua",
+      "expr": "@n.xa.xmpt.nsg13_lv_nmos[ids]*1e6",
+      "unit": "uA"
+    },
+    {
+      "name": "v_bias",
+      "expr": "v(ibn)",
+      "unit": "V"
+    },
+    {
+      "name": "vds_tail",
+      "expr": "v(xa.ptail)",
+      "unit": "V"
+    },
+    {
+      "name": "vdsat_tail",
+      "expr": "@n.xa.xmpt.nsg13_lv_nmos[vdss]",
+      "unit": "V"
+    },
+    {
+      "name": "vgs_in",
+      "expr": "v(ap)-v(xa.ptail)",
+      "unit": "V"
+    },
+    {
+      "name": "vth_in",
+      "expr": "@n.xa.xmp1.nsg13_lv_nmos[vth]",
+      "unit": "V"
+    },
+    {
+      "name": "vds_in",
+      "expr": "v(xa.pon)-v(xa.ptail)",
+      "unit": "V"
+    },
+    {
+      "name": "vdsat_in",
+      "expr": "@n.xa.xmp1.nsg13_lv_nmos[vdss]",
+      "unit": "V"
+    },
+    {
+      "name": "gm_in_ms",
+      "expr": "@n.xa.xmp1.nsg13_lv_nmos[gm]*1e3",
+      "unit": "mS"
+    },
+    {
+      "name": "v_out_cm",
+      "expr": "v(xa.pon)",
+      "unit": "V"
+    },
+    {
+      "name": "load_drop",
+      "expr": "v(vdd)-v(xa.pon)",
+      "unit": "V"
+    },
+    {
+      "name": "gds_load_ms",
+      "expr": "@n.xa.xmpl1.nsg13_lv_pmos[gds]*1e3",
+      "unit": "mS"
+    },
+    {
+      "name": "gm_load_ms",
+      "expr": "@n.xa.xmpl1.nsg13_lv_pmos[gm]*1e3",
+      "unit": "mS"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ shared circuit are made as that record says.
 | `comparator.fingers.spice` | Simulation DUT with one card per physical finger |
 | `geometry.py` | the drawn geometry of the twelve core devices: finger plan, which node sits at the strip ends, and the junction sizes (`as/ad/ps/pd`) each strip yields. `netlist.py` merges it into every core card; `layout/core/generate.py` draws it |
 | `reference/` | the pinned sibling netlist, unedited, for the device-card test |
+| `candidates/` | the two circuits compared in issue #5; see its README |
 
 `python3 design/netlist.py` runs `klt netlist` against the pinned PDK and
 generates both exports. Add `--check` to verify both.

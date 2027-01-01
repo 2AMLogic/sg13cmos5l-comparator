@@ -117,6 +117,13 @@ The comparison excludes invalid readings from the ranges and pass counts.
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 
+## Topology comparison (issue #5)
+
+`topology-comparison/` runs the same benches, and a transient-noise bench, on
+the latch as it was before DR-0005 and on the two candidates of
+`design/candidates/`. Its README has the method, the rule for the pick and the
+commands.
+
 ## Finger and junction bench (`latchgeom/`)
 
 See the [correction record](latchgeom/records/20270101-mirror.md) for the
