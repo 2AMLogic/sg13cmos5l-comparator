@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Regenerate ``design/comparator.spice`` from the xschem sources in ``design/``.
+"""Regenerate the grouped schematic and per-finger DUT from xschem.
 
-The schematics are the source of record; ``design/comparator.spice`` is a
-DERIVED artefact that must be regenerated (and re-committed) on every design
-change.  ``CLAUDE.md``'s bar for this repo is "committed schematic sources (or
-generator) plus the derived netlist, regenerated on design change" -- this
-script is what makes the second half of that sentence mechanical rather than a
-promise.
+The schematics and geometry plan define both derived files. Regenerate
+and commit both on each design change. Layout reads comparator.spice.
+The simulation harness reads comparator.fingers.spice.
 
-    python3 design/netlist.py            # regenerate design/comparator.spice
-    python3 design/netlist.py --check    # fail if the committed file is stale
+    python3 design/netlist.py            # regenerate both files
+    python3 design/netlist.py --check    # fail if either file is stale
 
 How it works, and why it is shaped this way:
 
@@ -50,12 +47,14 @@ DESIGN_DIR = Path(__file__).resolve().parent
 REPO_ROOT = DESIGN_DIR.parent
 
 sys.path.insert(0, str(REPO_ROOT / "sim"))
+sys.path.insert(0, str(REPO_ROOT))
 
-from harness.dut import REQUIRED_SUBCKTS  # noqa: E402  (path set above)
-from harness import pdk as pdk_mod  # noqa: E402
+from harness import pdk as pdk_mod
+from harness.dut import REQUIRED_SUBCKTS
+
+from design import geometry as geo
 
 TOP_CELL = DESIGN_DIR / "comparator_netlist_top.sch"
-OUTPUT = DESIGN_DIR / "comparator.spice"
 
 #: Emission order in the generated file.  Definitions before uses is not
 #: required by ngspice, but it makes the file readable top-down: the core
@@ -85,6 +84,10 @@ HEADER = """\
 *
 * Interface contract: sim/dut/README.md. No .include / .lib / .temp /
 * .control / .end here: the bench that includes this file owns them.
+*
+* Core geometry from design/geometry.py and the schematic finger counts.
+* comparator.spice groups each strip for layout. Use comparator.fingers.spice
+* for simulation, with one ng=1 card per gate as in the extraction.
 * ============================================================================
 
 """
@@ -182,6 +185,8 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
             name = line.split()[1]
             current = [line]
         elif current is not None:
+            if name == CORE and line.startswith("X"):
+                line = _with_geometry(line)
             current.append(line)
             if low.startswith(".ends"):
                 blocks[name] = current
@@ -189,6 +194,31 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
     if current is not None:
         raise SystemExit("xschem netlist ended inside an unterminated .subckt block")
     return blocks
+
+
+CORE = "comparator"
+
+
+def _with_geometry(line: str) -> str:
+    """One core card with the drawn finger count and junction sizes.
+
+    The schematic's ``ng`` must already be the plan's finger count (so the
+    two sources of it cannot drift apart silently); the junction sizes are
+    the plan's. Cards outside the plan pass through unchanged.
+    """
+    card = geo.parse(line)
+    if card is None:
+        raise SystemExit(f"core card not understood: {line}")
+    key = card.name.removeprefix("X")
+    if key not in geo.FINGERS:
+        return line
+    if card.ng != geo.FINGERS[key]:
+        raise SystemExit(
+            f"{key}: schematic ng={card.ng} but design/geometry.py plans "
+            f"{geo.FINGERS[key]} fingers; set ng={geo.FINGERS[key]} on the "
+            "xschem instance (DR-0002 requires test_latch_port.py to follow)"
+        )
+    return geo.render(card, card.ng, geo.strip(card.ng, card.w * 1e6, geo.ENDS[key]))
 
 
 def _assert_contract(blocks: dict[str, list[str]]) -> None:
@@ -252,19 +282,16 @@ def main() -> int:
     args = parser.parse_args()
 
     text = build()
-    if args.check:
-        current = OUTPUT.read_text() if OUTPUT.is_file() else ""
-        if current != text:
-            sys.stderr.write(
-                f"{OUTPUT.relative_to(REPO_ROOT)} is stale with respect to the "
-                "xschem sources in design/.  Re-run: python3 design/netlist.py\n"
-            )
-            return 1
-        print(f"{OUTPUT.relative_to(REPO_ROOT)} is up to date with design/*.sch")
-        return 0
-
-    OUTPUT.write_text(text)
-    print(f"wrote {OUTPUT.relative_to(REPO_ROOT)} ({len(text.splitlines())} lines)")
+    expanded = geo.expand(text, geo.FINGERS, geo.ENDS)
+    for path, data in ((geo.GROUPED, text), (geo.EXPANDED, expanded)):
+        if args.check:
+            if not path.is_file() or path.read_text() != data:
+                sys.stderr.write(f"{path.name} is stale. Re-run python3 design/netlist.py\n")
+                return 1
+            print(f"{path.name} is up to date")
+        else:
+            path.write_text(data)
+            print(f"wrote {path.relative_to(REPO_ROOT)} ({len(data.splitlines())} lines)")
     return 0
 
 

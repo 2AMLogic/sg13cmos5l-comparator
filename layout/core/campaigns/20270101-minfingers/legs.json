@@ -1,0 +1,22 @@
+{
+ "legs": {
+  "pex": "core.pex.spice",
+  "devonly": "core.devonly.spice",
+  "graded": null
+ },
+ "named_corners": [
+  "ss/-40/1.32",
+  "ss/-40/1.08",
+  "tt/27/1.20"
+ ],
+ "core_sha256": {
+  "core.pex.spice": "f27fd5ec9e2564611a3dff447cf36ed94e2446bdc5ba30f291e0a6ea2c898287",
+  "core.devonly.spice": "0d7de44a9b116791bbce72072a451fd5928c12383506d8f23fa38a3f4c6d9461"
+ },
+ "dut_netlist_sha256": "d21a8720cb5f7fd2e82d445275403caf06caff40ea46103b3c806ff9e0dff5f9",
+ "leg_netlist_sha256": {
+  "pex": "29d020a77f264f9ff4a01ce8d7687d47743d92e7449ab09f89d56f7e98ed656b",
+  "devonly": "893da935b47fe23d6cedd6393f1665a42a1eaf2499f6da21f7d3b43d9cec6d31",
+  "graded": "d21a8720cb5f7fd2e82d445275403caf06caff40ea46103b3c806ff9e0dff5f9"
+ }
+}

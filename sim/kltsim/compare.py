@@ -8,10 +8,14 @@ Reads the campaign's five ``klt sim`` envelopes and
 record ``sim/klt-corner-verification/records/<id>.md``. Refuses to overwrite a
 record.
 
-For kickback charge differences above tolerance, ``tail_probe.json`` shows
-whether the sibling's value lies within the range measured across the unforced
-run and forced starts of the latch's ``tail`` node. Bracketing shows sensitivity, leaving
-the cause open. The script exits nonzero for any unbracketed difference.
+The DUT named in the record is the one in the campaign's decks, whatever
+``sim/dut.json`` binds today. Each deck must match its envelope's hash and
+all five must hold the same DUT, or nothing is written.
+
+For kickback charge differences above tolerance, a ``tail_probe.json`` from
+the same kickback deck can bracket the sibling's value across unforced and
+forced starts of the latch's ``tail`` node. Unidentified probes are excluded.
+The script exits nonzero for any unbracketed difference.
 
 Tolerance per quantity: the largest change on this PDK, over the 45 points,
 when the transient step is halved (the ``*_halfstep`` runs). A port
@@ -29,6 +33,12 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
+
+from design import geometry as geo
+from kltsim import build
+
 VERIF = REPO / "sim" / "klt-corner-verification"
 REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
@@ -36,8 +46,7 @@ TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
 POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES]
 F_CLK_HZ = 1.0 / 30e-9
-RUNS = ["regeneration", "kickback", "regeneration_reversed",
-        "regeneration_halfstep", "kickback_halfstep"]
+RUNS = list(build.RUNS)
 KICKBACK_GATES = {
     "qkick_fc": ("dout_1k_end",),
     "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
@@ -56,7 +65,7 @@ QUANTITIES = [
 def key(corner: dict) -> str:
     supply = corner["supply_v"]["vsup"]
     return (f"{corner['process'].replace('mos_', '')}/"
-            f"{int(round(corner['temperature_c']))}/{supply:.2f}")
+            f"{round(corner['temperature_c'])}/{supply:.2f}")
 
 
 def values(envelope: dict) -> dict[str, dict]:
@@ -69,6 +78,51 @@ def values(envelope: dict) -> dict[str, dict]:
             m["p_derived_uw"] = None if None in parts else (
                 parts[0] * vdd + parts[1] * 1e-15 * F_CLK_HZ * 1e6)
     return out
+
+
+def campaign_dut(campaign: Path, env: dict) -> dict:
+    """The one DUT in all five simulated decks."""
+    duts = {}
+    for run in RUNS:
+        deck = (campaign / f"{run}.body.spice").read_bytes()
+        ran = env[run]["environment"].get("netlist_sha256")
+        if hashlib.sha256(deck).hexdigest() != ran:
+            raise SystemExit(f"{run}: the envelope ran deck {ran}, not {run}.body.spice")
+        try:
+            duts[run] = build.embedded_dut(run, deck.decode())
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+    first = duts[RUNS[0]]
+    other = [run for run, dut in duts.items() if dut != first]
+    if other:
+        raise SystemExit(f"{', '.join(other)}: different DUT or parameters from {RUNS[0]}")
+    return first
+
+
+def describe_core(netlist: str) -> str:
+    """State the core geometry the netlist carries."""
+    lines = [s for s in netlist.splitlines() if (c := geo.parse(s)) and c.in_core]
+    cards = [geo.parse(s) for s in lines]
+    devices = {c.name.partition("_F")[0] for c in cards}
+    counts = "/".join(str(n) for n in sorted({c.ng for c in cards}))
+    drawn = sum(all(f" {k}=" in s for k in ("as", "ad", "ps", "pd")) for s in lines)
+    junctions = {0: "no junction geometry", len(cards): "drawn junction geometry"}.get(
+        drawn, f"junction geometry on {drawn} cards only")
+    return f"{len(cards)} cards for {len(devices)} core devices, `ng={counts}`, {junctions}"
+
+
+def verified_probe(campaign: Path, env: dict) -> tuple[str | None, list]:
+    """Only readings tied to this campaign's kickback deck can bracket a difference."""
+    probe = json.loads((campaign / "tail_probe.json").read_text())
+    decks = {p.get("deck_sha256") for p in probe}
+    if not decks or decks == {None}:  # Older probes did not record their deck.
+        return None, []
+    if None in decks:
+        raise SystemExit("tail_probe.json contains partly identified readings")
+    expected = env["kickback"]["environment"]["netlist_sha256"]
+    if decks != {expected}:
+        raise SystemExit("tail_probe.json was measured on a different kickback deck")
+    return expected, probe
 
 
 def check_applied(run: str, data: dict) -> None:
@@ -206,6 +260,8 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"{record} exists; records are append-only")
 
     env = {r: json.loads((campaign / f"{r}.envelope.json").read_text()) for r in RUNS}
+    dut = campaign_dut(campaign, env)
+    probed, probe = verified_probe(campaign, env)
     data = {r: values(env[r]) for r in RUNS}
     for r in RUNS:
         check_applied(r, data[r])
@@ -275,15 +331,16 @@ def main(argv: list[str]) -> int:
     # The committed table being graded against, not the working copy.
     readme = subprocess.check_output(
         ["git", "-C", str(REPO), "show", f"{readme_commit}:README.md"])
-    probe = json.loads((campaign / "tail_probe.json").read_text())
     bracketed, unbracketed = bracket_differences(table, data, sib, probe)
     bound_flips = [k for k in POINTS
                    if kick[k].get("qkick_fc") is not None
                    and (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
     result = {
         "campaign": campaign.name,
-        "dut_netlist_sha256": hashlib.sha256(
-            (REPO / "design" / "comparator.spice").read_bytes()).hexdigest(),
+        "dut_id": dut["id"],
+        "dut_netlist_sha256": dut["sha256"],
+        "dut_core": describe_core(dut["netlist"]),
+        "tail_probe_deck_sha256": probed,
         "readme_sha256": hashlib.sha256(readme).hexdigest(),
         "readme_commit": readme_commit,
         "sibling_commit": ref["commit"],
@@ -300,15 +357,18 @@ def main(argv: list[str]) -> int:
     (campaign / "comparison.json").write_text(json.dumps(result, indent=1) + "\n")
 
     out = [f"# Latch schematic baseline, campaign `{campaign.name}`", "",
-           "GENERATED by `sim/kltsim/compare.py`; append-only. Schematic only, "
-           "mismatch off, `ng=1`, no junction geometry: not evidence for a row "
-           "of a laid-out circuit.", "",
-           f"- DUT `design/comparator.spice` sha256 `{result['dut_netlist_sha256']}`",
+           ("GENERATED by `sim/kltsim/compare.py`; append-only. Schematic only, "
+           f"mismatch off, {result['dut_core']}: not evidence for a row "
+           "of a laid-out circuit."), "",
+           (f"- DUT `{dut['id']}` netlist sha256 `{dut['sha256']}`, read from the "
+           "five simulated decks"),
+           (f"- Tail probe deck: `{probed}`" if probed else
+            "- Tail probe excluded because its deck hash was not recorded."),
            f"- Sibling `sg13g2-comparator` `{ref['commit']}`",
-           f"- Targets: the DRAFT table in `README.md` as last changed in "
-           f"`{result['readme_commit']}`",
-           "- Grid: tt/ff/ss/fs/sf x -40/27/125 C x 1.08/1.20/1.32 V = 45 points; "
-           "supply and temperature verified as applied at every point", "",
+           (f"- Targets: the DRAFT table in `README.md` as last changed in "
+           f"`{result['readme_commit']}`"),
+           ("- Grid: tt/ff/ss/fs/sf x -40/27/125 C x 1.08/1.20/1.32 V = 45 points; "
+           "supply and temperature verified as applied at every point"), "",
            "| Run | Batch job | ngspice | Worker PDK | Envelope sha256 |",
            "|---|---|---|---|---|"]
     for r, p in result["provenance"].items():
@@ -321,34 +381,34 @@ def main(argv: list[str]) -> int:
     for r in rows:
         out.append(f"| {r['row']} | {fmt(r['min'])} | {fmt(r['max'])} | "
                    f"`{r['max_at']}` | {r['target']} | {r['stretch']} |")
-    out += ["", "The kickback strobe starts at 30 ns. For each floating input "
+    out += ["", ("The kickback strobe starts at 30 ns. For each floating input "
             "(1 mV and 100 mV), the bench subtracts the differential voltage "
             "at 29 ns from that at 55 ns. The residue is the absolute difference "
-            "between those two displacements.", "",
-            "Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
+            "between those two displacements."), "",
+            ("Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
             "for a valid residue. The 1 kΩ charge measurement requires only its "
             "own output to meet that gate. Invalid points are excluded from "
-            "the range and both pass counts.", ""]
+            "the range and both pass counts."), ""]
     for r in rows:
         if r["invalid_points"]:
             points = ", ".join(f"`{k}`" for k in r["invalid_points"])
             out.extend([f"Invalid `{r['measurement']}` at {points}.", ""])
-    out += ["Not measured here: offset, input-referred noise, area, layout "
+    out += [("Not measured here: offset, input-referred noise, area, layout "
             "signoff. The kickback waveform peak in mV is reported in the "
-            "envelope and has no bound.", "",
+            "envelope and has no bound."), "",
             "## Decision polarity and control", "",
-            f"- Main bench: wrong or unresolved decisions: {len(main_bad)} of 135 "
-            "(45 points x 3 overdrives).",
-            f"- Control with vinp/vinn swapped, same gates: {len(control_as_main)} "
+            (f"- Main bench: wrong or unresolved decisions: {len(main_bad)} of 135 "
+            "(45 points x 3 overdrives)."),
+            (f"- Control with vinp/vinn swapped, same gates: {len(control_as_main)} "
             "of 135 wrong; the envelope fails "
             f"{env['regeneration_reversed']['failed']}/45 points. Opposite output "
-            f"at every point: **{'yes' if control_ok else 'NO'}**.",
+            f"at every point: **{'yes' if control_ok else 'NO'}**."),
             f"- Kickback bench output gates failed: {len(kick_gates)}.", "",
             "## Comparison with the sibling", "",
-            "Tolerance = largest change on this PDK when the time step is halved, "
-            "over 45 points.", "",
-            "| Quantity | Unit | Here (min to max) | Sibling (min to max) | "
-            "Tolerance | Largest difference | Points above tolerance | No value |",
+            ("Tolerance = largest change on this PDK when the time step is halved, "
+            "over 45 points."), "",
+            ("| Quantity | Unit | Here (min to max) | Sibling (min to max) | "
+            "Tolerance | Largest difference | Points above tolerance | No value |"),
             "|---|---|---|---|---|---|---|---|"]
     for t in table.values():
         out.append(
@@ -358,16 +418,19 @@ def main(argv: list[str]) -> int:
             f"{fmt(t['max_abs_diff'])} at `{t['max_abs_diff_at']}` | "
             f"{len(t['points_above_tolerance'])} | {len(t['here']['no_value'])} |")
     out += ["", "## Differences above tolerance", "",
-            f"The tail probe brackets {len(bracketed)} sibling charge values. "
-            f"There are {len(unbracketed)} unbracketed differences."
-            + (f" {', '.join(unbracketed)}." if unbracketed else ""), "",
-            "`tail_probe.json` varies the starting voltage of branch A's `tail` "
+            (f"The tail probe brackets {len(bracketed)} sibling charge values. " if probed else
+             "No tail readings identify this kickback deck. ")
+            + f"There are {len(unbracketed)} unbracketed differences."
+            + (f" {', '.join(unbracketed)}." if unbracketed else ""), ""]
+    if bracketed:
+        out += [
+            ("`tail_probe.json` varies the starting voltage of branch A's `tail` "
             "node and measures the first-strobe charge. The range includes "
             "forced starts and the unforced run with a valid 1 kΩ output. "
             "The bracketed differences "
             "are consistent with sensitivity to tail initialization. Both "
             "campaigns lack measurements of the unforced starting voltage, "
-            "so the cause remains open.", "",
+            "so the cause remains open."), "",
             "| Point | Here (fC) | Sibling (fC) | Probe range (fC) | Tail settings at min and max (V) |",
             "|---|---|---|---|---|"]
     for d in bracketed:
@@ -379,14 +442,15 @@ def main(argv: list[str]) -> int:
     out += ["", "Consequences:", "",
             "- The verdict against the 25 fC bound differs from the sibling's at: "
             + (", ".join(f"`{k}`" for k in bound_flips) or "no point")
-            + ". Treat a pass at such a point as sensitive to the starting "
-            "conditions when assessing margin.",
-            "- The probe samples a finite set of starting voltages. The largest "
-            f"valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
+            + (". Treat a pass at such a point as sensitive to the starting "
+               "conditions when assessing margin." if bracketed else "."),
+            ("- The probe samples a finite set of starting voltages. " if probed else "- ")
+            + f"The largest valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
             "- Kickback bench output gates failed at "
             + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
-            + ". `tail_probe.json` shows the gates at each starting voltage. "
-            "The regeneration bench decides correctly at all 45 points."]
+            + (". `tail_probe.json` shows the gates at each starting voltage. " if probed else ". ")
+            + ("The regeneration bench decides correctly at all 45 points." if not main_bad
+               else f"The regeneration bench fails its output gates at {', '.join(main_bad)}.")]
 
     out += ["", "## Point by point", "",
             "Each cell is `here / here - sibling`. Point = corner/temperature/supply.",
