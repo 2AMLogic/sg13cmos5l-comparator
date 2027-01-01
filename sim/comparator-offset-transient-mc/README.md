@@ -168,7 +168,7 @@ No simulation had run when these were written.
 
 The first submission split every part into jobs of 300 draws: 34 jobs, whose
 launches were started together from one shared host. Each launch is a script
-on the submitting host. Run 28 at a time on a host that was already loaded,
+on the submitting host. Run 24 at a time on a host that was already loaded,
 none finished inside the 900 s limit, and no job started. The clients were
 stopped after 21 minutes. Every draw of that attempt is reported `lost_shard`.
 Its files are under `campaigns/<id>/attempt1/`, which git ignores.

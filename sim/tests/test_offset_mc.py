@@ -219,6 +219,35 @@ class ReduceTest(unittest.TestCase):
             rows = (campaign / "samples.csv").read_text().splitlines()
             self.assertEqual(len(rows), 1 + 9 * 200 + 200 + 45 * 20)
 
+    def test_common_mode_study(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            five = [f"{p}_125c_1.08v" for p in ("ff", "fs", "tt", "sf", "ss")]
+            offset.build(campaign, ["cm"], five, 500, 30_000, "", "")
+            # hotter and lower supply is worse; ff a little worse than the rest
+            def spread(proc, supply, temp, k):
+                scale = 1 + 0.2 * (temp == 125) + 0.2 * (supply == 1.08) + 0.01 * ("ff" in proc)
+                return vos(proc, supply, temp, k) * scale
+            for p in offset.CORNERS:
+                fake_envelope(campaign, f"main.{p}", spread)
+            fake_envelope(campaign, "cm_m050", spread)
+            fake_envelope(campaign, "cm_p050", lambda *a: 1.1 * spread(*a))
+            s = offset.reduce(campaign)
+            study = s["cm_study"]
+            self.assertEqual(sorted(study["corners"]), sorted(five))  # four tie, plus ff
+            self.assertEqual((study["not_selected"], study["not_run"]), ([], []))
+            self.assertEqual(study["verdict"]["target"], "pass")
+            shift = s["controls"]["cm"]["cm_p050"]["ff_125c_1.08v"]
+            self.assertEqual(shift["paired"], 200)
+            self.assertIn("Study verdict: 15 mV **pass**", offset.tables(s))
+            # a selected corner that was not run leaves the study without a verdict
+            main = {pt: (part, st) for part, pts in s["points"].items()
+                    if part.startswith("main.") for pt, st in pts.items()}
+            del s["points"]["cm_m050"]["ff_125c_1.08v"]
+            again = offset.cm_study(s["parts"], s["points"], main)
+            self.assertEqual(again["verdict"]["target"], "no verdict")
+            self.assertEqual(again["not_run"], [("cm_m050", "ff_125c_1.08v")])
+
     def test_changed_body_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             campaign, vos = self.build(tmp)

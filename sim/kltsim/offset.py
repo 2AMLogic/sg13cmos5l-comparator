@@ -507,7 +507,7 @@ def reduce(campaign: Path) -> dict:
                 "rerun": _paired(parts, all_rows, seeds_main, "rerun")}
     summary = {"seed": SEED, "limits_mv": LIMITS_MV, "resolution_uv": RESOLUTION_UV,
                "parts": parts, "parts_without_envelope": missing, "points": points,
-               "controls": controls}
+               "controls": controls, "cm_study": cm_study(parts, points, main)}
     fields = ["part", "point", "sample_index", "rndseed", "mismatch_seed", "draw_status", "mid_mv",
               "highcount", "ntrans", "rail_err", "vos_mv", "pair_di_a", "vdiff_first_v",
               "vdiff_last_v", "vdd_meas", "temp_meas", "vcm_meas", "vbias_v", "runtime_s",
@@ -520,6 +520,42 @@ def reduce(campaign: Path) -> dict:
                                  else r[k]) for k in fields})
     (campaign / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     return summary
+
+
+SIBLING_BINDING = "ff_125c_1.08v"
+
+
+def cm_corners(main: dict) -> list[str]:
+    """README corner rule: the three largest U at 0.600 V (ties at third place
+    kept), plus the sibling's binding corner. Only complete points are ranked."""
+    ranked = sorted(((s["stats"]["U_mv"], pt) for pt, (_, s) in main.items() if s["complete"]),
+                    reverse=True)
+    if len(ranked) < 3:
+        return []
+    cut = ranked[2][0]
+    chosen = [pt for u, pt in ranked if u >= cut]
+    return chosen + [SIBLING_BINDING] * (SIBLING_BINDING not in chosen)
+
+
+def cm_study(parts: dict, points: dict, main: dict) -> dict:
+    """Grade the 0.550 V and 0.650 V parts on the corners the rule selects."""
+    chosen = cm_corners(main)
+    cm_parts = sorted(n for n, i in parts.items() if i["role"] == "cm")
+    out = {"corners": chosen, "parts": cm_parts, "main_points_ranked": len(
+        [1 for _, s in main.values() if s["complete"]]), "verdict": {}}
+    out["not_selected"] = sorted({pt for n in cm_parts for pt in points[n]} - set(chosen))
+    out["not_run"] = sorted({(n, pt) for n in cm_parts for pt in chosen if pt not in points[n]})
+    for key, limit in LIMITS_MV.items():
+        cells = [points[n].get(pt) for n in cm_parts for pt in chosen]
+        if not chosen or len(cm_parts) < 2 or any(c is None or not c["complete"] for c in cells):
+            out["verdict"][key] = "no verdict"
+        elif any(c["stats"]["L_mv"] > limit for c in cells):
+            out["verdict"][key] = "miss"
+        elif all(c["stats"]["U_mv"] <= limit for c in cells):
+            out["verdict"][key] = "pass"
+        else:
+            out["verdict"][key] = "no verdict"
+    return out
 
 
 def _mismatch_off(parts, points, rows, seeds_main) -> dict:
@@ -636,6 +672,14 @@ def tables(summary: dict) -> str:
             out.extend(_row(pt, s) for pt, s in points[name].items())
             if role != "main":
                 out.append("")
+    study = summary["cm_study"]
+    if study["parts"]:
+        out.append(f"Corner rule, from the {study['main_points_ranked']} complete points at 0.600 V: "
+                   f"{', '.join(f'`{c}`' for c in study['corners']) or 'none (fewer than three complete points)'}. "
+                   f"Run but not selected: {', '.join(f'`{c}`' for c in study['not_selected']) or 'none'}. "
+                   f"Selected but not run: {', '.join(f'`{p}` at `{c}`' for p, c in study['not_run']) or 'none'}. "
+                   f"Study verdict: 15 mV **{study['verdict']['target']}**, "
+                   f"8 mV **{study['verdict']['stretch']}**.\n")
     unusable = [(n, pt, d) for n, pts in points.items() for pt, s in pts.items()
                 for d in s["unusable_draws"]]
     out.append("\n### Draws without an interval\n")
