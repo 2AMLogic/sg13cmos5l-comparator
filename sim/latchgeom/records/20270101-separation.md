@@ -59,6 +59,7 @@ Decision time at 0.1 mV, ns, and regeneration tau, ps:
 | 11 | `lp` | -1.0 | -1.2 | -0.6 | -2.8 |
 | 12 | `tmid` | -1.5 | -1.9 | -2.2 | -5.5 |
 
+The bench grades the `dout`-rising decision, so the ranking is per direction: `ln` and `np` are the rising side and cost 17 to 25 ps per fF; their mirror nodes `lp` and `nn` fall during that decision and cost nothing (a falling node is helped by capacitance). A symmetric layout puts the same capacitance on both and pays the rising-side price once per direction; an asymmetric one adds an offset (see below). `lnb`, the output stage's input, is third at 6 to 8 ps per fF.
 ## Extracted core against the finger-and-junction netlist
 
 The three corners above on the resized netlist, on the same bench.

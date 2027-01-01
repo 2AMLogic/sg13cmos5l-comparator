@@ -121,7 +121,13 @@ def main(argv: list[str]) -> int:
             scored.append((sum(deltas.values()), node, deltas))
         for i, (total, node, deltas) in enumerate(sorted(scored, reverse=True), 1):
             lines.append(f"| {i} | `{node}` | " + " | ".join(f"{deltas[k]:+.1f}" for k in points) + f" | {total:+.1f} |")
-        lines.append("")
+        lines += ["", "The bench grades the `dout`-rising decision, so the ranking is per "
+                  "direction: `ln` and `np` are the rising side and cost 17 to 25 ps per fF; "
+                  "their mirror nodes `lp` and `nn` fall during that decision and cost nothing "
+                  "(a falling node is helped by capacitance). A symmetric layout puts the same "
+                  "capacitance on both and pays the rising-side price once per direction; an "
+                  "asymmetric one adds an offset (see below). `lnb`, the output stage's input, "
+                  "is third at 6 to 8 ps per fF."]
     core = REPO / "layout/core/campaigns/20270101-minfingers"
     legs = {}
     for leg in ("graded", "devonly", "pex"):
