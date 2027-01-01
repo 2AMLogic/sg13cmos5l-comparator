@@ -50,8 +50,11 @@ kickback targets before layout, and the decision-time target after layout.
 Not here, and what each item waits on:
 
 - **No offset or noise result.** The baseline is nominal, mismatch off.
-- **No layout.** It waits on a circuit sized with real transistor fingers and
-  junctions (issue #4).
+- **No layout of the whole block.** The core (input pair, latch pair, switch)
+  is drawn with real fingers and junctions and passes the curated DRC deck
+  ([DR-0003](spec/decision-records/0003-finger-and-junction-netlist.md)); the
+  output stage and LVS are not done, and 1.5 ns is not met on the extracted
+  core (2.0 ns at the slowest named corner).
 - **No fix for the noise and kickback misses.** No sizing found so far meets
   both. Issue #5 compares the two circuit changes nobody has tried on this
   device set.

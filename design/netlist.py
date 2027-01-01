@@ -50,9 +50,11 @@ DESIGN_DIR = Path(__file__).resolve().parent
 REPO_ROOT = DESIGN_DIR.parent
 
 sys.path.insert(0, str(REPO_ROOT / "sim"))
+sys.path.insert(0, str(REPO_ROOT))
 
 from harness.dut import REQUIRED_SUBCKTS  # noqa: E402  (path set above)
 from harness import pdk as pdk_mod  # noqa: E402
+from design import geometry as geo  # noqa: E402
 
 TOP_CELL = DESIGN_DIR / "comparator_netlist_top.sch"
 OUTPUT = DESIGN_DIR / "comparator.spice"
@@ -85,6 +87,12 @@ HEADER = """\
 *
 * Interface contract: sim/dut/README.md. No .include / .lib / .temp /
 * .control / .end here: the bench that includes this file owns them.
+*
+* Core device geometry: the ng on each core card is the finger count the
+* xschem source carries and design/geometry.py plans; the as/ad/ps/pd on each
+* core card come from design/geometry.py alone (the PDK symbol cannot express
+* them). They are the sizes layout/core/generate.py draws: one merged strip
+* per device, shared source/drain columns on the inner node.
 * ============================================================================
 
 """
@@ -182,6 +190,8 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
             name = line.split()[1]
             current = [line]
         elif current is not None:
+            if name == CORE and line.startswith("X"):
+                line = _with_geometry(line)
             current.append(line)
             if low.startswith(".ends"):
                 blocks[name] = current
@@ -189,6 +199,31 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
     if current is not None:
         raise SystemExit("xschem netlist ended inside an unterminated .subckt block")
     return blocks
+
+
+CORE = "comparator"
+
+
+def _with_geometry(line: str) -> str:
+    """One core card with the drawn finger count and junction sizes.
+
+    The schematic's ``ng`` must already be the plan's finger count (so the
+    two sources of it cannot drift apart silently); the junction sizes are
+    the plan's. Cards outside the plan pass through unchanged.
+    """
+    card = geo.parse(line)
+    if card is None:
+        raise SystemExit(f"core card not understood: {line}")
+    key = card.name.removeprefix("X")
+    if key not in geo.FINGERS:
+        return line
+    if card.ng != geo.FINGERS[key]:
+        raise SystemExit(
+            f"{key}: schematic ng={card.ng} but design/geometry.py plans "
+            f"{geo.FINGERS[key]} fingers; set ng={geo.FINGERS[key]} on the "
+            "xschem instance (DR-0002 requires test_latch_port.py to follow)"
+        )
+    return geo.render(card, card.ng, geo.strip(card.ng, card.w * 1e6, geo.ENDS[key]))
 
 
 def _assert_contract(blocks: dict[str, list[str]]) -> None:

@@ -13,22 +13,22 @@ C {devices/iopin.sym} -400 200 0 0 {name=P6 lab=doutb}
 C {devices/iopin.sym} -400 240 0 0 {name=P7 lab=vdd}
 C {devices/iopin.sym} -400 280 0 0 {name=P8 lab=vss}
 T {comparator -- single-tail StrongARM latch + isolation inverters + NOR SR output latch (DR-0001)} -400 -80 0 0 0.6 0.6 {}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 0 200 0 0 {name=MT model=sg13_lv_nmos w=40u l=0.5u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 0 200 0 0 {name=MT model=sg13_lv_nmos w=40u l=0.5u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 20 170 2 0 {name=MT_d lab=tmid}
 C {devices/lab_pin.sym} -20 200 0 0 {name=MT_g lab=vbias}
 C {devices/lab_pin.sym} 20 230 2 0 {name=MT_s lab=vss}
 C {devices/lab_pin.sym} 20 200 2 0 {name=MT_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 200 200 0 0 {name=MSW model=sg13_lv_nmos w=40u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 200 200 0 0 {name=MSW model=sg13_lv_nmos w=40u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 220 170 2 0 {name=MSW_d lab=tail}
 C {devices/lab_pin.sym} 180 200 0 0 {name=MSW_g lab=clk}
 C {devices/lab_pin.sym} 220 230 2 0 {name=MSW_s lab=tmid}
 C {devices/lab_pin.sym} 220 200 2 0 {name=MSW_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 400 200 0 0 {name=M1 model=sg13_lv_nmos w=12u l=0.34u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 400 200 0 0 {name=M1 model=sg13_lv_nmos w=12u l=0.34u ng=2 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 420 170 2 0 {name=M1_d lab=np}
 C {devices/lab_pin.sym} 380 200 0 0 {name=M1_g lab=vinp}
 C {devices/lab_pin.sym} 420 230 2 0 {name=M1_s lab=tail}
 C {devices/lab_pin.sym} 420 200 2 0 {name=M1_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 600 200 0 0 {name=M2 model=sg13_lv_nmos w=12u l=0.34u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 600 200 0 0 {name=M2 model=sg13_lv_nmos w=12u l=0.34u ng=2 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 620 170 2 0 {name=M2_d lab=nn}
 C {devices/lab_pin.sym} 580 200 0 0 {name=M2_g lab=vinn}
 C {devices/lab_pin.sym} 620 230 2 0 {name=M2_s lab=tail}

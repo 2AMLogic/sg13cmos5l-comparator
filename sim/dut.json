@@ -1,9 +1,9 @@
 {
   "_comment": "Device-under-test binding (sim/dut/README.md). Operating point copied from sg13g2-comparator sim/dut.json at d0e54c9.",
   "netlist": "../design/comparator.spice",
-  "id": "comparator-sg13g2-d0e54c9-port",
+  "id": "comparator-sg13g2-d0e54c9-port-fingers-min",
   "provenance": "schematic",
-  "description": "The sg13g2-comparator StrongARM latch, ported unchanged onto SG13CMOS5L symbols (spec/decision-records/0002-reuse-sg13g2-latch.md). comparator_dut_analog is a loop-broken offset/noise lower-bound sub-model, not the design's front end.",
+  "description": "The sg13g2-comparator StrongARM latch ported onto SG13CMOS5L symbols (DR-0002), with the twelve core devices redrawn as merged strips with the fewest fingers inside the model's characterised width and the junction sizes layout/core draws (DR-0003, design/geometry.py). Same W and L as the port. comparator_dut_analog is a loop-broken offset/noise lower-bound sub-model, not the design's front end.",
   "params": {
     "dut_ib": 2e-05,
     "dut_vcm": 0.6

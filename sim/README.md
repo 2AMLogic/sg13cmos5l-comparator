@@ -102,6 +102,15 @@ The comparison excludes invalid readings from the ranges and pass counts.
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 
+## Finger and junction bench (`latchgeom/`)
+
+`latchgeom/` separates the finger count from the junction sizes on the
+regeneration bench (`separate.py`, three corners named before the run, four
+legs), ranks the internal nodes by 1 fF (`rank_nodes` request), and writes the
+record (`record.py`). `probe.py` is a one-corner local probe of a finger plan.
+The finger plan itself lives in `design/geometry.py` and feeds
+`design/netlist.py` and `layout/core/generate.py` (DR-0003).
+
 ## Refusals
 
 A run stops before any simulation when the installed PDK is not the pinned

@@ -9,6 +9,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 
+from design import geometry as geo  # noqa: E402
 from harness import dut  # noqa: E402
 from kltsim import build, compare  # noqa: E402
 
@@ -16,12 +17,18 @@ PORTED = REPO / "design" / "comparator.spice"
 SOURCE = REPO / "design" / "reference" / "sg13g2-comparator-d0e54c9.spice"
 
 
+GEOMETRY = ("mm_ok=", "as=", "ad=", "ps=", "pd=")
+
+
 def cards(path: Path) -> dict[str, list[str]]:
-    """Subcircuit -> header + device cards, without the symbol-added mm_ok."""
+    """Subcircuit -> header + device cards, without the symbol-added mm_ok,
+    the drawn junction sizes and the finger count (issue #4: the twelve core
+    cards now carry drawn geometry; test_core_geometry_matches_plan checks it)."""
     out: dict[str, list[str]] = {}
     name = None
     for raw in path.read_text().splitlines():
-        line = " ".join(t for t in raw.split() if not t.startswith("mm_ok="))
+        line = " ".join(t for t in raw.split() if not t.startswith(GEOMETRY))
+        line = re.sub(r"\bng=\d+", "ng=1", line)
         if line.lower().startswith(".subckt"):
             name = line.split()[1]
             out[name] = [line]
@@ -40,6 +47,28 @@ class LatchPortTest(unittest.TestCase):
             "comparator_dut_latch",
         ])
         self.assertEqual(ported, source)
+
+    def test_core_geometry_matches_plan(self):
+        """Every core card carries design/geometry.py's fingers and junctions,
+        and the xschem source carries the same finger count (DR-0002)."""
+        plan = geo.drawn_values(PORTED.read_text())
+        self.assertEqual(sorted(plan), sorted(geo.FINGERS))
+        for line in PORTED.read_text().splitlines():
+            card = geo.parse(line)
+            if card is None or not card.in_core:
+                continue
+            ng, junction = plan[card.name.removeprefix("X")]
+            self.assertEqual(card.ng, ng)
+            self.assertEqual(geo.render(card, ng, junction), line)
+        sch = (REPO / "design" / "comparator.sch").read_text()
+        for name, ng in geo.FINGERS.items():
+            self.assertRegex(sch, rf"name={name} model=\S+ w=\S+ l=\S+ ng={ng} m=1 ")
+
+    def test_plan_matches_extracted_core(self):
+        """Finger counts and summed junction sizes of layout/core's extraction."""
+        report = json.loads((REPO / "layout/core/extracted_check.json").read_text())
+        self.assertEqual(report["mismatches"], [])
+        self.assertEqual(sum(d["fingers"] for d in report["devices"].values()), 20)
 
     def test_schematics_use_only_cmos5l_device_symbols(self):
         symbols = set()
