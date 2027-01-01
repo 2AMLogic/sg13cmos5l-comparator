@@ -218,9 +218,26 @@ class GradingTest(unittest.TestCase):
         self.assertTrue(any("source n moved" in why for why in g.qualify(m, "ws")))
         self.assertEqual(g.qualify(m, "wb"), [])
 
-    def test_r6_term_needs_both_pairs(self):
+    def test_residue_on_the_with_arm_is_reported_and_keeps_the_point(self):
         m = good_unit()
         m["ws_err_t0"] = 5e-6                      # 5 % of 0.1 mV
+        self.assertTrue(any("pin differential" in why for why in g.qualify(m, "ws")))
+        unit = g.grade_unit(m, KEY, set())
+        self.assertEqual(unit["r6"]["s"]["unqualified"], [])
+        self.assertTrue(unit["r6"]["s"]["with_outside_2pct"])
+        self.assertAlmostEqual(unit["r6"]["s"]["with_departure_t0_uv"], 5.0)
+        self.assertIsNotNone(unit["r6_term_uv"])
+
+    def test_arms_must_agree_before_the_preceding_strobe(self):
+        m = good_unit()
+        m["ws_err_pre"] = m["ns_err_pre"] + 2e-6
+        why = g.r6(m, "s")["unqualified"]
+        self.assertEqual(len(why), 1)
+        self.assertIn("arms differ before the preceding strobe", why[0])
+
+    def test_r6_term_needs_both_pairs(self):
+        m = good_unit()
+        m["ns_err_t0"] = 5e-6                      # the run without: 5 % of 0.1 mV
         unit = g.grade_unit(m, KEY, set())
         self.assertTrue(unit["r6"]["s"]["unqualified"])
         self.assertEqual(unit["r6"]["b"]["unqualified"], [])

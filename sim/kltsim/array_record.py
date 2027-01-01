@@ -63,9 +63,9 @@ def render(result: dict) -> str:
         "",
         "**What this is.** The schematic netlist (`ng=1`, no junction geometry, "
         "mismatch off) in the consumer's array source, at 160 MHz. Limits are those "
-        f"of the consumer's [proposed requirement]({REQ}#L14-L57) at `1d3a450`. The "
-        "profile rows are proposed in PR #28 and are not on `main`, so every verdict "
-        "below is against a proposed limit. Definitions: "
+        f"of the consumer's [proposed requirement]({REQ}#L14-L57) at `1d3a450`. Rows "
+        "R5, R6 and R9 of `spec/target-spec.md` carry them with status `proposed` "
+        "(DR-0003), so every verdict below is against a proposed limit. Definitions: "
         "[DR-0004](../../../spec/decision-records/0004-array-source-kickback-definitions.md) "
         "(proposed), written before this run. A pass at 0.500, 0.600 and 0.700 V is "
         "not a pass for the range between them.",
@@ -147,7 +147,7 @@ def render(result: dict) -> str:
     checks = [ln for v in control.values() for ln in v]
     failed = [(k, ln) for k, v in control.items() for ln in v if not ln["ok"]]
     all_ok &= not failed and len(control) == 18
-    refused = sum(ln["ok"] for ln in checks if ln["what"].startswith("ws is refused"))
+    refused = sum(ln["ok"] for ln in checks if ln["what"].startswith("ws is flagged"))
     out += ["",
             f"{len(checks)} checks over {len(control)} of 18 units; {len(failed)} failed. "
             "The rows above show the `a` arm; the `b` arm and the values at `t0` are "
@@ -158,9 +158,12 @@ def render(result: dict) -> str:
             "`C_s`. A reading from charge alone would be 2.955 / 1.970 mV at 10.15 pF.",
             "",
             f"Negative control: the residue left on the 0.1 mV \"with\" arm is 4 to 5 "
-            f"times its programmed input, and qualification refused it for the pin "
-            f"differential alone in {refused} of {len(control)} units. The 100 mV "
-            "\"with\" arm, with the same residue, qualified.",
+            f"times its programmed input, and the ±2 % check flagged it, for the pin "
+            f"differential alone, in {refused} of {len(control)} units. The 100 mV "
+            "\"with\" arm, with the same residue, was not flagged. So the check sees a "
+            "pin that is off its programme. On the DUT the profile applies it to every "
+            "run except the R6 run with the preceding strobe, whose departure is "
+            "reported and does not remove the point.",
             ""]
     if result["control_invalidates"]:
         out += ["**Control failed.** Measurements invalidated (C_s/common mode: rows): "
@@ -274,6 +277,17 @@ def render(result: dict) -> str:
         over = sum(v > ak.LIMIT_R8_UV[cs] for v, _ in terms)
         out.append(f"| {cs:g} pF | {ak.LIMIT_R8_UV[cs]:g} | {len(terms)}/135 | {f(big[0])} | "
                    f"{at(big[1])} | {over} |")
+    outside = [(k, pair) for k in every for pair in ak.R6_PAIRS
+               if points[k]["r6"][pair].get("with_outside_2pct")]
+    out += ["", f"The run with the preceding strobe is off its programmed differential "
+            f"at `t0` by more than 2 % in {len(outside)} runs. This departure is the "
+            "residue; it is reported and does not remove the point"
+            + (": " + ", ".join(
+                f"`{k}` {ak.R6_PAIRS[pair][2]} "
+                f"{points[k]['r6'][pair]['with_departure_t0_uv']:+.2f} µV"
+                for k, pair in outside) + "." if outside else ".")
+            + " The two arms' pins agree to 1 µV at the start of the preceding "
+            "strobe's ramp wherever the pair qualifies."]
     over_keys = [k for k in every if points[k]["r6_term_uv"] is not None
                  and abs(points[k]["r6_term_uv"]) > ak.LIMIT_R8_UV[g.split_key(k)[3]]]
     if over_keys:

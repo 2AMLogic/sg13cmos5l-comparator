@@ -18,6 +18,7 @@ from kltsim import array_kickback as ak
 STILL_V = 1e-9            # "does not change": maximum - minimum, volts
 EVAL_NS = 3.125 - 0.05    # 50 % of the rise to the start of the falling ramp
 CAPTURE_NS = 2.0          # R6 reading, after the 50 % point of the rise
+ARMS_AGREE_V = 1e-6       # the two R6 arms' vinp - vinn before the preceding strobe
 
 
 def unit_key(corner: dict) -> str:
@@ -69,8 +70,12 @@ def applied(m: dict, key: str) -> list[str]:
     return bad
 
 
-def qualify(m: dict, arm: str, control: bool = False) -> list[str]:
-    """Failed or missing checks of one graded run; empty means qualified."""
+def qualify(m: dict, arm: str, control: bool = False, pin_check: bool = True) -> list[str]:
+    """Failed or missing checks of one graded run; empty means qualified.
+
+    ``pin_check=False`` is the R6 run with the preceding strobe: the profile
+    reports its departure from the programmed differential and does not
+    disqualify it, because that departure is the residue being measured."""
     cfg = ak.ARMS[arm]
     bad = []
 
@@ -85,7 +90,7 @@ def qualify(m: dict, arm: str, control: bool = False) -> list[str]:
         prog = m[f"{arm}_prog"]
         if abs(prog - cfg["x"]) > 1e-9:
             bad.append(f"programme {prog} V is not {cfg['x']} V")
-        elif abs(m[f"{arm}_err_t0"]) > 0.02 * abs(prog):
+        elif pin_check and abs(m[f"{arm}_err_t0"]) > 0.02 * abs(prog):
             bad.append(f"pin differential off by {m[f'{arm}_err_t0'] / prog:+.2%} at t0")
     # fresh decision
     if need(f"{arm}_dout_m1", f"{arm}_dout_t0", f"{arm}_doutb_t0"):
@@ -182,8 +187,17 @@ def verdict_max(value: float | None, limit: float, unqualified: list[str]) -> st
 
 def r6(m: dict, pair: str, control: bool = False) -> dict:
     with_arm, without_arm, _ = ak.R6_PAIRS[pair]
-    bad = [f"with: {b}" for b in qualify(m, with_arm, control)]
+    bad = [f"with: {b}" for b in qualify(m, with_arm, control, pin_check=False)]
     bad += [f"without: {b}" for b in qualify(m, without_arm, control)]
+    # A setting error must not be read as residue: up to the preceding strobe
+    # the two arms have the same sources and the same history, so their pins
+    # must agree there.
+    pre = (f"{with_arm}_err_pre", f"{without_arm}_err_pre")
+    if not have(m, *pre):
+        bad.append("no value: " + ", ".join(pre))
+    elif abs(m[pre[0]] - m[pre[1]]) > ARMS_AGREE_V:
+        bad.append("arms differ before the preceding strobe by "
+                   f"{(m[pre[0]] - m[pre[1]]) * 1e6:+.3f} uV")
     out: dict = {"unqualified": bad,
                  "decision_with_ns": decision_ns(m, with_arm),
                  "decision_without_ns": decision_ns(m, without_arm)}
@@ -194,6 +208,10 @@ def r6(m: dict, pair: str, control: bool = False) -> dict:
         out.update(with_v=None, without_v=None, diff_uv=None, diff_t0_uv=None)
         return out
     prog = m[f"{with_arm}_prog"]
+    if m.get(f"{with_arm}_err_t0") is not None:
+        # reported, not disqualifying
+        out["with_departure_t0_uv"] = m[f"{with_arm}_err_t0"] * 1e6
+        out["with_outside_2pct"] = abs(m[f"{with_arm}_err_t0"]) > 0.02 * abs(prog)
     out.update(
         with_v=prog + m[f"{with_arm}_err_cap"],
         without_v=prog + m[f"{without_arm}_err_cap"],
@@ -301,8 +319,8 @@ def check_control(m: dict, key: str) -> list[dict]:
                       "measured": "; ".join(bad) or "qualified", "ok": not bad})
     bad = qualify(m, "ws", control=True)
     refused = len(bad) == 1 and "pin differential off" in bad[0]
-    lines.append({"row": "R6", "what": "ws is refused for its pin differential only",
-                  "expected": "refused", "measured": "; ".join(bad) or "qualified",
+    lines.append({"row": "R6", "what": "ws is flagged for its pin differential only",
+                  "expected": "flagged", "measured": "; ".join(bad) or "not flagged",
                   "ok": refused})
     cap = r9(m)
     for pin, exp in (("p", ak.CTL_CKP), ("n", ak.CTL_CKN)):

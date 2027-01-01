@@ -6,12 +6,14 @@
 - **Changes spec rows**: it fixes test conditions that the SAR ADC use profile
   leaves undefined, for R5, R6 and R9, and the voltage of "full overdrive"
   that R3, R4, R6 and R7 share. It changes no target and no bound. The profile
-  itself is still proposed in [PR #28][pr28] (DR-0003), so the classification
-  is unclear and this record takes both reviews: EE and market.
+  rows are themselves `proposed` (DR-0003), so the classification is unclear
+  and this record takes both reviews: EE and market.
 - **Supersedes**: none
 
-This record was written before the first graded run of R5, R6 or R9. The
-campaign it governs is recorded under
+This record was written before the first graded run of R5, R6 or R9, at commit
+`8523e3b`. One rule was changed after that run had been read. The change and
+its effect are in [Changed after the graded run](#changed-after-the-graded-run).
+The campaign it governs is recorded under
 [`sim/array-source-kickback/`](../../sim/array-source-kickback/).
 
 ## Source
@@ -21,10 +23,12 @@ campaign it governs is recorded under
   `1d3a4500a5814abeda94577535379b8c8e37f38f`, `Status: proposed`. Rechecked on
   2027-01-01 with the consumer's `main` at `3ebad8a`: `1d3a450` is still the
   last commit to change the file.
-- **Profile.** [DR-0003 and the profile rows][pr28] are proposed in PR #28 and
-  not merged. `main` at `0d83f56` has no R5, R6 or R9 row. This record adopts
-  no row. It says how the three quantities are measured, so that the numbers
-  exist when the rows are decided.
+- **Profile.** [DR-0003 and the profile rows][pr28] were an open pull request
+  when this record was written, and `main` at `0d83f56` had no R5, R6 or R9
+  row. PR #28 merged at 18:35 UTC on 2027-01-01 (`6b1fee0`), while the graded
+  run was on the fleet. The rows are on `main` with status `proposed`. This
+  record adopts no row. It fixes the items that the profile lists under
+  "Not yet defined" for R5, R6, R9 and full overdrive.
 - **Consumer clarification.** None existed. The five open points were put to
   the consumer as [sg13cmos5l-sar-adc#32][q] on 2027-01-01, with the readings
   below. No answer had been given when the campaign ran. An answer that
@@ -117,6 +121,14 @@ count that as a measurement.
   S3. The "without" arm's clock has S1 and S3 only. Nothing else differs.
   The sources are trimmed on the "without" arm; the "with" arm is not trimmed,
   so what S2 leaves on its pins stays there.
+- **What the "with" arm must show.** The profile does not apply the ±2 % pin
+  check to this run, because the residue is the error being measured. Its
+  departure from the programmed differential at `t0` is reported and does not
+  remove the point. In its place: both arms hang on the same ideal sources,
+  and at the start of S2's ramp the two arms' `vinp − vinn` agree to 1 µV.
+  Up to that instant the arms have the same sources and the same history, so
+  a setting error shows there and residue cannot. Every other check below
+  applies to the "with" arm unchanged.
 - **Next trial.** Programmed at 0.1 mV and at 100 mV, one pair each.
 - **Reading.** `vinp − vinn` of each arm 2.0 ns after the 50 % point of the S3
   rise (`t0` + 2.05 ns), and their signed difference, with minus without. The
@@ -138,7 +150,8 @@ check withholds the verdict for that run at that point.
 | Check | Condition |
 |---|---|
 | Corner applied | Temperature, supply, common mode and `C_s` read back as requested |
-| Applied stimulus | `vinp − vinn` at `t0` within ±2 % of the programmed value |
+| Applied stimulus | `vinp − vinn` at `t0` within ±2 % of the programmed value. Not applied to the R6 "with" arm, whose departure is reported (see R6) |
+| Arms agree (R6 pairs) | `vinp − vinn` of the two arms within 1 µV of each other at the start of S2's ramp |
 | Fresh decision | `dout` ≤ 10 % of supply at `t0` − 1 ns and at `t0`, and `doutb` ≥ 90 % at `t0` |
 | Correct decision | `dout` rises and `doutb` falls through 50 % after `t0` and before the falling ramp starts (`t0` + 3.125 ns); `dout` ≥ 90 % and `doutb` ≤ 10 % at `t0` + 3.12 ns |
 | Drive off | `cal` is zero from `t0` − 1 ns to `t0` + 3.125 ns. Over the same window each source's trim and the programme do not change (maximum − minimum ≤ 1 nV) |
@@ -182,7 +195,8 @@ graded run are kept except those that read nodes inside the latch.
   left. The resistive part is 6 mV and 4 mV.
 - **Residue.** The "with" arms get a tenth of that pulse at S2. Expected R6:
   `(3 fC + 2 fC)/C_s`, 492.6 µV and 416.7 µV, at `t0` and at the reading time.
-  At 0.1 mV this must **fail** the ±2 % check, and at 100 mV it must pass.
+  At 0.1 mV the ±2 % check must **flag** this arm, and at 100 mV it must not.
+  That shows the check sees a pin that is off its programme.
 - **Capacitance.** 50 fF on `vinp` and 80 fF on `vinn` in the R9 arm.
 - **Tolerance.** 1 % on every expected value.
 - **Scope.** The stand-in has no transistor, so the control runs at one process
@@ -204,6 +218,28 @@ the two runs is reported as its numerical tolerance.
 
 A pass at the three common modes is not a pass for the range 0.50 to 0.70 V.
 
+## Changed after the graded run
+
+The graded run's values had been read when this change was made. It is stated
+here so that a reader can judge it.
+
+- **As written before the run** (`8523e3b`, 18:18 UTC): the ±2 % pin check
+  applied to both R6 arms, as issue #24 asks. A "with" arm outside ±2 % had
+  its pair withheld and the point had no R6 term.
+- **What changed.** PR #28 gained a rule at 18:24 UTC (`eb94673`) and merged at
+  18:35 UTC: the ±2 % check does not apply to the R6 run with the preceding
+  strobe, its departure is reported, and it does not disqualify the point.
+  What that run must show instead was left to this record. The first graded
+  job launched at 18:34 UTC. The conflict was found after the run.
+- **Now.** The "with" arm follows the profile, and the two arms must agree
+  before the preceding strobe (R6 above).
+- **Effect on the recorded campaign.** Eight points at 0.1 mV had a "with" arm
+  2.0 to 3.9 µV off a 0.1 mV programme. Under the first rule they had no R6
+  term. Under this one they have a term, 4.9 to 7.6 µV. No R5 or R9 verdict
+  changes, and R6 has no verdict of its own. The new check passes everywhere:
+  the arms differ by 0 V at all 270 points. The simulation was not rerun; the
+  same values were graded again.
+
 ## Alternatives considered
 
 - **Set every graded input by initial condition alone.** Rejected. The graded
@@ -224,8 +260,13 @@ A pass at the three common modes is not a pass for the range 0.50 to 0.70 V.
 ## Consequences
 
 - #25 and #27 use the `V_FS` above.
-- When DR-0003's profile is on `main`, its "Not yet defined" entries for R5,
-  R6, R9 and full overdrive point here.
+- DR-0003's profile says a row has no verdict until a record fixes what it
+  leaves undefined. This record is that one for R5, R6, R9 and full overdrive,
+  and it is `proposed`. Until it is ratified, the verdicts made under it are
+  proposed too, and R6 still has no ratified value to enter in R8.
+- When this record is ratified, the "Not yet defined" entries of
+  `target-spec.md` for R5, R6, R9 and full overdrive point here. This PR does
+  not edit that table.
 - Rows 9 and 10 keep their own fixtures, limits and records. Nothing here
   replaces them.
 
