@@ -99,14 +99,14 @@ measures the profile row.
 
 | Row | Requested | Nearest row here | Disposition | Evidence today | Bench tracked by |
 |---|---|---|---|---|---|
-| R1 | Input-referred noise at the pins ≤ 0.42 mV rms (10.15 pF source), ≤ 0.35 mV (12 pF) | Row 5: ≤ 1.0 mV, stretch ≤ 0.6 mV. Kept | Adopted, changed form. The statistic is the consumer's fit over five or more levels. Row 5's source allocation, omitted-source bounds and controls apply | None here: no noise bench. The sibling's circuit measured 0.910 to 1.773 mV over 45 points at 33.3 MHz, above both limits at every point | #5 (bench), #27 |
+| R1 | Input-referred noise at the pins ≤ 0.42 mV rms (10.15 pF source), ≤ 0.35 mV (12 pF) | Row 5: ≤ 1.0 mV, stretch ≤ 0.6 mV. Kept | Adopted, changed form. The statistic is the consumer's fit over five or more levels. Row 5's source allocation, omitted-source bounds and controls apply, with mixed decisions required at every fitted level | None here: no noise bench. The sibling's circuit measured 0.910 to 1.773 mV over 45 points at 33.3 MHz, above both limits at every point | #5 (bench), #27 |
 | R2 | Offset, \|mean\| + 3σ ≤ 12.6 mV, ≤ 10.7 mV | Row 4: ≤ 15 mV, stretch ≤ 8 mV. Kept | Adopted, changed form. Row 4's statistic, 200 draws, seed, controls and bounds apply unchanged. Only the limits, the strobe and the common-mode values differ | None here: no offset bench. The sibling's whole latch at 33.3 MHz, 3σ without the mean, 60 draws: up to 10.54 mV in one campaign at 0.600 V; up to 12.09 mV at 0.600 V and 12.87 mV at 0.650 V in another | #6 (bench), #27 |
 | R3 | Decision time at 0.1 mV ≤ 2.0 ns, both polarities, after a trial at full overdrive of the opposite sign | Row 7: ≤ 2.0 ns. Kept | Adopted, changed form. Same limit. Row 6's check of the flip applies, and so does the netlist rule above | Not timing evidence: 0.910 to 1.662 ns on the `ng=1` schematic at 33.3 MHz, unloaded, after a 0.1 mV trial. The sibling's extracted netlist gave no value at 0.1 mV | #4 (netlist), #27 |
 | R4 | Regeneration time constant ≤ 250 ps, from the slope of decision time against ln(overdrive), 0.01 to 1 mV | Row 8: ≤ 250 ps. Kept | Adopted, changed form. Same limit. Fitted for each polarity over three or more overdrives, and the larger graded. Netlist rule as R3 | Not timing evidence: 42.6 to 167.3 ps from two overdrives (0.1 and 1 mV) on the `ng=1` schematic | #4 (netlist), #27 |
-| R5 | Peak disturbance from the strobe: each pin ≤ 2.4 mV, `CLK` rise to decision, both source sizes, 0.1 mV and 100 mV overdrive | Row 9: charge ≤ 25 fC into 1 kΩ and 100 fF. Kept, not replaced | Adopted, changed form. A new quantity beside row 9. Points must qualify as rows 9 and 10 require. The peak charge is reported beside the voltage | None in this source. Row 9's baseline is 23.49 to 31.46 fC, over 25 fC at 38 of 45 points | #24 |
-| R6 | Residual differential error at the next decision: the difference between runs with and without a preceding strobe at full overdrive of the opposite sign, 2.0 ns after the next `CLK` rise, both source sizes. Limit: see R8 | Row 10: ≤ 100 µV at the end of a 30 ns cycle, 1 GΩ and 1 pF. Kept, not replaced | Adopted, changed form. A new quantity beside row 10. Points must qualify as rows 9 and 10 require | None. Row 10's baseline (2.03 to 14.63 µV at 43 valid points) is a different quantity in a different source, read 25 ns after the strobe | #24 |
-| R7 | Reset memory: the change in the 50 % point after a full-overdrive decision of either sign, one period earlier. Limit: see R8 | None | Adopted, changed form. New row. Changed: a near-zero reading counts only beside a control that shows the bench can see memory | None here. A sibling characterization with 20 ns of reset and ±50 mV found the threshold within ±10 µV, but its sensitivity control failed | #25 |
-| R8 | \|R6\| + \|R7\| + \|offset change for a 20 mV common-mode step\| ≤ 80 µV, ≤ 70 µV | None | Adopted, changed form. New row. "Worst case over the grid" has two readings, and the row passes only under the stricter one until a record settles which is meant. A point that lacks a term has no verdict. A common-mode term read with mismatch off needs a control | None. The common-mode term has no bench, and the request does not yet define it well enough to grade | #26 |
+| R5 | Peak disturbance from the strobe: each pin ≤ 2.4 mV, `CLK` rise to decision, both source sizes, 0.1 mV and 100 mV overdrive | Row 9: charge ≤ 25 fC into 1 kΩ and 100 fF. Kept, not replaced | Adopted, changed form. A new quantity beside row 9. Points must qualify as rows 9 and 10 require. The peak charge is reported beside the voltage, over the same window inside one strobe and not over row 9's 15 ns | None in this source. Row 9's baseline is 23.49 to 31.46 fC, over 25 fC at 38 of 45 points | #24 |
+| R6 | Residual differential error at the next decision: the difference between runs with and without a preceding strobe at full overdrive of the opposite sign, 2.0 ns after the next `CLK` rise, both source sizes. Limit: see R8 | Row 10: ≤ 100 µV at the end of a 30 ns cycle, 1 GΩ and 1 pF. Kept, not replaced | Adopted, changed form. A new quantity beside row 10. The run without the preceding strobe must qualify as rows 9 and 10 require. The ±2 % pin check does not apply to the run with it, because the residue is itself a departure from the programmed value. No verdict until the next trial's input is defined (below) | None. Row 10's baseline (2.03 to 14.63 µV at 43 valid points) is a different quantity in a different source, read 25 ns after the strobe | #24 |
+| R7 | Reset memory: the change in the 50 % point after a full-overdrive decision of either sign, one period earlier. Limit: see R8 | None | Adopted, changed form. New row. Changed: with noise off the 50 % point is a bracket, so the change is reported as bounds L and U that carry into R8. A near-zero reading counts only beside a control that shows the bench can see memory | None here. A sibling characterization with 20 ns of reset and ±50 mV found the threshold within ±10 µV, but its sensitivity control failed | #25 |
+| R8 | \|R6\| + \|R7\| + \|offset change for a 20 mV common-mode step\| ≤ 80 µV, ≤ 70 µV | None | Adopted, changed form. New row. "Worst case over the grid" has two readings, and the row passes only under the stricter one until a record settles which is meant. The bracketed terms enter with U for a pass and with L for a miss. A point that lacks a term has no verdict. A common-mode term read with mismatch off needs a control | None. The common-mode term has no bench, and the request does not yet define it well enough to grade | #26 |
 | R9 | Input capacitance ≤ 100 fF at each pin, from the charge into the pin over the settled input range | None | Adopted. New row. Nothing in this spec bounds the load that the block puts on its source, and the consumer's pin limits assume this value | None: nothing here measures pin capacitance | #24 |
 
 ### What the request leaves undefined
@@ -118,12 +118,28 @@ answer where there is one. Until then that row has no verdict.
 
 - **Full overdrive** (R3, R6, R7, and R4 through the R3 bench): no voltage is
   given.
-- **R1, R2**: how the input levels are set and held at pins that have no DC
-  path, over 500 decisions or a staircase.
+- **R1 to R8, pin levels**: how a level is set, held and changed at pins that
+  have no DC path. R1 and R2 need it over 500 decisions or a staircase. R3,
+  R4, R6 and R7 change the input between two strobes. So does R5 if an earlier
+  decision sets the output that its fresh-decision check needs, and R8 if its
+  common-mode step falls between decisions. A step at the ideal source reaches
+  the pin reduced by C_s / (C_s + C_in). With 10.15 pF and the 100 fF of R9, a
+  step meant to take the pins from −100 mV (an example value) to +0.1 mV
+  leaves them at −0.88 mV, which has the wrong sign
+  ([example](../grading-examples.md#pin-level-after-a-source-step-r3-r4-r6-and-r7)).
 - **R5**: where the window "`CLK` rise to decision" ends.
 - **R5, R6**: the check times that qualify a point. Those of rows 9 and 10
   assume a 30 ns cycle.
-- **R7**: the history that the changed threshold is compared with.
+- **R6, and R8 through it**: the magnitude and polarity of the next trial's
+  input, and how several cases combine into one R6 value. "Full overdrive of
+  the opposite sign" describes only the preceding strobe. The input pair
+  couples the switching back to the pins, so the reading can depend on the
+  next input, and two benches that both follow the text could report
+  different residues. Also open: what the run with the preceding strobe must
+  show about its decision and its pin level. A setting error must not be read
+  as residue, and residue must not remove the point where it is measured.
+- **R7, and R8 through it**: the history that the changed threshold is
+  compared with.
 - **R8, common-mode term**: whether mismatch is on. With mismatch off, the two
   halves of the schematic are identical, so a near-zero result would not show
   that offset is insensitive to common mode. With mismatch on, the term differs
@@ -133,7 +149,8 @@ answer where there is one. Until then that row has no verdict.
 - **R8, the sum**: whether "worst case over the grid" means the largest sum at
   any one point, or the sum of each term's largest magnitude over the grid.
   The second is never smaller. Until this is settled the row passes only if
-  the second meets the limit, and misses only if the first exceeds it.
+  the second meets the limit, and misses only if the first exceeds it. The
+  terms read from brackets enter the second with U and the first with L.
 - **R9**: the "settled input range" and the state of the clock.
 
 ## Evidence
@@ -212,9 +229,12 @@ which, both limits are graded and each gets its own verdict.
   times a row of rows 1–11.
 - If the common-mode term of R8 is graded with mismatch on, it may dominate
   the sum. Nothing here measures it.
-- R4 reaches down to 0.01 mV. At the R4 limit that decision comes 0.58 ns
-  after the 0.1 mV one, so a slow point can run out of the 3.125 ns strobe
-  and leave R4 without a value.
+- R4 reaches down to 0.01 mV. If delay were linear in ln(overdrive), that
+  decision would come about 0.58 ns (250 ps × ln 10) after the 0.1 mV one at
+  the R4 limit. This is an estimate. The fitted slope does not fix the delay
+  of one decade, and when the delays curve the last decade can take longer
+  ([example](../grading-examples.md#time-constant-from-a-fit-r4)). A slow point
+  can run out of the 3.125 ns strobe and leave R4 without a value.
 
 ## Consequences
 

@@ -233,8 +233,8 @@ A point can be graded only after its controls pass.
   passes it. Report the grid mean of `σ` for comparison. Mismatch is off.
 
 [Worked grading examples](grading-examples.md) give synthetic inputs and
-expected results for rows 4, 5 and 8–10, and for the pin limits, R4 and R8 of
-the profile below.
+expected results for rows 4, 5 and 8–10, and for the pin limits, the pin level
+after a source step, R4 and R6 to R8 of the profile below.
 
 ## SAR ADC use profile (rows R1 to R9)
 
@@ -302,6 +302,12 @@ each array load. Each limit gets its own verdict.
   its confidence interval and the fitted centre. The source allocation,
   omitted-source bounds, correlated-source rule, seed rule and controls of
   [row 5](#noise-row-5) apply, with the zero-noise control at every level.
+  The mixed-decision control applies to every level used in the fit, and the
+  levels must lie on both sides of the 50 % point. At ±2σ, 500 decisions give
+  about 11 of the rarer one, so a unanimous level means that the levels are
+  misplaced or the noise is not active. Keep its counts, move the levels as
+  row 5 does for a saturated rung, and take fresh trials at all of them. If a
+  fresh level is still unanimous, the point has no verdict.
   Grade row 5's bounds L and U against each limit.
 - **R2, offset.** The bench, statistic, resolution rule, 200 draws, seed and
   controls of [row 4](#offset-row-4). Grade its bounds L and U against each
@@ -321,34 +327,57 @@ each array load. Each limit gets its own verdict.
 - **R5, peak disturbance.** At 0.1 mV and at 100 mV overdrive, and at both
   source sizes, take the largest departure of each pin from its applied
   value, from the `clk` rise to the decision. Grade the larger pin. Report the
-  peak pin charge, integrated as in row 9, beside it.
-- **R6, residue at the next decision.** Two runs at each source size: one with
-  a preceding strobe that decides at full overdrive of the opposite sign, and
-  one without that strobe. The result is the difference between the two runs'
-  `vinp − vinn` at the pins, 2.0 ns after the next `clk` rise.
+  peak pin charge beside it: the signed current integral of row 9, started at
+  the start of the rising clock ramp, with its peak magnitude taken over the
+  same window as the voltage. That window lies inside one strobe and ends no
+  later than the clock fall. Row 9's 15 ns window does not apply, because it
+  spans more than two periods of this clock.
+- **R6, residue at the next decision.** Two runs at each source size with the
+  same programmed next trial: one with a preceding strobe, one period earlier,
+  that decides at full overdrive of the opposite sign, and one without that
+  strobe. The result is the difference between the two runs' `vinp − vinn` at
+  the pins, 2.0 ns after the next `clk` rise. It can depend on the input of
+  the next trial, which the requirement does not give. That input is
+  [not yet defined](#not-yet-defined), so R6 has no value to enter in R8 until
+  a record fixes it.
 - **R7, reset memory.** The change in the input level that gives 50 % ones,
-  after a full-overdrive decision one period earlier. Noise sources off.
-  Report the change for each sign of that decision and grade the larger
-  magnitude. State the resolution of the threshold search. A control with a
-  deliberate, stated disturbance of reset (a shortened reset, or an imbalance
-  left on the internal nodes) must change the threshold by more than that
-  resolution. Without it the row has no value.
+  after a full-overdrive decision one period earlier. Noise sources off, so
+  each level gives one fixed decision and the 50 % point is known only to lie
+  in a bracket: between the highest level that decides low and the lowest that
+  decides high. A search with more than one transition has no bracket and no
+  value. For a reference bracket (a, b) and a bracket (c, d) after the
+  decision, the change lies between `c − b` and `d − a`. Report both brackets
+  and the bounds on the magnitude,
+  `L = max(0, c − b, a − d)` and `U = max(d − a, b − c)`, for each sign of that
+  decision. Take the larger L and the larger U of the two signs. A control
+  with a deliberate, stated disturbance of reset (a shortened reset, or an
+  imbalance left on the internal nodes) must give L above zero. Without it the
+  row has no value.
 - **R8, residual sum.** The third term is the change in the 50 % point for a
-  20 mV step of input common mode. If it is measured with mismatch off, a
-  control with a stated imbalance between the two halves of the circuit must
-  show that the bench sees a change. Without it the term has no value. Report
-  each term at each grid point and source size. The requirement's "worst case
-  over the grid" has two readings: the largest sum found at any one point, and
-  the sum of each term's largest magnitude over the grid. The second is never
-  smaller. Report both. The row passes a limit if the second meets it, and
-  misses if the first exceeds it. Otherwise it has no verdict until a record
-  settles the reading. A point that lacks a term has no verdict.
+  20 mV step of input common mode, bracketed as in R7. If it is measured with
+  mismatch off, a control with a stated imbalance between the two halves of
+  the circuit must show that the bench sees a change. Without it the term has
+  no value. Report each term at each grid point and source size. The
+  requirement's "worst case over the grid" has two readings: the largest sum
+  found at any one point, and the sum of each term's largest magnitude over
+  the grid. The second is never smaller. Report both, each formed once with L
+  and once with U of the two bracketed terms. The row passes a limit if the
+  second, formed with U, meets it, and misses if the first, formed with L,
+  exceeds it. Otherwise it has no verdict: narrow the brackets if their width
+  decides, or wait for the record that settles the reading. A point that lacks
+  a term has no verdict.
 - **R9, input capacitance.** The charge into each pin over the settled input
   range, divided by that range. Grade the larger pin.
 
-R5 and R6 are graded only at points that show, in the graded run, a fresh and
-correct decision and the programmed differential at the pins within ±2 %, as
-[rows 9 and 10](#kickback-qualification-rows-9-and-10) require.
+R5 and R6 are graded only at points that qualify as
+[rows 9 and 10](#kickback-qualification-rows-9-and-10) require. Every R5 run,
+and the R6 run without the preceding strobe, must show a fresh and correct
+decision and the programmed differential at the pins within ±2 %. The ±2 %
+check does not apply to the R6 run with the preceding strobe. The residue left
+on its pins is the error that R6 measures, and for a next input below 3.5 mV a
+residue of 70 µV would fail the check. Report the departure. It does not
+disqualify the point. What that run must show instead is
+[not yet defined](#not-yet-defined).
 
 ### Not yet defined
 
@@ -359,10 +388,11 @@ consumer's answer where there is one. Until then that row has no verdict.
 | Rows | Not defined | Bench tracked by |
 |---|---|---|
 | R3, R4, R6, R7 | The voltage of "full overdrive". R4 uses the R3 bench | [#24][i24], [#25][i25], [#27][i27] |
-| R1, R2 | How the input levels are set and held at pins that have no DC path | [#27][i27] |
+| R1 to R8 | How the input levels are set, held and changed between strobes at pins that have no DC path. A step at the ideal source reaches the pin reduced by C_s / (C_s + C_in) | [#24][i24], [#25][i25], [#26][i26], [#27][i27] |
 | R5 | Where the window "`clk` rise to decision" ends | [#24][i24] |
 | R5, R6 | The check times that qualify a point. Those of rows 9 and 10 assume a 30 ns cycle | [#24][i24] |
-| R7 | The history that the changed threshold is compared with | [#25][i25] |
+| R6, R8 | The magnitude and polarity of the next trial's input, and how several cases combine into one R6 value. What the run with the preceding strobe must show about its decision and its pin level, so that a setting error is not read as residue and residue does not remove the point | [#24][i24] |
+| R7, R8 | The history that the changed threshold is compared with | [#25][i25] |
 | R8 | Whether mismatch is on for the common-mode term, its statistic and draw count if so, the two common-mode values of each step, and whether the step is applied between decisions. Which reading of "worst case over the grid" is meant | [#26][i26] |
 | R9 | The settled input range and the state of the clock | [#24][i24] |
 
