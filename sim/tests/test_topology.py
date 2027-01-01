@@ -198,6 +198,34 @@ class StatisticTest(unittest.TestCase):
         self.assertFalse(topology_report.reduce_noise(
             self._env(84, 16, n=300), [0.2, 0.5, 1.0], 64)["tt/27/1.20"]["valid"])
 
+    def test_repeated_trial_id_leaves_the_point_invalid(self):
+        env = self._env(84, 16)
+        # A unit collected twice: one trial id now stands for two rows.
+        env["corners"][463]["corner_id"] = env["corners"][462]["corner_id"]
+        res = topology_report.reduce_noise(env, [0.2, 0.5, 1.0], 64)["tt/27/1.20"]
+        self.assertEqual((res["samples"], res["distinct_samples"]), (464, 463))
+        self.assertFalse(res["valid"])
+        self.assertEqual(res["invalid_causes"], ["1 repeated trial ids"])
+
+    def test_noise_summary_counts_valid_points_only(self):
+        reduce = lambda env: topology_report.reduce_noise(env, [0.2, 0.5, 1.0], 64)
+        noise = reduce(self._env(84, 16))
+        other, short = self._env(84, 16), self._env(84, 16, n=300)
+        for c in other["corners"]:
+            c["corner_id"], c["supply_v"] = c["corner_id"].replace("1.200V", "1.080V"), {"vsup": 1.08}
+        for c in short["corners"]:
+            c["corner_id"], c["temperature_c"] = c["corner_id"].replace("27C", "125C"), 125
+        noise.update(reduce(other))
+        noise.update(reduce(short))
+        pts = {pt: {"qkick_fc": 4.0, "kickback_valid": True} for pt in noise}
+        s = topology_report.noise_summary(noise, pts)
+        self.assertEqual((s["points_with_trials"], s["valid_points"]), (3, 2))
+        self.assertEqual(s["u_within_target"], 2)
+        self.assertEqual(s["noise_and_kickback_within_target"], 2)
+        self.assertEqual([i["point"] for i in s["invalid"]], ["tt/125/1.20"])
+        self.assertIn("164 trials missing of 464", s["invalid"][0]["causes"])
+        self.assertEqual(topology_report.noise_summary({}, {}), {"points_with_trials": 0, "valid_points": 0, "invalid": []})
+
     def test_zero_noise_control_reports_an_undecided_rung(self):
         def corner(k, res_zero):
             meas = {"vn0_a": 0.0, "vn1_a": 0.0, "hit_z0": 0.0, "res_z0": res_zero,

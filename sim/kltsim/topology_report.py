@@ -33,6 +33,10 @@ PAIRS_MV = [0.2, 0.5, 1.0]
 #: 1 GHz. An estimate at a static bias, not a measurement on a clocked circuit.
 SIGMA_FLICKER_MV = 36.27e-9 * math.sqrt(1e6 * math.log(1e9)) * 1e3
 LIMITS = {"td_od50_ns": 1.5, "td_od01_ns": 2.0, "tau_ps": 250.0, "qkick_fc": 25.0, "u_mv": 1.0}
+#: Stretch values of the same rows (spec/target-spec.md rows 5 and 9).
+STRETCH = {"qkick_fc": 8.0, "u_mv": 0.6}
+#: Trials per point the bench requests: 64 pilot and 400 grading.
+N_TRIALS = N_PILOT + N_GRADE
 REGEN_GATES = ["dout_od50_first", "dout_od1_first", "dout_od01_first",
                "dout_od50_end", "dout_od1_end", "dout_od01_end"]
 PHI = NormalDist()
@@ -93,6 +97,7 @@ def reduce_noise(env: dict, pairs: list[float], pilot: int) -> dict:
     for pt, rows in by_point.items():
         rows.sort(key=lambda r: r[0])
         res: dict = {"samples": len(rows), "errored": sum(r[2] == "error" for r in rows)}
+        res["distinct_samples"] = len({r[0] for r in rows})
         draws = [(v.get("vn0_a"), v.get("vn0_b"), v.get("vn1_a")) for _, v, _ in rows]
         res["distinct_draws"] = len(set(draws))
 
@@ -124,13 +129,75 @@ def reduce_noise(env: dict, pairs: list[float], pilot: int) -> dict:
         est = sigma_two_rung(chosen, res["rungs"][f"{-chosen:+g}"]["grade_high"],
                              res["rungs"][f"{chosen:+g}"]["grade_high"], len(grade_rows))
         res["estimate"] = est
-        res["valid"] = (est["sigma_mv"] is not None and unresolved == 0
-                        and res["errored"] == 0 and res["distinct_draws"] == len(rows)
-                        and len(grade_rows) >= N_GRADE)
+        causes = []
+        if est["sigma_mv"] is None:
+            causes.append("saturated or off-centre rungs at the chosen pair")
+        if unresolved:
+            causes.append(f"{unresolved} unresolved trials at the chosen pair")
+        if res["errored"]:
+            causes.append(f"{res['errored']} error placeholders")
+        if res["distinct_draws"] != len(rows):
+            causes.append(f"{len(rows) - res['distinct_draws']} repeated draws")
+        if res["distinct_samples"] != len(rows):
+            causes.append(f"{len(rows) - res['distinct_samples']} repeated trial ids")
+        if len(rows) < N_TRIALS:
+            causes.append(f"{N_TRIALS - len(rows)} trials missing of {N_TRIALS}")
+        if len(grade_rows) < N_GRADE:
+            causes.append(f"{N_GRADE - len(grade_rows)} grading trials missing of {N_GRADE}")
+        res["invalid_causes"] = causes
+        res["valid"] = not causes
         if est["sigma_mv"] is not None:
             res["u_mv"] = math.hypot(est["sigma_mv"], SIGMA_FLICKER_MV)
         out[pt] = res
     return out
+
+
+def noise_summary(noise: dict, points: dict) -> dict:
+    """The grid summary of one circuit's noise, with the kickback charge at
+    the same points. Only a valid point counts towards a limit; every other
+    point is listed with its cause and has no verdict."""
+    valid = {pt: n for pt, n in noise.items() if n.get("valid")}
+    argmin = lambda d: min(d, key=lambda pt: (d[pt], pt))
+    argmax = lambda d: max(d, key=lambda pt: (d[pt], pt))
+    within = lambda d, limit: sum(1 for x in d.values() if x <= limit)
+    out = {"points_with_trials": len(noise), "valid_points": len(valid),
+           "invalid": [{"point": pt, "causes": n["invalid_causes"]}
+                       for pt, n in noise.items() if not n.get("valid")]}
+    if not valid:
+        return out
+    sig = {pt: n["estimate"]["sigma_mv"] for pt, n in valid.items()}
+    u = {pt: n["u_mv"] for pt, n in valid.items()}
+    q = {pt: points.get(pt, {}).get("qkick_fc") for pt in valid
+         if points.get(pt, {}).get("kickback_valid")}
+    lo, hi, worst = argmin(sig), argmax(sig), argmax(u)
+    out.update({
+        "sigma_min_mv": sig[lo], "sigma_min_point": lo,
+        "sigma_max_mv": sig[hi], "sigma_max_point": hi,
+        "sigma_mean_mv": sum(sig.values()) / len(sig),
+        "u_mean_mv": sum(u.values()) / len(u),
+        "u_max_mv": u[worst], "u_max_point": worst,
+        "u_within_target": within(u, LIMITS["u_mv"]),
+        "u_within_stretch": within(u, STRETCH["u_mv"]),
+        "u_above_stretch_within_target": [pt for pt in sorted(u) if STRETCH["u_mv"] < u[pt] <= LIMITS["u_mv"]],
+        "u_above_target": sum(1 for x in u.values() if x > LIMITS["u_mv"]),
+        "points_with_kickback": len(q),
+        "qkick_within_limit": within(q, LIMITS["qkick_fc"]),
+        "qkick_within_stretch": within(q, STRETCH["qkick_fc"]),
+    })
+    out["noise_and_kickback_within_target"] = sum(
+        1 for pt in u if u[pt] <= LIMITS["u_mv"] and q.get(pt) is not None and q[pt] <= LIMITS["qkick_fc"])
+    return out
+
+
+def seed_note(env: dict) -> dict:
+    """What the envelope says about the Monte Carlo seed and the sources it
+    does not govern."""
+    mc = env["environment"].get("monte_carlo") or {}
+    unseeded = mc.get("unseeded_sources") or []
+    return {"seed": mc.get("seed"), "unseeded_sources": len(unseeded),
+            "unseeded_keywords": sorted({s.get("keyword") for s in unseeded if s.get("keyword")}),
+            "engine_version": env["environment"].get("engine_version"),
+            "reproducibility_note": (env["environment"].get("transient_noise") or {}).get("reproducibility_note")}
 
 
 def reduce_zero(env: dict) -> dict:
@@ -184,7 +251,7 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"{out_md.name} exists; records are append-only")
     circuits = [c for c in CIRCUITS if (campaign / c).is_dir()]
     data: dict = {"campaign": campaign.name, "sigma_flicker_estimate_mv": SIGMA_FLICKER_MV,
-                  "limits": LIMITS, "circuits": {}}
+                  "limits": LIMITS, "stretch": STRETCH, "circuits": {}}
     runs_table, missing = [], []
     for name in circuits:
         cdir = campaign / name
@@ -231,6 +298,8 @@ def main(argv: list[str]) -> int:
                                           p.get("dout_float_big_end") or 0) >= 0.9)
         if "noise" in envs:
             entry["noise"] = reduce_noise(envs["noise"], PAIRS_MV, N_PILOT)
+            entry["noise_summary"] = noise_summary(entry["noise"], entry["points"])
+            entry["seed"] = seed_note(envs["noise"])
         if "noise_zero" in envs:
             entry["noise_zero"] = reduce_zero(envs["noise_zero"])
         if "noise_activity" in envs:
@@ -325,11 +394,53 @@ def main(argv: list[str]) -> int:
                  if not (b["noise"] or b["kickback"]) else
                  f"The baseline misses noise at {b['noise']} and kickback at {b['kickback']} "
                  f"of {len(pts)} points here.")
+    L += ["", "## Noise over the grid", "",
+          "Only a valid point counts towards a limit. A valid point has every one of its "
+          f"{N_TRIALS} trial ids once, no error placeholder, no repeated draw, no unresolved "
+          f"trial at the chosen pair and {N_GRADE} grading trials; σ is the mean over the valid "
+          "points and the stretch is "
+          f"{STRETCH['u_mv']:g} mV for noise and {STRETCH['qkick_fc']:g} fC for kickback.", "",
+          "| Circuit | Points with trials | Valid points | σ min (mV) | σ max (mV) | σ mean (mV) | "
+          "U max (mV) | U within 1.0 mV | U within stretch | U above 1.0 mV | Kickback within 25 fC | "
+          "Kickback within stretch | Noise and kickback within target |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for name, e in data["circuits"].items():
+        s = e.get("noise_summary")
+        if not s:
+            continue
+        if s["valid_points"]:
+            L.append(
+                f"| {name} | {s['points_with_trials']} | {s['valid_points']} | "
+                f"{fmt(s['sigma_min_mv'], 3)} at `{s['sigma_min_point']}` | "
+                f"{fmt(s['sigma_max_mv'], 3)} at `{s['sigma_max_point']}` | {fmt(s['sigma_mean_mv'], 3)} | "
+                f"{fmt(s['u_max_mv'], 3)} at `{s['u_max_point']}` | {s['u_within_target']} | "
+                f"{s['u_within_stretch']} | {s['u_above_target']} | {s['qkick_within_limit']} of {s['points_with_kickback']} | "
+                f"{s['qkick_within_stretch']} of {s['points_with_kickback']} | {s['noise_and_kickback_within_target']} |")
+        else:
+            L.append(f"| {name} | {s['points_with_trials']} | 0 | no value | no value | no value | no value "
+                     f"| 0 | 0 | 0 | 0 of 0 | 0 of 0 | 0 |")
+        if s["valid_points"] and s["u_above_stretch_within_target"]:
+            L.append("")
+            L.append(f"`{name}`: `U` above the {STRETCH['u_mv']:g} mV stretch and within the "
+                     f"{LIMITS['u_mv']:g} mV target at " + ", ".join(
+                         f"`{pt}` ({e['noise'][pt]['u_mv']:.3f} mV)"
+                         for pt in s["u_above_stretch_within_target"]) + ".")
+        if s["invalid"]:
+            L.append("")
+            L.append(f"`{name}`: no verdict at these points, each with its cause:")
+            L += [f"- `{i['point']}`: {'; '.join(i['causes'])}" for i in s["invalid"]]
+    for name, e in data["circuits"].items():
+        if e.get("seed"):
+            s = e["seed"]
+            L += ["", f"`{name}`: the request records `monte_carlo.seed = {s['seed']}` and ngspice "
+                  f"{s['engine_version']} does not govern the {s['unseeded_sources']} `trnoise` "
+                  "sources with it, so the trials are not replayed and their precision rests on "
+                  "the trial count; every point's draws are checked to be distinct."]
     L += ["", "## Noise trials", "",
           "High decisions out of the trials at each rung (mV), pilot samples 0 to 63 then "
           "the 400 grading samples. The pair is chosen on the pilot samples only.", "",
           "| Circuit | Point | Pair (mV) | Pilot −/+ | Grading −/+ | 0 mV grading | ±1 mV grading −/+ | "
-          "Unresolved | Distinct draws | Valid |", "|---|---|---|---|---|---|---|---|---|---|"]
+          "Unresolved | Distinct draws | Trial ids | Valid |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, e in data["circuits"].items():
         for pt, n in e.get("noise", {}).items():
             mv = n["estimate"]["pair_mv"]
@@ -340,7 +451,8 @@ def main(argv: list[str]) -> int:
                 f"of {n['pilot_samples']} | {r[f'{-mv:+g}']['grade_high']}/{r[f'{mv:+g}']['grade_high']} "
                 f"of {n['grade_samples']} | {r['+0']['grade_high']} | "
                 f"{r['-1']['grade_high']}/{r['+1']['grade_high']} | {unresolved} | "
-                f"{n['distinct_draws']} of {n['samples']} | {'yes' if n['valid'] else 'no'} |")
+                f"{n['distinct_draws']} of {n['samples']} | {n['distinct_samples']} of {n['samples']} | "
+                f"{'yes' if n['valid'] else 'no'} |")
     L += ["", "### Controls", "",
           "`z0` is the 0 mV rung, `p`/`m` the positive and negative rungs. A rung listed as "
           "undecided did not reach a rail in the window with every source at zero.", "",
@@ -379,7 +491,8 @@ def main(argv: list[str]) -> int:
                                         (p.get("residue_valid"), "kickback residue"),
                                         (bool(n and n.get("valid")), "noise")) if not ok]
             if gaps:
-                missing.append(f"`{name}` `{pt}`: {', '.join(gaps)}")
+                why = f" ({'; '.join(n['invalid_causes'])})" if n and not n.get("valid") else ""
+                missing.append(f"`{name}` `{pt}`: {', '.join(gaps)}{why}")
     L += [f"- {m}" for m in missing] or ["None."]
     out_md.parent.mkdir(parents=True, exist_ok=True)
     out_md.write_text("\n".join(L) + "\n")
