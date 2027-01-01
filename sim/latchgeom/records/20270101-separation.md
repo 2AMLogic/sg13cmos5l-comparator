@@ -40,6 +40,25 @@ Decision time at 0.1 mV, ns, and regeneration tau, ps:
 - Both legs add to within 40 ps of `fingers + junctions`, so the two effects separate cleanly on this bench.
 - Consequence for the resize: use the fewest fingers that keep each finger inside the model's characterised width (0.15 to 10 um), and keep the shared strips. `design/geometry.py` now plans 4 x 10 um for the 40 um devices, 2 x 6 um for the input pair and single fingers for the rest.
 
+## Nodes ranked by 1 fF
+
+`rank_nodes` (sha256 `bbab4e3921c6e489`) adds 1 fF to one internal node of the `both` leg at a time. Change in 50 mV decision time, ps; the sum over the three corners ranks the nodes.
+
+| Rank | Node | `ss/-40/1.32` | `ss/-40/1.08` | `tt/27/1.20` | Sum (ps) |
+|---|---|---|---|---|---|
+| 1 | `ln` | +25.2 | +24.6 | +18.2 | +68.0 |
+| 2 | `np` | +24.8 | +23.9 | +17.6 | +66.3 |
+| 3 | `lnb` | +6.8 | +8.4 | +5.7 | +20.9 |
+| 4 | `nn` | +4.1 | +4.6 | +4.1 | +12.8 |
+| 5 | `tail` | +3.7 | +3.5 | +3.2 | +10.4 |
+| 6 | `dout` | +1.9 | +3.2 | +2.0 | +7.1 |
+| 7 | `doutb` | +2.0 | +2.9 | +1.9 | +6.8 |
+| 8 | `na` | +1.2 | +1.8 | +1.2 | +4.1 |
+| 9 | `lpb` | +0.0 | +0.0 | +0.0 | +0.0 |
+| 10 | `nb` | -0.1 | -0.2 | -0.1 | -0.5 |
+| 11 | `lp` | -1.0 | -1.2 | -0.6 | -2.8 |
+| 12 | `tmid` | -1.5 | -1.9 | -2.2 | -5.5 |
+
 ## Extracted core against the finger-and-junction netlist
 
 The three corners above on the resized netlist, on the same bench.

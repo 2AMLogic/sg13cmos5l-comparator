@@ -49,7 +49,7 @@
       "index": 4,
       "request": "regeneration_reversed.request.json",
       "dir": "artifacts/regeneration_reversed",
-      "status": "running",
+      "status": "fail",
       "job_id": "klt-sim-f1a14dd6b3ad999beab959c4f32a",
       "job_ids": [
         "klt-sim-f1a14dd6b3ad999beab959c4f32a"
