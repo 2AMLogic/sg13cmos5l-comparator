@@ -10,8 +10,10 @@
 - **Table**: [`../target-spec.md`](../target-spec.md#sar-adc-use-profile-rows-r1-to-r9)
 - **Supersedes**: none
 
-Merging the PR that carries this record adds the profile rows as proposed
-targets. It ratifies none of them.
+The PR that carries this record changes the spec: it adds rows. It merges only
+after an EE review, a market review and the operator's ratification of its
+head, as `CLAUDE.md` requires for a change to a spec row. The record stays
+`proposed` after that merge, and so does every profile row.
 
 ## Context
 
