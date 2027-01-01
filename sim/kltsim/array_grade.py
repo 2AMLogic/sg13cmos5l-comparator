@@ -11,10 +11,12 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import subprocess
 from pathlib import Path
 
 from kltsim import array_kickback as ak
+from kltsim import build, compare
 
 STILL_V = 1e-9            # "does not change": maximum - minimum, volts
 EVAL_NS = 3.125 - 0.05    # 50 % of the rise to the start of the falling ramp
@@ -539,14 +541,32 @@ def request_identity(request: dict) -> str:
     return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
 
 
+def campaign_dut(campaign: Path) -> ak.dut_mod.Dut:
+    """The DUT in the graded run's deck, whatever ``sim/dut.json`` binds today."""
+    path = campaign / "array.body.spice"
+    try:
+        found = build.embedded_dut("array", path.read_bytes().decode())
+        params = {name: json.loads(value) for name, value in
+                  re.findall(r"^\.param (\w+)=(\S+)$", found["params"], flags=re.M)}
+    except ValueError as error:
+        raise SystemExit(f"array: cannot read the DUT netlist from its deck ({error})") from error
+    return ak.dut_mod.Dut(
+        netlist=path, dut_id=found["id"], provenance="schematic", description="",
+        params=params, netlist_bytes=found["netlist"].encode(),
+        netlist_sha256=found["sha256"])
+
+
 def provenance(campaign: Path, run: str, envelope: dict) -> dict:
     env = envelope.get("environment", {})
     control, tran = ak.RUNS[run]
     body = (campaign / f"{run}.body.spice").read_bytes()
     body_hash = hashlib.sha256(body).hexdigest()
-    if (body_hash != env.get("netlist_sha256")
-            or body != ak.body_for(run, control, ak.dut_mod.load()).encode()):
-        raise SystemExit(f"{run}: netlist does not match the bench and envelope")
+    if body_hash != env.get("netlist_sha256"):
+        raise SystemExit(f"{run}: netlist does not match the envelope")
+    # The graded run's deck names the DUT, so its half-step and control decks
+    # must be built from the same one.
+    if body != ak.body_for(run, control, campaign_dut(campaign)).encode():
+        raise SystemExit(f"{run}: netlist does not match the bench and the graded DUT")
 
     raw_request = (campaign / f"{run}.request.json").read_bytes()
     request = json.loads(raw_request)
@@ -637,12 +657,13 @@ def evaluate(campaign: Path) -> dict:
            if k in data["array_halfstep"] and k not in errors["array_halfstep"]]
     steps = step_check(main, half, ran)
     withdraw(main, steps["verdict_changes"])
-    dut = ak.dut_mod.load()
+    dut = campaign_dut(campaign)
     result = {
         "campaign": campaign.name,
         "decision_record": "spec/decision-records/0004-array-source-kickback-definitions.md",
-        "dut": {"id": dut.dut_id, "netlist": "design/comparator.spice",
-                "netlist_sha256": dut.netlist_sha256, "params": dut.params},
+        "dut": {"id": dut.dut_id, "deck": dut.netlist.name,
+                "netlist_sha256": dut.netlist_sha256, "params": dut.params,
+                "core": compare.describe_core(dut.netlist_bytes.decode())},
         "pdk_revision": json.loads((ak.REPO / "sim" / "pdk.json").read_text())["revision"],
         "commit": subprocess.check_output(
             ["git", "-C", str(ak.REPO), "rev-parse", "HEAD"], text=True).strip(),

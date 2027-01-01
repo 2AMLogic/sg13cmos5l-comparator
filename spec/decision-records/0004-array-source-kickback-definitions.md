@@ -41,8 +41,9 @@ The campaign it governs is recorded under
   differences are taken in by a new record and a rerun, not here.
 
 Every verdict made under this record is against the consumer's **proposed**
-limit, on the **schematic** netlist (`ng=1`, no junction geometry, mismatch
-off), at the sampled common modes only.
+limit, at the sampled common modes only. The first campaign ran the ported
+**schematic** netlist (`ng=1`, no junction geometry, mismatch off). See
+[the DUT change](#dut) below.
 
 ## Definitions
 
@@ -271,6 +272,15 @@ here so that a reader can judge it.
   changes, and R6 has no verdict of its own. The new check passes everywhere:
   the arms differ by 0 V at all 270 points. The simulation was not rerun; the
   same values were graded again.
+
+### DUT
+
+[DR-0005](0005-finger-and-junction-netlist.md) merged after the campaign and
+binds a netlist with one card per drawn finger and junction geometry. The
+definitions here do not depend on the netlist. The campaign's results do:
+they hold for the port it ran, `comparator-sg13g2-d0e54c9-port`, and R5, R6
+and R9 have not been graded on the netlist bound now. Grading reads the DUT
+from the campaign's own decks, so the archived runs can still be checked.
 
 ## Against the consumer's note
 

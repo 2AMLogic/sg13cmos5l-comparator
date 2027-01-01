@@ -1,0 +1,137 @@
+{
+  "engine": "ngspice",
+  "netlist": "switch.body.spice",
+  "netlist_source": "schematic",
+  "backend": "local",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.32,
+          "vsupa": 1.32
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "1p 6n 0 1p"
+  },
+  "measurements": [
+    {
+      "name": "strip_up",
+      "spice": ".meas tran strip_up find i(vstrip) at=1.5n",
+      "unit": "A"
+    },
+    {
+      "name": "strip_down",
+      "spice": ".meas tran strip_down find i(vstrip) at=2.5n",
+      "unit": "A"
+    },
+    {
+      "name": "strip_on",
+      "spice": ".meas tran strip_on find i(vstrip) at=5.5n",
+      "unit": "A"
+    },
+    {
+      "name": "strip_ff",
+      "spice": ".meas tran strip_ff param='(strip_down-strip_up)*5e6'",
+      "unit": "fF"
+    },
+    {
+      "name": "group_up",
+      "spice": ".meas tran group_up find i(vgroup) at=1.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_down",
+      "spice": ".meas tran group_down find i(vgroup) at=2.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_on",
+      "spice": ".meas tran group_on find i(vgroup) at=5.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_ff",
+      "spice": ".meas tran group_ff param='(group_down-group_up)*5e6'",
+      "unit": "fF"
+    },
+    {
+      "name": "equal_up",
+      "spice": ".meas tran equal_up find i(vequal) at=1.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_down",
+      "spice": ".meas tran equal_down find i(vequal) at=2.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_on",
+      "spice": ".meas tran equal_on find i(vequal) at=5.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_ff",
+      "spice": ".meas tran equal_ff param='(equal_down-equal_up)*5e6'",
+      "unit": "fF"
+    },
+    {
+      "name": "group_small_up",
+      "spice": ".meas tran group_small_up find i(vgroup_small) at=1.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_small_down",
+      "spice": ".meas tran group_small_down find i(vgroup_small) at=2.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_small_on",
+      "spice": ".meas tran group_small_on find i(vgroup_small) at=5.5n",
+      "unit": "A"
+    },
+    {
+      "name": "group_small_ff",
+      "spice": ".meas tran group_small_ff param='(group_small_down-group_small_up)*5e6'",
+      "unit": "fF"
+    },
+    {
+      "name": "equal_small_up",
+      "spice": ".meas tran equal_small_up find i(vequal_small) at=1.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_small_down",
+      "spice": ".meas tran equal_small_down find i(vequal_small) at=2.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_small_on",
+      "spice": ".meas tran equal_small_on find i(vequal_small) at=5.5n",
+      "unit": "A"
+    },
+    {
+      "name": "equal_small_ff",
+      "spice": ".meas tran equal_small_ff param='(equal_small_down-equal_small_up)*5e6'",
+      "unit": "fF"
+    }
+  ],
+  "options": {
+    "timeout_s": 600,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  }
+}

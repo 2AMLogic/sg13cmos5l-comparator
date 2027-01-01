@@ -32,8 +32,9 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Schematic baseline recorded.** The starting latch is in `design/` and has
-been simulated at schematic level. Nothing is laid out or taped out.
+**Latch core drawn and extracted.** The [timing study](sim/latchgeom/records/20270101-mirror.md)
+compares both output directions at one corner. The output stage is still
+schematic.
 
 This is a port. The starting circuit is
 [sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator), a clocked
@@ -50,8 +51,12 @@ kickback targets before layout, and the decision-time target after layout.
 Not here, and what each item waits on:
 
 - **No offset or noise result.** The baseline is nominal, mismatch off.
-- **No layout.** It waits on a circuit sized with real transistor fingers and
-  junctions (issue #4).
+- **No layout of the whole block.** The core (input pair, latch pair, switch)
+  is drawn with real fingers and junctions and passes the curated DRC deck
+  ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
+  At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
+  alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
+  The 45-point grade and LVS remain open.
 - **No fix for the noise and kickback misses.** No sizing found so far meets
   both. Issue #5 compares the two circuit changes nobody has tried on this
   device set.
@@ -83,11 +88,14 @@ what [sg13cmos5l-sar-adc](https://github.com/2AMLogic/sg13cmos5l-sar-adc), a
 10-bit converter that plans to use this block, needs at the comparator pins.
 [DR-0003](spec/decision-records/0003-sar-adc-requirement-disposition.md) gives
 the disposition of each requested row. The profile is proposed. The first
-campaign used the schematic in the converter's array source
+campaign put the ported schematic in the converter's array source
 ([record](sim/array-source-kickback/records/20270101-182110-83d5164.md),
 [corrections](sim/array-source-kickback/records/20270101-182110-83d5164-clarification.md),
 definitions proposed in
 [DR-0004](spec/decision-records/0004-array-source-kickback-definitions.md)).
+It ran before the core was given real fingers and junctions
+([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)), so
+no profile row has been graded on the current netlist.
 
 - **Peak pin disturbance (R5) misses at every point.** Peaks range from
   6.80 to 15.35 mV against a 2.4 mV limit.

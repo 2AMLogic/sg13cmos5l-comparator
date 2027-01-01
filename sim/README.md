@@ -75,12 +75,17 @@ python3 <2am>/infra/aws/repo-script-submit.py --source-dir . \
 points per run (five MOS corners, three temperatures, three supplies), so it
 goes to the batch fleet.
 
+For batch runs, set `KLT_BATCH_PROVISION_SCRIPT` to the absolute path of
+`2am/infra/aws/batch-fleet-provision.sh` and configure `KLT_BATCH_JOB_BUCKET`
+or the bucket in the adjacent `batch-fleet.env`. The set preflight below
+checks these settings even on a dry run.
+
 ```sh
 source sim/env.sh
 C=sim/klt-corner-verification/campaigns/<id>
 python3 sim/kltsim/build.py $C
 (cd $C && for r in *.request.json; do n=${r%.request.json}
-  klt sim $r --backend batch --require-pdk-match --timeout-s 75 \
+  klt sim $r --backend batch --timeout-s 75 \
     --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
 done)
 python3 sim/kltsim/probe_tail.py $C   # local single corners; tail_probe.json
@@ -94,6 +99,16 @@ pinned commit, and exits nonzero if any difference above tolerance falls
 outside the probe coverage. `probe_tail.py` tests whether the charge range
 across forced tail voltages and the unforced run brackets the sibling value.
 This tests sensitivity and leaves the cause open.
+
+`compare.py` takes the DUT id, hash and core geometry from the campaign's own
+decks, whatever `dut.json` binds today. It checks each deck against its
+envelope's hash and requires all five to hold the same DUT and parameters.
+Only tail readings that identify the campaign's kickback deck can bracket
+a difference. A different or partly identified probe stops the report.
+When an older probe has no deck hashes, the report excludes its readings
+and returns nonzero for unresolved differences. The sibling reference has `ng=1` and
+no junction geometry, so on the per-finger DUT the differences include the
+cost of drawing the core.
 
 The charge grade requires the 1 kΩ output to reach 0.9 VDD at 55 ns. The
 residue grade requires both floating-input outputs to reach that level.
@@ -138,6 +153,13 @@ identities in the simulation envelopes. Every contributing corner must belong
 to a worker job with the matching body and pinned PDK stamp, including jobs
 kept by `--resume`. A shard that never launched contributes no values.
 
+The DUT is read from the graded run's deck, whatever `dut.json` binds today,
+and the half-step and control decks must be built from the same one. The
+original campaign ran the port with `ng=1` and no junction geometry
+(`comparator-sg13g2-d0e54c9-port`). `build` now takes the per-finger netlist
+of [DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md),
+which no campaign here has graded.
+
 For R9 the grader checks endpoint current and compares each direction at
 0.4 and 0.8 ns after the ramp. **The original campaign lacks these checks.
 All 270 R9 verdicts are withdrawn**, including the 90 at 0.600 V. See the
@@ -163,6 +185,53 @@ with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
 ```sh
 (cd $C/probe && klt sim <unit>.request.json --backend local -o out)
 python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
+```
+
+## Finger and junction bench (`latchgeom/`)
+
+See the [correction record](latchgeom/records/20270101-mirror.md) for the
+MT controls, fixed-mirror plan choice and two-direction core comparison.
+The original regeneration bench above times rising `dout` only. For rows
+6–8 use `layout/core/bench.py`, which measures both directions on the
+per-finger DUT, extracted devices and wired core. `record.py` checks the
+states, pairs delays by direction and applies the bounds per point.
+
+With the fleet settings described above, build fresh **batch** requests
+from the root for the three named corners, the 39-point 1 fF sweep and the
+45-point core comparison.
+
+```sh
+source sim/env.sh
+python3 sim/latchgeom/separate.py sim/build/geometry
+python3 layout/core/bench.py sim/build/geometry
+(cd sim/build/geometry && klt sim --batch-set *.request.json -o artifacts --wait-for-capacity 600)
+```
+
+Add `--dry-run` to the `klt sim` command to check the set offline. Each batch
+request includes `options.require_pdk_match` and `models.pdk_expect.stamp_sha256`.
+The expected worker stamp is the SHA-256 of the revision string in `pdk.json`,
+so the submitting machine can use a source checkout without a store marker.
+The dry run may warn that the 39- and 45-point requests exceed the fleet's
+one-hour job ceiling if every point runs serially to its timeout. Review
+the suggested shard sizes against the available capacity before submission.
+
+Keep grids on the fleet when capacity or credentials are unavailable.
+For a single ss/−40 °C/1.32 V diagnostic, pass `--probe` to either builder
+in a fresh directory. `python3 sim/latchgeom/probe.py <directory>` writes
+the switch control at that point. For each probe, run
+`klt sim NAME.request.json -o artifacts/NAME --report-out NAME.json --max-workers 1`
+in its directory with NAME set to `comparison`, `core` or `switch`.
+
+Rebuild the correction tables from the preserved envelopes with the
+following command. Choose an unused output path for each run.
+
+```sh
+M=sim/latchgeom/campaigns/20270101-mirror
+L=layout/core/campaigns
+python3 sim/latchgeom/record.py "$M/comparison.json" sim/build/geometry-tables.md \
+  --switch "$M/switch.json" --core "$L/20270101-matched/core.json" \
+  --core "$L/20270101-balanced/core.json" \
+  --rank sim/latchgeom/campaigns/20270101-separation/local/rank_nodes.json
 ```
 
 ## Refusals

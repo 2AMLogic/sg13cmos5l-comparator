@@ -1,6 +1,8 @@
 """The array-source kickback bench and its grading rules. No PDK needed."""
 
 import copy
+import dataclasses
+import hashlib
 import json
 import re
 import shutil
@@ -468,7 +470,13 @@ class CampaignTest(unittest.TestCase):
             report = note.render(record)
             self.assertIn("0 pass, 0 miss and 90 have no verdict", report)
             self.assertIn("6.85 µV. The R5 verdicts are unchanged", report)
-        self.assertIn("settling unverified", array_record.render(result))
+        # The archive ran the port. sim/dut.json has bound another DUT since (DR-0005).
+        self.assertNotEqual(result["dut"]["netlist_sha256"], ak.dut_mod.load().netlist_sha256)
+        for field in ("id", "netlist_sha256", "params"):
+            self.assertEqual(result["dut"][field], original["dut"][field])
+        record = array_record.render(result)
+        self.assertIn("settling unverified", record)
+        self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
         with self.assertRaisesRegex(ValueError, "predate R9"):
             array_record.render(original)
 
@@ -492,6 +500,34 @@ class CampaignTest(unittest.TestCase):
         envelope["environment"]["request_identity"] = "wrong"
         with self.assertRaisesRegex(SystemExit, "request identity"):
             g.provenance(ARCHIVE, "array", envelope)
+
+    def test_new_campaign_names_the_bound_dut(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ak.build(Path(tmp))
+            dut = g.campaign_dut(Path(tmp))
+        bound = ak.dut_mod.load()
+        for field in ("dut_id", "netlist_sha256", "netlist_bytes", "params"):
+            self.assertEqual(getattr(dut, field), getattr(bound, field))
+
+    def test_all_decks_must_hold_the_graded_dut(self):
+        """Each deck below matches its envelope's hash and is still refused."""
+        bound = ak.dut_mod.load()
+        other_bias = dataclasses.replace(bound, params={**bound.params, "dut_ib": 1e-5})
+        altered = (ARCHIVE / "array.body.spice").read_text().replace("w=12u", "w=13u")
+        cases = {
+            "array_halfstep": (ak.body_for("array_halfstep", False, bound), "graded DUT"),
+            "array_control": (ak.body_for("array_control", True, other_bias), "graded DUT"),
+            "array": (altered, "cannot read the DUT netlist"),
+        }
+        for run, (deck, reason) in cases.items():
+            with self.subTest(run=run), tempfile.TemporaryDirectory() as tmp:
+                campaign = Path(tmp)
+                shutil.copy(ARCHIVE / "array.body.spice", campaign)
+                (campaign / f"{run}.body.spice").write_text(deck)
+                envelope = {"environment": {
+                    "netlist_sha256": hashlib.sha256(deck.encode()).hexdigest()}}
+                with self.assertRaisesRegex(SystemExit, reason):
+                    g.provenance(campaign, run, envelope)
 
     def test_every_contributing_job_requires_a_pinned_worker(self):
         envelope = json.loads(g.envelope_bytes(ARCHIVE, "array_halfstep"))
