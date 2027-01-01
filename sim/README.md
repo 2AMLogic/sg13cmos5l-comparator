@@ -123,7 +123,7 @@ python3 sim/kltsim/array_kickback.py build $C
 (cd $C && for n in array_control array array_halfstep; do
   klt sim $n.request.json --backend batch --require-pdk-match \
     --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
-done)
+done; gzip -9n *.envelope.json)   # a 270-unit envelope is about 28 MB of JSON
 python3 sim/kltsim/array_kickback.py grade $C   # results.json, records/<id>.md
 ```
 
@@ -135,6 +135,20 @@ R6 values that the R8 sum (#26) needs.
 
 The requests set no limits, so `klt sim` reports every unit as passed and
 exits zero. The verdicts are in the record.
+
+If the fleet has no capacity, rerun the same `klt sim` command with `--resume`;
+finished units are kept. Half-step units that never ran are listed in the
+record and their verdicts stand unchecked. Write what happened in
+`$C/notes.md` before grading; the record quotes it.
+
+The R6 reading is taken at a fixed 2.0 ns after the rise. To see how much of
+one reading is the two arms deciding at different times, run that unit locally
+with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
+
+```sh
+(cd $C/probe && klt sim <unit>.request.json --backend local -o out)
+python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
+```
 
 ## Refusals
 

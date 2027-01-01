@@ -87,18 +87,24 @@ def render(result: dict) -> str:
         "(cd $C && for n in array_control array array_halfstep; do",
         "  klt sim $n.request.json --backend batch --require-pdk-match \\",
         "    --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json",
-        "done)",
+        "done; gzip -9n *.envelope.json)",
         "python3 sim/kltsim/array_kickback.py grade $C",
         "```",
         "",
-        "| Run | Units | Errored | Batch jobs | ngspice | Worker PDK | Envelope sha256 |",
+        "| Run | Units | Errored | Batch jobs | ngspice | Worker PDK | Envelope sha256 (of the JSON) |",
         "|---|---|---|---|---|---|---|",
     ]
     for run, p in prov.items():
-        jobs = ", ".join(f"`{j}`" for j in p["job_ids"])
+        jobs = ", ".join(f"`{j}`" for j in p["job_ids"]) or "none ran"
+        if p.get("unlaunched_shards"):
+            jobs += f"; {p['unlaunched_shards']} shard(s) never launched"
         out.append(f"| {run} | {p['units']} | {p['errored']} | {jobs} | "
                    f"{p['engine_version']} | `{', '.join(p['worker_pdk_stamps'])}` | "
                    f"`{p['envelope_sha256']}` |")
+
+    if result.get("notes"):
+        out += ["", "**How the runs went** (`notes.md` of the campaign, written by hand):",
+                "", result["notes"].strip()]
 
     # ---- control ----------------------------------------------------------
     out += ["", "## Control: known charge and known capacitance in place of the DUT", "",
@@ -268,6 +274,29 @@ def render(result: dict) -> str:
         over = sum(v > ak.LIMIT_R8_UV[cs] for v, _ in terms)
         out.append(f"| {cs:g} pF | {ak.LIMIT_R8_UV[cs]:g} | {len(terms)}/135 | {f(big[0])} | "
                    f"{at(big[1])} | {over} |")
+    over_keys = [k for k in every if points[k]["r6_term_uv"] is not None
+                 and abs(points[k]["r6_term_uv"]) > ak.LIMIT_R8_UV[g.split_key(k)[3]]]
+    if over_keys:
+        out += ["", "Points where the term alone is above the R8 limit. Decision times are "
+                "in ns from the 50 % point of the rise; the reading is at 2.0 ns.", "",
+                "| Point | Input | With − without at 2.0 ns (µV) | At `t0` (µV) | "
+                "\"With\" arm decides | \"Without\" arm decides |",
+                "|---|---|---|---|---|---|"]
+        for k in over_keys:
+            pair = max(ak.R6_PAIRS, key=lambda q: abs(points[k]["r6"][q]["diff_uv"]))
+            b = points[k]["r6"][pair]
+            out.append(f"| `{k}` | {ak.R6_PAIRS[pair][2]} | {f(b['diff_uv'])} | "
+                       f"{f(b['diff_t0_uv'], 3)} | {f(b['decision_with_ns'], 4)} | "
+                       f"{f(b['decision_without_ns'], 4)} |")
+    for pair, (_, _, label) in ak.R6_PAIRS.items():
+        gaps = [(points[k]["r6"][pair]["decision_without_ns"]
+                 - points[k]["r6"][pair]["decision_with_ns"]) * 1e3 for k in every
+                if points[k]["r6"][pair].get("decision_with_ns") is not None
+                and points[k]["r6"][pair].get("decision_without_ns") is not None]
+        if gaps:
+            out += ["", f"At {label} the arm without the preceding strobe decides "
+                    f"{min(gaps):.0f} to {max(gaps):.0f} ps after the arm with it "
+                    f"({len(gaps)} points; a negative figure means before)."]
     early = [k for k in every for pair in ak.R6_PAIRS
              if points[k]["r6"][pair].get("read_before_decision")]
     out += ["",
@@ -302,6 +331,13 @@ def render(result: dict) -> str:
     for name, t in steps["tolerance"].items():
         out.append(f"| {name} | {f(t['max_abs_change'], 3)} | `{t['at']}` | {t['compared']} |")
     changes = steps["verdict_changes"]
+    not_run = steps["units_not_run"]
+    out += ["", f"Units compared: {steps['units_compared']} of 270."
+            + ("" if not not_run else
+               f" **{len(not_run)} units of the half-step run did not complete**, so "
+               "their verdicts are not cross-checked: "
+               + ", ".join(f"`{k}`" for k in not_run[:6])
+               + (f" and {len(not_run) - 6} more (`results.json`)." if len(not_run) > 6 else "."))]
     out += ["", f"Verdicts that differ between the two runs: {len(changes)}."
             + ("" if not changes else " They are withdrawn above: "
                + ", ".join(f"`{c['point']}` {c['row']}" for c in changes) + ".")]

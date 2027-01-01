@@ -274,14 +274,35 @@ class GradingTest(unittest.TestCase):
         main = {k: g.grade_unit(good_unit(), KEY, set()) for k in g.grid_keys()}
         half = copy.deepcopy(main)
         half[KEY]["r5"]["a"].update(graded_mv=2.5, verdict="miss")
-        steps = g.step_check(main, half)
+        steps = g.step_check(main, half, g.grid_keys())
         self.assertEqual([(c["point"], c["row"]) for c in steps["verdict_changes"]],
                          [(KEY, "R5 0.1 mV")])
+        self.assertEqual(steps["units_not_run"], [])
+        # a unit the half-step run did not complete is not compared, and says so
+        partial = g.step_check(main, half, [k for k in g.grid_keys() if k != KEY])
+        self.assertEqual(partial["verdict_changes"], [])
+        self.assertEqual(partial["units_not_run"], [KEY])
+        self.assertEqual(partial["units_compared"], 269)
         self.assertAlmostEqual(
             steps["tolerance"]["R5 0.1 mV, larger pin (mV)"]["max_abs_change"], 0.5)
         g.withdraw(main, steps["verdict_changes"])
         self.assertEqual(main[KEY]["r5"]["a"]["verdict"], "no verdict")
         self.assertEqual(main[KEY]["r5"]["b"]["verdict"], "pass")
+
+
+class AlignTest(unittest.TestCase):
+    def test_a_pure_delay_between_the_arms_aligns_to_zero(self):
+        from kltsim import array_align
+        ts = [i * 1e-12 for i in range(4000)]
+
+        def ring(t):  # any waveform; the "without" arm is the same one, 100 ps later
+            return 0.0 if t < 1e-9 else (t - 1e-9) * 1e6 * 2.718281828 ** (-(t - 1e-9) / 1e-10)
+
+        with_d = [ring(t) for t in ts]
+        without_d = [ring(t - 100e-12) + 3e-6 for t in ts]  # plus 3 µV of real residue
+        raw, lined = array_align.aligned(ts, with_d, without_d, 100e-12, 1.2e-9)
+        self.assertGreater(abs(raw), 1e-5)
+        self.assertAlmostEqual(lined, -3e-6, delta=1e-9)
 
 
 if __name__ == "__main__":

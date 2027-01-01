@@ -7,6 +7,7 @@ the rules can be tested without a simulator. The rules are those of
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import subprocess
@@ -391,18 +392,20 @@ VERDICTS = {
 }
 
 
-def step_check(main: dict[str, dict], half: dict[str, dict]) -> dict:
-    """Numerical tolerance per quantity and the verdicts the half-step run changes."""
+def step_check(main: dict[str, dict], half: dict[str, dict], ran: list[str]) -> dict:
+    """Numerical tolerance per quantity and the verdicts the half-step run
+    changes, over the units ``ran`` that the half-step run completed."""
     tol = {}
     for name, read in QUANTITIES.items():
-        diffs = [(abs(read(main[k]) - read(half[k])), k) for k in grid_keys()
+        diffs = [(abs(read(main[k]) - read(half[k])), k) for k in ran
                  if read(main[k]) is not None and read(half[k]) is not None]
         worst = max(diffs, default=(None, None))
         tol[name] = {"max_abs_change": worst[0], "at": worst[1], "compared": len(diffs)}
     changed = [{"point": k, "row": row, "main": read(main[k]), "halfstep": read(half[k])}
-               for k in grid_keys() for row, read in VERDICTS.items()
+               for k in ran for row, read in VERDICTS.items()
                if read(main[k]) != read(half[k])]
-    return {"tolerance": tol, "verdict_changes": changed}
+    return {"tolerance": tol, "verdict_changes": changed, "units_compared": len(ran),
+            "units_not_run": [k for k in grid_keys() if k not in ran]}
 
 
 def withdraw(main: dict[str, dict], changes: list[dict]) -> None:
@@ -426,17 +429,31 @@ def unit_errors(envelope: dict) -> dict[str, str]:
     return out
 
 
+def envelope_bytes(campaign: Path, run: str) -> bytes:
+    """The envelope as ``klt sim`` wrote it. A 270-unit envelope is about
+    28 MB of JSON, so campaigns keep them gzipped; hashes are of the JSON."""
+    packed = campaign / f"{run}.envelope.json.gz"
+    if packed.exists():
+        return gzip.decompress(packed.read_bytes())
+    return (campaign / f"{run}.envelope.json").read_bytes()
+
+
 def provenance(campaign: Path, run: str, envelope: dict) -> dict:
     env = envelope.get("environment", {})
     remote = env.get("remote") or {}
     blocks = [b for b in (remote.get("fleet") or [remote]) if b]
     pin = json.loads((ak.REPO / "sim" / "pdk.json").read_text())["revision"]
-    stamps = sorted({((b.get("worker_environment") or {}).get("pdk") or {}).get("stamp_text")
-                     or "none" for b in blocks})
-    if stamps != [f"store:{pin}"]:
+    # A shard that never launched has no worker, so it carries no stamp; its
+    # units are reported as not run. Any worker that did run must be on the pin.
+    ran = [b for b in blocks if b.get("worker_environment")]
+    stamps = sorted({(b["worker_environment"].get("pdk") or {}).get("stamp_text") or "none"
+                     for b in ran})
+    if ran and stamps != [f"store:{pin}"]:
         raise SystemExit(f"{run}: worker PDK stamp {stamps} is not the pinned revision {pin}")
+    blocks = ran
     return {
         "job_ids": [b.get("job_id") for b in blocks],
+        "unlaunched_shards": remote.get("unlaunched_shards", 0),
         "instance_types": sorted({str(b.get("instance_type")) for b in blocks}),
         "runner_klt_versions": sorted({str(b.get("runner_klt_version")) for b in blocks}),
         "client_klt_version": blocks[0].get("client_klt_version") if blocks else None,
@@ -446,8 +463,7 @@ def provenance(campaign: Path, run: str, envelope: dict) -> dict:
         "netlist_sha256": env.get("netlist_sha256"),
         "request_sha256": hashlib.sha256(
             (campaign / f"{run}.request.json").read_bytes()).hexdigest(),
-        "envelope_sha256": hashlib.sha256(
-            (campaign / f"{run}.envelope.json").read_bytes()).hexdigest(),
+        "envelope_sha256": hashlib.sha256(envelope_bytes(campaign, run)).hexdigest(),
         "units": envelope.get("corner_count"),
         "errored": envelope.get("errored"),
     }
@@ -458,8 +474,7 @@ def grade(campaign: Path) -> int:
     record = ak.EXPERIMENT / "records" / f"{campaign.name}.md"
     if record.exists():
         raise SystemExit(f"{record} exists; records are append-only")
-    env = {run: json.loads((campaign / f"{run}.envelope.json").read_text())
-           for run in ak.RUNS}
+    env = {run: json.loads(envelope_bytes(campaign, run)) for run in ak.RUNS}
     data = {run: values(env[run]) for run in ak.RUNS}
     errors = {run: unit_errors(env[run]) for run in ak.RUNS}
     for key in errors["array_control"]:
@@ -467,7 +482,9 @@ def grade(campaign: Path) -> int:
     invalid = control_failures(data["array_control"])
     main = grade_run(data["array"], errors["array"], invalid)
     half = grade_run(data["array_halfstep"], errors["array_halfstep"], invalid)
-    steps = step_check(main, half)
+    ran = [k for k in grid_keys()
+           if k in data["array_halfstep"] and k not in errors["array_halfstep"]]
+    steps = step_check(main, half, ran)
     withdraw(main, steps["verdict_changes"])
     dut = ak.dut_mod.load()
     result = {
@@ -488,6 +505,9 @@ def grade(campaign: Path) -> int:
         "step_check": steps,
         "points": main,
     }
+    notes = campaign / "notes.md"
+    if notes.exists():
+        result["notes"] = notes.read_text()
     (campaign / "results.json").write_text(json.dumps(result, indent=1) + "\n")
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(array_record.render(result))
