@@ -505,6 +505,7 @@ def reduce(campaign: Path) -> dict:
                 "series": _paired(parts, all_rows, seeds_main, "series"),
                 "cm": _paired(parts, all_rows, seeds_main, "cm"),
                 "rerun": _paired(parts, all_rows, seeds_main, "rerun")}
+    gate(parts, points, controls)
     summary = {"seed": SEED, "limits_mv": LIMITS_MV, "resolution_uv": RESOLUTION_UV,
                "parts": parts, "parts_without_envelope": missing, "points": points,
                "controls": controls, "cm_study": cm_study(parts, points, main)}
@@ -520,6 +521,31 @@ def reduce(campaign: Path) -> dict:
                                  else r[k]) for k in fields})
     (campaign / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     return summary
+
+
+def gate(parts: dict, points: dict, controls: dict) -> None:
+    """README, Controls: a point is graded only if the transistor-card check
+    passes for its part and its mismatch-off and mismatch-on controls pass.
+    The verdict computed from the draws alone is kept as `verdict_ungated`."""
+    for part, info in parts.items():
+        if info["role"] not in ("main", "cm", "rerun"):
+            continue
+        for point, s in points[part].items():
+            why = []
+            if not info["body_is_what_ran"]:
+                why.append("the checked body is not the netlist that ran")
+            off = controls["mismatch_off"].get(point)
+            if off is None:
+                why.append("mismatch-off control not returned")
+            elif not off["pass"]:
+                why.append("mismatch-off control failed")
+            sigma = s["stats"]["sigma_raw_mv"] if s["stats"] else None
+            if not (sigma and s["pair_di_zero"] == 0 and s["pair_di_distinct"] == s["returned"]):
+                why.append("mismatch-on control failed")
+            s["graded"], s["not_graded_because"] = not why, why
+            s["verdict_ungated"] = dict(s["verdict"])
+            if why:
+                s["verdict"] = {k: "not graded" for k in s["verdict"]}
 
 
 SIBLING_BINDING = "ff_125c_1.08v"
@@ -547,7 +573,8 @@ def cm_study(parts: dict, points: dict, main: dict) -> dict:
     out["not_run"] = sorted({(n, pt) for n in cm_parts for pt in chosen if pt not in points[n]})
     for key, limit in LIMITS_MV.items():
         cells = [points[n].get(pt) for n in cm_parts for pt in chosen]
-        if not chosen or len(cm_parts) < 2 or any(c is None or not c["complete"] for c in cells):
+        if not chosen or len(cm_parts) < 2 or any(
+                c is None or not c["complete"] or not c.get("graded", True) for c in cells):
             out["verdict"][key] = "no verdict"
         elif any(c["stats"]["L_mv"] > limit for c in cells):
             out["verdict"][key] = "miss"
@@ -680,6 +707,17 @@ def tables(summary: dict) -> str:
                    f"Selected but not run: {', '.join(f'`{p}` at `{c}`' for p, c in study['not_run']) or 'none'}. "
                    f"Study verdict: 15 mV **{study['verdict']['target']}**, "
                    f"8 mV **{study['verdict']['stretch']}**.\n")
+    ungraded: dict[str, list[str]] = {}
+    for n, pts in points.items():
+        for pt, s in pts.items():
+            for why in s.get("not_graded_because", []):
+                ungraded.setdefault(why, []).append(f"`{n}` `{pt}`")
+    if ungraded:
+        out.append("\n### Points not graded\n")
+        out.extend(f"- {why}: {len(v)} point(s) — {', '.join(v)}." for why, v in sorted(ungraded.items()))
+    missing = summary.get("parts_without_envelope") or []
+    if missing:
+        out.append(f"\nParts with no returned envelope: {', '.join(f'`{m}`' for m in missing)}.")
     unusable = [(n, pt, d) for n, pts in points.items() for pt, s in pts.items()
                 for d in s["unusable_draws"]]
     out.append("\n### Draws without an interval\n")

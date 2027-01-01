@@ -212,6 +212,8 @@ class ReduceTest(unittest.TestCase):
             self.assertTrue(off["tt_27c_1.20v"]["seeds_equal_main"])
             self.assertFalse(off["ff_27c_1.20v"]["seeds_equal_main"])  # main.ff not returned
             self.assertTrue(s["controls"]["mismatch_on"]["tt_27c_1.20v"]["pass"])
+            self.assertTrue(full["graded"])
+            self.assertEqual(full["not_graded_because"], [])
             self.assertTrue(all(i["body_is_what_ran"] for i in s["parts"].values()))
             text = offset.tables(s)
             self.assertIn("| `tt_-40c_1.08v` | 200 | 199 | 1 |", text)
@@ -232,6 +234,15 @@ class ReduceTest(unittest.TestCase):
                 fake_envelope(campaign, f"main.{p}", spread)
             fake_envelope(campaign, "cm_m050", spread)
             fake_envelope(campaign, "cm_p050", lambda *a: 1.1 * spread(*a))
+            # without the mismatch-off control no point is graded, and so no study
+            s = offset.reduce(campaign)
+            ungraded = s["points"]["main.ff"]["ff_125c_1.08v"]
+            self.assertEqual(ungraded["verdict"]["target"], "not graded")
+            self.assertEqual(ungraded["verdict_ungated"]["target"], "pass")
+            self.assertEqual(ungraded["not_graded_because"], ["mismatch-off control not returned"])
+            self.assertEqual(s["cm_study"]["verdict"]["target"], "no verdict")
+            self.assertIn("mismatch-off control not returned: 55 point(s)", offset.tables(s))
+            fake_envelope(campaign, "ctl_mmoff", lambda *a: 0.0, pair=False)
             s = offset.reduce(campaign)
             study = s["cm_study"]
             self.assertEqual(sorted(study["corners"]), sorted(five))  # four tie, plus ff
