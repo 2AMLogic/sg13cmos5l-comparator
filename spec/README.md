@@ -1,6 +1,7 @@
 # spec
 
-- [`target-spec.md`](target-spec.md): the only target table.
+- [`target-spec.md`](target-spec.md): the target table and the SAR ADC use
+  profile. No target is stated anywhere else.
 - [`decision-records/`](decision-records/): why it says what it says, and each
   record's ratification status.
 
