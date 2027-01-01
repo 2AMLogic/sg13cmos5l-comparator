@@ -462,6 +462,10 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "grade":
         from kltsim import reset_memory_grade
         return reset_memory_grade.grade(Path(argv[1]).resolve())
+    if len(argv) == 3 and argv[0] == "reduce":
+        from kltsim import reset_memory_grade
+        print(reset_memory_grade.reduce_envelope(Path(argv[1]), Path(argv[2])))
+        return 0
     raise SystemExit(__doc__)
 
 

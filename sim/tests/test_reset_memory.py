@@ -116,7 +116,7 @@ class DecisionTest(unittest.TestCase):
             "initialising pin level": {"d_s1": -0.9 * VFO},
             "did not leave dout low": {"do_s1": VDD},
             "trim on": {"cal_max": 1.0},
-            "source moved": {"sp_max": VCM + 5e-9},
+            "source moved": {"sp_max": VCM + 2e-6},   # two units of the sixth digit
             "from the common mode": {"vp_t0": VCM + 2e-3},
             "not reset": {"ln_t0": 0.5},
             "preceding pin level": {"d_s2": 0.9 * VFO},
@@ -212,13 +212,62 @@ class EnvelopeTest(unittest.TestCase):
     def test_wrong_corner_or_missing_unit_has_a_reason(self):
         for edit, reason in (({"vdd_meas": 1.08}, "corner not applied"),
                              ({"vfo": 1.0}, "full overdrive"),
-                             ({"vdd_meas": None}, "did not complete")):
+                             ({"vdd_meas": None}, "no simulation result (status pass)")):
             with self.subTest(reason=reason):
                 graded, why = grade.grade_run("memory", self.corner(**edit), self.UNIT)
                 self.assertIsNone(graded)
                 self.assertIn(reason, why)
         self.assertEqual(grade.grade_run("memory", None, self.UNIT),
                          (None, "absent from the envelope"))
+
+    def test_a_unit_that_never_ran_names_the_diagnostic(self):
+        envelope = {"corners": [{
+            "process": "mos_tt", "supply_v": {"vsup": 1.2}, "temperature_c": 27,
+            "params": {"cs": 1.015e-11, "dut_vcm": 0.6}, "status": "error",
+            "engine_exit_code": None,
+            "diagnostics": [{"severity": "error", "code": "lost_shard", "message": "x"},
+                            {"severity": "info", "code": "measurement_not_reached"}],
+            "measurements": [{"name": "vdd_meas", "value": None}]}]}
+        corner = grade.corner_values(envelope)[grade.unit_key(*self.UNIT)]
+        self.assertEqual(grade.grade_run("memory", corner, self.UNIT),
+                         (None, "no simulation result (lost_shard)"))
+
+    def test_a_held_level_is_compared_at_the_printed_resolution(self):
+        # one unit of the sixth digit apart: the same level printed twice
+        self.assertFalse(grade.moved(-0.00109215, -0.00109216))
+        self.assertFalse(grade.moved(0.499748, 0.499748))
+        self.assertFalse(grade.moved(4.79353e-08, 4.79353e-08))
+        # a step the printed digits do show
+        self.assertFalse(grade.moved(0.6 + 5e-9, 0.6))      # below what six digits show
+        self.assertTrue(grade.moved(0.499750, 0.499748))
+        self.assertTrue(grade.moved(-0.00109215, -0.00109240))
+        self.assertTrue(grade.moved(4.9e-08, 4.7e-08))
+
+    def test_a_reduced_envelope_grades_like_the_full_one(self):
+        import gzip, hashlib, json, tempfile
+        from pathlib import Path
+        full = {"status": "pass", "environment": {"netlist_sha256": "ab"}, "provenance": {"k": 1},
+                "coverage": {"big": [1, 2, 3]}, "measurements": [{"name": "vfo"}],
+                "corners": [{"process": "mos_tt", "supply_v": {"vsup": 1.2}, "temperature_c": 27,
+                             "params": {"cs": 1.015e-11, "dut_vcm": 0.6}, "status": "pass",
+                             "engine_exit_code": 0, "diagnostics": [], "artifacts": {"log": "x"},
+                             "job_id": "j", "measurements": [
+                                 {"name": "vfo", "value": 1.02219, "unit": "V", "status": "pass"},
+                                 {"name": "vdd_meas", "value": 1.2, "margin": None}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp) / "report.json", Path(tmp) / "memory.envelope.json.gz"
+            source.write_text(json.dumps(full))
+            digest = grade.reduce_envelope(source, target)
+            self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
+            reduced = grade.load_envelope(Path(tmp), "memory")
+            again = Path(tmp) / "again.gz"
+            grade.reduce_envelope(source, again)
+            self.assertEqual(target.read_bytes(), again.read_bytes())
+        self.assertEqual(grade.corner_values(reduced), grade.corner_values(full))
+        self.assertEqual(reduced["environment"], full["environment"])
+        self.assertEqual(reduced["reduced_from"]["sha256"], digest)
+        self.assertNotIn("coverage", reduced)
+        self.assertEqual(reduced["corners"][0]["job_id"], "j")
 
     def test_unit_keys_cover_the_grid_once(self):
         keys = [grade.unit_key(*u) for u in grade.units()]

@@ -181,10 +181,20 @@ C=sim/reset-memory/campaigns/<id>
 python3 sim/kltsim/reset_memory.py build $C
 (cd $C && klt sim --batch-set memory.request.json long.request.json \
     -o artifacts --wait-for-capacity 600)
-for r in memory long; do cp $C/artifacts/$r/report.json $C/$r.envelope.json; done
+for r in memory long; do
+  PYTHONPATH=sim python3 sim/kltsim/reset_memory.py reduce \
+      $C/artifacts/$r/report.json $C/$r.envelope.json.gz
+done
 PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C
-gzip -9 $C/*.envelope.json       # the grader reads either form
 ```
+
+`reduce` keeps what grading reads from the tool's report: the counts, the
+environment and provenance blocks and, for each corner, its identity, status,
+diagnostics, job and the name and value of every measurement. It drops the
+coverage section and the per-measurement limit fields, which are most of a
+report of about 100 MB, and stores the SHA-256 of the full report in
+`reduced_from`. The grader also reads a full report saved as
+`<run>.envelope.json`.
 
 `grade` writes `results.json` beside the requests and the record under
 `reset-memory/records/`. It refuses to overwrite a record. Both runs are 270

@@ -234,7 +234,10 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("python3 sim/kltsim/reset_memory.py build $C")
     add("(cd $C && klt sim --batch-set memory.request.json long.request.json \\")
     add("    -o artifacts --wait-for-capacity 600)")
-    add("# copy artifacts/<run>/report.json to $C/<run>.envelope.json, then")
+    add("for r in memory long; do")
+    add("  PYTHONPATH=sim python3 sim/kltsim/reset_memory.py reduce \\")
+    add("      $C/artifacts/$r/report.json $C/$r.envelope.json.gz")
+    add("done")
     add("PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C")
     add("```")
     add("")
@@ -269,6 +272,9 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("")
     add("- Nothing about a laid-out circuit, and nothing with mismatch or noise on.")
     add("- No value between or outside the three common modes.")
+    add("- That a source stood still during a strobe more finely than its printed six "
+        "digits show (about 1.5 µV for a source near 0.5 V). Below that it rests on the "
+        "trim being measured off.")
     add("- The mirrored initialisation (`dout` high before the preceding strobe) was not run.")
     add("- The reference history is this repository's reading until the consumer answers.")
     add("- No verdict for R7 or R8. #26 forms the sum.")

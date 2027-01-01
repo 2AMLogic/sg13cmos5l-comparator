@@ -152,9 +152,21 @@ history at that point.
 | Corner applied | Temperature, supply, common mode, `C_s` and `V_FO` read back as requested |
 | Initialisation | `vinp − vinn` at the start of S1's ramp within ±2 % of −`V_FO`. `dout` ≤ 10 % and `doutb` ≥ 90 % at S1's capture |
 | Preceding decision (negative, positive) | `vinp − vinn` at the start of S2's ramp within ±2 % of ±`V_FO`. At S2's capture the latch nodes and both outputs show a decision of that sign |
-| Sources still | `cal` is zero and each source moves ≤ 1 nV from 1.0 ns before the ramp to the start of the falling ramp, for S2 and for S3 |
+| Sources still | `cal` is zero, and the largest and smallest value of each source agree as printed, from 1.0 ns before the ramp to the start of the falling ramp, for S2 and for S3. "As printed" is defined below |
 | Pins | Each pin within 1 mV of the common mode at `t0` |
 | Reset | `lp` and `ln` ≥ 90 % of supply at `t0` |
+
+**What the source check can show.** The simulator prints a measured value to
+six digits. Two extremes agree when they differ by no more than 1 nV plus 1.5
+units of the sixth digit. For a source near 0.5 V that unit is 1 µV, so the
+check shows a source that stepped by 1.5 µV or more and nothing finer. Below
+that, the claim that a source stands still rests on how it is built: its
+correction is a capacitor that only the trim current charges, and that
+current is `cal` times a finite gain, with `cal` measured at exactly zero.
+The differential level at the pins is read 1.0 ns before `t0` and at `t0`,
+and those two readings are small numbers that print to better than 1 pV.
+A measurement of each source's movement during the strobe at that resolution
+needs a deck change and is not in this campaign.
 
 ### Search
 
@@ -170,7 +182,8 @@ first finder's latch common mode falls through 75 % of supply. There the latch
 is still linear in its input, so the two held values extrapolate to the level
 that would give zero. The estimate is held on a capacitor before the bracket
 probes are programmed from it, and its span over their strobe is checked
-(≤ 1 nV).
+(the two extremes agree as printed; the estimate is below 1 µV in size, so
+that is finer than 1 pV wherever the check matters).
 
 **The estimate is not evidence.** It only places four probes. A bracket is
 read from decisions. A wrong estimate gives probes that all decide one way,
@@ -271,6 +284,32 @@ recorded as such. What they changed:
 A 12-unit pilot on the fleet (three corners, two cases) was submitted and
 cancelled: it waited 600 s for capacity and never launched. The slow corners
 were therefore not seen before the graded run.
+
+## Changed after campaign units were read
+
+The campaign decks were built from commit `67a5bf3` and did not change. The
+grader changed twice while the campaign was running. Both changes are stated
+here because they were made after results had been seen.
+
+- **Full overdrive read-back**, before any campaign unit was read. The grader
+  compared the printed `V_FO` with the formula to 1 µV. A six-digit value of
+  about 1 V cannot agree that closely, so every unit was withheld. The
+  comparison is now relative, one part in 10⁵. Found on a single local unit.
+- **Source stillness**, after the first 90 `long` units were read. The grader
+  compared the printed extremes of each source to 1 nV. One unit
+  (sf, 125 °C, 1.32 V, 10.15 pF, 0.500 V, negative long-reset history) was
+  withheld because a source at −1.09215 mV printed as −1.09215 and −1.09216
+  mV. That is one unit of the sixth digit, not a movement the data can show.
+  The same comparison passed every source near 0.5 V without being able to
+  see less than 1 µV there. The rule is now the one in the table above. The
+  change moved that one history from withheld to valid and changed no other
+  of the 90 units. It makes the check weaker than first written, and the
+  first wording claimed more than the printed values support.
+
+Two further changes do not touch a grade. A unit with no simulation result is
+now listed with the diagnostic the tool gave (for example a shard that never
+launched), and the stored envelope is a reduced copy of the tool's report
+(see the bench README), with the SHA-256 of the full report kept inside it.
 
 ## Alternatives considered
 

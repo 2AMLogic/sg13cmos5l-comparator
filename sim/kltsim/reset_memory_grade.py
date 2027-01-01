@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from kltsim import reset_memory as rm
@@ -75,6 +76,20 @@ def change(reference: tuple[float, float], after: tuple[float, float]) -> dict:
     return {"signed": [c - b, d - a], "L": max(0.0, c - b, a - d), "U": max(d - a, b - c)}
 
 
+def printed_step(value: float) -> float:
+    """One unit of the sixth significant digit of a printed ``.meas`` value."""
+    return 0.0 if value == 0 else 10.0 ** (math.floor(math.log10(abs(value))) - 5)
+
+
+def moved(high: float, low: float) -> bool:
+    """Whether a held level moved, as far as its two printed extremes can show.
+
+    A ``.meas`` value carries six digits, so two readings of one level can differ
+    by one unit of the last digit. Movement below that step is not visible here.
+    """
+    return high - low > STILL_V + 1.5 * max(printed_step(high), printed_step(low))
+
+
 def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> list[str]:
     """Why a probe does not qualify. Empty when it does."""
     cfg, bad = rm.HISTORIES[history], []
@@ -96,7 +111,7 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         bad.append("initialising decision did not leave dout low")
     if arm["cal_max"] != 0:
         bad.append("trim on during the probed strobe")
-    if max(arm["sp_max"] - arm["sp_min"], arm["sn_max"] - arm["sn_min"]) > STILL_V:
+    if moved(arm["sp_max"], arm["sp_min"]) or moved(arm["sn_max"], arm["sn_min"]):
         bad.append("a source moved during the probed strobe")
     if max(abs(arm["vp_t0"] - vcm), abs(arm["vn_t0"] - vcm)) > PIN_CM_V:
         bad.append("a pin is more than 1 mV from the common mode at t0")
@@ -116,8 +131,8 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
             bad.append("preceding decision missing or of the wrong sign")
         if arm["cal_s2_max"] != 0:
             bad.append("trim on during the preceding strobe")
-        if max(arm["sp_s2_max"] - arm["sp_s2_min"],
-               arm["sn_s2_max"] - arm["sn_s2_min"]) > STILL_V:
+        if (moved(arm["sp_s2_max"], arm["sp_s2_min"])
+                or moved(arm["sn_s2_max"], arm["sn_s2_min"])):
             bad.append("a source moved during the preceding strobe")
     return bad
 
@@ -143,7 +158,7 @@ def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float
         nodes = [(values.get(f"{p['arm']}_np_t0"), values.get(f"{p['arm']}_nn_t0")) for p in probes]
         out["imbalance_mv"] = [None if None in n else (n[0] - n[1]) * 1e3 for n in nodes]
     span = (values.get(f"{history}_est_max"), values.get(f"{history}_est_min"))
-    if None in span or span[0] - span[1] > STILL_V:
+    if None in span or moved(span[0], span[1]):
         failed.append("the estimate moved while bracket probes were programmed from it")
     if failed:
         out.update({"low": None, "high": None, "valid": False, "unresolved": [],
@@ -235,6 +250,34 @@ def load_envelope(campaign: Path, run: str) -> dict | None:
     return None
 
 
+def reduce_envelope(source: Path, target: Path) -> str:
+    """Write the part of a ``klt sim`` report that grading reads, gzip-compressed.
+
+    Kept: the counts, ``environment``, ``provenance`` and, for every corner, its
+    identity, status, exit code, diagnostics, job id and each measurement's name
+    and value. Dropped: the ``coverage`` section, the top-level measurement
+    summary and the per-measurement limit fields, none of which holds a number
+    that is not also in a kept field. Returns the SHA-256 of the full report.
+    """
+    raw = source.read_bytes()
+    full = json.loads(raw)
+    keep = {k: v for k, v in full.items() if k not in ("coverage", "measurements", "corners")}
+    keep["corners"] = [
+        {**{k: v for k, v in corner.items() if k not in ("measurements", "artifacts")},
+         "measurements": [{"name": m["name"], "value": m.get("value")}
+                          for m in corner.get("measurements") or []]}
+        for corner in full.get("corners") or []]
+    digest = hashlib.sha256(raw).hexdigest()
+    keep["reduced_from"] = {"sha256": digest, "bytes": len(raw),
+                            "dropped": ["coverage", "measurements",
+                                        "corners[].artifacts",
+                                        "corners[].measurements[] fields other than name and value"]}
+    with open(target, "wb") as raw_out, gzip.GzipFile(
+            filename="", fileobj=raw_out, mode="wb", compresslevel=9, mtime=0) as handle:
+        handle.write(json.dumps(keep, separators=(",", ":")).encode())
+    return digest
+
+
 def unit_key(process: str, vdd: float, temp: float, cs_pf: float, vcm: float) -> str:
     return f"{process}/{temp:g}/{vdd:.2f}/{cs_pf:.2f}/{vcm:.3f}"
 
@@ -255,8 +298,10 @@ def corner_values(envelope: dict) -> dict[str, dict]:
         key = unit_key(corner["process"].removeprefix("mos_"), supply["vsup"],
                        corner["temperature_c"], params["cs"] * 1e12, params["dut_vcm"])
         values = {m["name"]: m.get("value") for m in corner.get("measurements") or []}
+        codes = sorted({d.get("code") for d in corner.get("diagnostics") or []
+                        if d.get("severity") == "error" and d.get("code")})
         out[key] = {"status": corner.get("status"), "values": values,
-                    "exit": corner.get("engine_exit_code")}
+                    "exit": corner.get("engine_exit_code"), "codes": codes}
     return out
 
 
@@ -267,7 +312,8 @@ def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, 
     v = corner["values"]
     process, vdd, temp, cs_pf, vcm = unit
     if corner["exit"] not in (0, None) or v.get("vdd_meas") is None:
-        return None, f"simulation did not complete (status {corner['status']})"
+        why = ", ".join(corner.get("codes") or []) or f"status {corner['status']}"
+        return None, f"no simulation result ({why})"
     applied = (abs(v["vdd_meas"] - vdd) < 1e-6 and abs(v["temp_meas"] - temp) < 1e-3
                and abs(v["vcm_meas"] - vcm) < 1e-6 and abs(v["cs_pf"] - cs_pf) < 1e-4)
     if not applied:
