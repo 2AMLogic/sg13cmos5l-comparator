@@ -687,6 +687,16 @@ def _row(point: str, s: dict) -> str:
             f"{_f(st.get('U_mv'), 2)} | {s['verdict']['target']} | {s['verdict']['stretch']} |")
 
 
+def _series_word(e: dict) -> str:
+    """pass, FAIL, or not complete when some baseline draws have not returned
+    and the pairs that exist do not contradict the expected shift."""
+    if e["pass"]:
+        return "pass"
+    agrees = (e["mean_shift_mv"] is None
+              or abs(e["mean_shift_mv"] - e["expected_shift_mv"]) <= SERIES_TOL_MV)
+    return "not complete, so no pass" if e["unpaired"] and agrees else "FAIL"
+
+
 TABLE_HEAD = ("| point | requested | usable | failed | at an edge | other unusable | not run | "
               "step (mV) | μ (mV) | σ_raw (mV) | 95 % interval of σ_raw (mV) | L (mV) | U (mV) | "
               "15 mV | 8 mV |\n"
@@ -778,8 +788,7 @@ def tables(summary: dict) -> str:
             out.append(f"- **Known offset** (`{part}`, `{pt}`, +{parts[part]['series_uv'] / 1000:g} mV "
                        f"in series with `vinp`): mean shift {_f(e['mean_shift_mv'], 4)} mV, expected "
                        f"{e['expected_shift_mv']:+.3f} mV; per-draw shifts {e['shift_counts_mv']}; "
-                       f"{e['paired']} paired, {e['unpaired']} unpaired; "
-                       f"{'pass' if e['pass'] else 'FAIL'}.")
+                       f"{e['paired']} paired, {e['unpaired']} unpaired; {_series_word(e)}.")
     for role in ("cm", "rerun"):
         for part, pts in c[role].items():
             for pt, e in pts.items():

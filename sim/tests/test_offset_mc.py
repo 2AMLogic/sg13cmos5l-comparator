@@ -275,6 +275,13 @@ class ReduceTest(unittest.TestCase):
                                                 "limit": "shared_vcpu_budget", "message": "m"}}))
             s = offset.reduce(campaign)
             self.assertEqual(s["parts_refused"]["ctl_series"]["code"], "batch_no_capacity")
+            word = offset._series_word
+            half = {"pass": False, "mean_shift_mv": -0.5, "expected_shift_mv": -0.5, "unpaired": 100}
+            self.assertEqual(word(half), "not complete, so no pass")
+            self.assertEqual(word({**half, "mean_shift_mv": None}), "not complete, so no pass")
+            self.assertEqual(word({**half, "mean_shift_mv": -0.4}), "FAIL")
+            self.assertEqual(word({**half, "unpaired": 0, "mean_shift_mv": -0.45}), "FAIL")
+            self.assertEqual(word({**half, "unpaired": 0, "pass": True}), "pass")
             self.assertNotIn("ctl_series", s["parts"])
             gone = s["points"]["main.tt"]["tt_27c_1.32v"]
             self.assertEqual((gone["not_run"], gone["failed"], gone["usable"]), (200, 0, 0))
