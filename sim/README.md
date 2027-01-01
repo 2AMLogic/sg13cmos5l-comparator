@@ -104,12 +104,42 @@ per-corner decks and logs stay local.
 
 ## Finger and junction bench (`latchgeom/`)
 
-`latchgeom/` separates the finger count from the junction sizes on the
-regeneration bench (`separate.py`, three corners named before the run, four
-legs), ranks the internal nodes by 1 fF (`rank_nodes` request), and writes the
-record (`record.py`). `probe.py` is a one-corner local probe of a finger plan.
-The finger plan itself lives in `design/geometry.py` and feeds
-`design/netlist.py` and `layout/core/generate.py` (DR-0003).
+See the [correction record](latchgeom/records/20270101-mirror.md) for the
+MT controls, fixed-mirror plan choice and two-direction core comparison.
+The original regeneration bench above times rising `dout` only. For rows
+6–8 use `layout/core/bench.py`, which measures both directions on the
+per-finger DUT, extracted devices and wired core. `record.py` checks the
+states, pairs delays by direction and applies the bounds per point.
+
+From the root, build fresh **batch** requests for the three named corners,
+the 39-point 1 fF sweep and the 45-point core comparison.
+
+```sh
+source sim/env.sh
+python3 sim/latchgeom/separate.py sim/build/geometry
+python3 layout/core/bench.py sim/build/geometry
+(cd sim/build/geometry && klt sim --batch-set *.request.json -o artifacts \
+  --require-pdk-match --wait-for-capacity 600)
+```
+
+Keep grids on the fleet when capacity or credentials are unavailable.
+For a single ss/−40 °C/1.32 V diagnostic, pass `--probe` to either builder
+in a fresh directory. `python3 sim/latchgeom/probe.py <directory>` writes
+the switch control at that point. For each probe, run
+`klt sim NAME.request.json -o artifacts/NAME --report-out NAME.json --max-workers 1`
+in its directory with NAME set to `comparison`, `core` or `switch`.
+
+Rebuild the correction tables from the preserved envelopes with the
+following command. Choose an unused output path for each run.
+
+```sh
+M=sim/latchgeom/campaigns/20270101-mirror
+L=layout/core/campaigns
+python3 sim/latchgeom/record.py "$M/comparison.json" sim/build/geometry-tables.md \
+  --switch "$M/switch.json" --core "$L/20270101-matched/core.json" \
+  --core "$L/20270101-balanced/core.json" \
+  --rank sim/latchgeom/campaigns/20270101-separation/local/rank_nodes.json
+```
 
 ## Refusals
 

@@ -10,42 +10,35 @@ shared by two neighbours except the two end columns. The node named by
 ``ENDS`` occupies the end columns and so carries one column more than the
 other node; every other node gets the shared (fewer, smaller) junctions.
 
-Perimeter convention (``klt extract --deck sg13cmos5l`` on this strip,
-issue #4): every column, shared or not, counts its full perimeter
-``2 (w/ng + SD_W_UM)``, a shared one on each of its two fingers; its area
-``SD_W_UM w/ng`` is split between them. So a node's perimeter is
-``columns x 2 (w/ng + SD_W_UM)`` and its area ``columns x SD_W_UM w/ng``.
+The extractor splits both area and perimeter of a shared column equally
+between adjacent fingers. A card's source is the column to its left, even
+when that is the schematic drain. Keep that orientation in the timing DUT.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 SD_W_UM = 0.50
 Z1_UM = 0.34  # PDK subckt: an ng=1 card with as=0 gets as = w*z1, ps = 2(w+z1)
 
-#: instance -> fingers. The fewest that keep every finger within the
-#: model's characterised width (sg13g2_moslv_mod.lib: W = 0.15 .. 10 um):
-#: the separation bench (sim/latchgeom/records/) shows the finger count
-#: alone costs the latch 0.6 to 1.2 ns, and the shared junctions save
-#: only 15 ps, so a 40 uM device is 4 x 10 um and everything else is one
-#: finger except the 12 um input pair (2 x 6 um).
+GROUPED = Path(__file__).with_name("comparator.spice")
+EXPANDED = GROUPED.with_name("comparator.fingers.spice")
+
+# MT matches the 10 um reference finger. Compare other counts at that bias
+# with one card per physical finger (DR-0003).
 FINGERS = {
     "MT": 4, "MSW": 4,
     "M1": 2, "M2": 2,
-    "M3": 1, "M4": 1, "M5": 1, "M6": 1,
-    "M7": 1, "M8": 1, "M9": 1, "M10": 1,
+    "M3": 4, "M4": 4, "M5": 4, "M6": 4,
+    "M7": 4, "M8": 4, "M9": 2, "M10": 2,
 }
 
 #: instance -> the node ("s" or "d") that sits at the strip ends. The other
 #: node is internal: it gets the shared junctions.
-ENDS = {
-    "MT": "s", "MSW": "s",
-    "M1": "d", "M2": "d",
-    "M3": "s", "M4": "s", "M5": "s", "M6": "s",
-    "M7": "s", "M8": "s", "M9": "s", "M10": "s",
-}
+ENDS = dict.fromkeys(FINGERS, "s")  # share np/nn, ln/lp, tmid and tail
 
 
 @dataclass(frozen=True)
@@ -88,7 +81,7 @@ def ng1_auto(w_m: float) -> Junction:
                     2 * (w_m + Z1_UM * 1e-6), 2 * (w_m + Z1_UM * 1e-6))
 
 
-CARD = re.compile(r"^(X[A-Z]+\d*)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(sg13_lv_[np]mos)\s+"
+CARD = re.compile(r"^(X[A-Z]+\d*(?:_F\d+)?)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(sg13_lv_[np]mos)\s+"
                   r"w=(\S+)\s+l=(\S+)\s+ng=(\d+)\s+m=(\d+)(.*)$")
 
 
@@ -108,7 +101,7 @@ class Card:
 
     @property
     def in_core(self) -> bool:
-        return self.name.removeprefix("X") in FINGERS
+        return self.name.removeprefix("X").partition("_F")[0] in FINGERS
 
 
 def parse(line: str) -> Card | None:
@@ -135,35 +128,42 @@ def render(c: Card, ng: int, j: Junction | None) -> str:
             f"w={c.w * 1e6:g}u l={c.l * 1e6:g}u ng={ng} m={c.m}{geom}{c.tail}")
 
 
-def apply(netlist: str, fingers: bool, junctions: bool) -> tuple[str, list[str]]:
-    """Rewrite every core card of ``netlist``.
+def finger_cards(c: Card, ng: int, ends: str) -> list[str]:
+    """Emit one ng=1 card per gate, from left to right across the strip."""
+    if ng < 1 or ends not in ("s", "d") or c.m != 1:
+        raise ValueError(f"unsupported strip for {c.name}")
+    width = c.w / ng
+    area = SD_W_UM * 1e-6 * width
+    perimeter = 2 * (width + SD_W_UM * 1e-6)
+    left, right = (c.s, c.d) if ends == "s" else (c.d, c.s)
+    cards = []
+    for i in range(ng):
+        ls = 1 if i == 0 else 0.5
+        rs = 1 if i == ng - 1 else 0.5
+        j = Junction(area * ls, area * rs, perimeter * ls, perimeter * rs)
+        finger = replace(c, name=f"{c.name}_F{i+1}", s=left, d=right, w=width)
+        cards.append(render(finger, 1, j))
+        left, right = right, left
+    return cards
 
-    fingers: use the drawn finger count, else keep ng=1.
-    junctions: use the drawn junction sizes, else the ng=1 sizes the PDK
-    computes (so that the fingers-only leg keeps the baseline junctions).
-    """
-    out, used = [], []
+
+def expand(netlist: str, counts: dict[str, int], ends: dict[str, str]) -> str:
+    """Expand a grouped export or a candidate with the same topology."""
+    out = []
+    used = set()
     for line in netlist.splitlines():
         c = parse(line)
         if c is None or not c.in_core:
             out.append(line)
             continue
         key = c.name.removeprefix("X")
-        used.append(key)
-        ng = FINGERS[key] if fingers else 1
-        j = strip(FINGERS[key], c.w * 1e6, ENDS[key]) if junctions else ng1_auto(c.w)
-        out.append(render(c, ng, j))
-    return "\n".join(out) + "\n", used
-
-
-def drawn(netlist: str) -> str:
-    """The graded form: drawn fingers and drawn junctions."""
-    return apply(netlist, True, True)[0]
-
-
-def ng1_values(netlist: str) -> dict[str, Junction]:
-    return {c.name.removeprefix("X"): ng1_auto(c.w)
-            for line in netlist.splitlines() if (c := parse(line)) and c.in_core}
+        if key in used or key not in counts:
+            raise ValueError(f"expected one grouped card for {key}")
+        used.add(key)
+        out.extend(finger_cards(c, counts[key], ends[key]))
+    if used != set(FINGERS):
+        raise ValueError(f"incomplete core: {sorted(used)}")
+    return "\n".join(out) + "\n"
 
 
 def drawn_values(netlist: str) -> dict[str, tuple[int, Junction]]:

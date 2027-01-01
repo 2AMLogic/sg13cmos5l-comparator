@@ -3,10 +3,10 @@
 Benches contain no comparator netlist. [`sim/dut.json`](../dut.json) binds
 one, and `sim/harness/dut.py` loads and checks it.
 
-Bound today: [`design/comparator.spice`](../../design/comparator.spice),
-generated from `design/comparator*.sch` by `design/netlist.py`,
-`provenance: schematic` (ported from `sg13g2-comparator`, see
-[DR-0002](../../spec/decision-records/0002-reuse-sg13g2-latch.md)).
+The bound schematic is [`design/comparator.fingers.spice`](../../design/comparator.fingers.spice).
+`design/netlist.py` generates it from the [ported schematic](../../spec/decision-records/0002-reuse-sg13g2-latch.md)
+and the [drawn geometry](../../spec/decision-records/0003-finger-and-junction-netlist.md).
+Each core gate uses one card, as in the extraction.
 
 ## Interface contract
 

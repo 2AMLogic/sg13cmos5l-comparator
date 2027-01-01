@@ -1,61 +1,56 @@
 #!/usr/bin/env python3
-"""One-corner local probe of a finger plan on the regeneration bench.
+"""Write a single-corner MSW control for the grouped versus split card gap.
 
-    python3 sim/latchgeom/probe.py <out> <process> <temp> <supply> NG=.. [NG=..]
-
-Debug probe only (one corner, local backend). ``NAME=ng`` overrides the
-plan's finger count for that device; devices not named keep design/geometry.py.
+The off-state drain traverses 0.4 V with equal and opposite ramps. Subtract
+the currents to cancel leakage. After the ramp the gate goes to VDD for an
+on-current control. The small-area pair changes AD alone.
 """
 
-from __future__ import annotations
-
 import json
-import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
-from design import geometry as geo  # noqa: E402
-from harness import dut as dut_mod  # noqa: E402
-from kltsim import build as bench  # noqa: E402
+from kltsim import build
+
+from design import geometry as geo
+from latchgeom import timing
 
 
-def main(argv: list[str]) -> int:
-    out = Path(argv[0])
+def variants():
+    card = next(geo.parse(s) for s in geo.GROUPED.read_text().splitlines() if s.startswith("XMSW "))
+    j = geo.strip(4, 40, "s")
+    yield "strip", geo.finger_cards(card, 4, "s")
+    for suffix, area in (("", j.ad), ("_small", j.ad / 100)):
+        yield "group" + suffix, [geo.render(card, 4, replace(j, ad=area))]
+        part = geo.Junction(j.as_ / 4, area / 4, j.ps / 4, j.pd / 4)
+        yield "equal" + suffix, [
+            geo.render(replace(card, name=f"XSW{i}", w=card.w / 4), 1, part) for i in range(4)]
+
+
+def main(out):
+    req = build.request_for("switch", "regeneration", False, "1p 6n 0 1p")
+    req.update(backend="local", corners=timing.units(timing.CORNERS[:1]), measurements=[])
+    body = ["* MSW control", ".options reltol=1e-5 abstol=1e-14 vntol=1e-9",
+            "vsup vdd 0 1.2", "vsupa vdda 0 1.2", "Vstep step 0 pwl(0 0 4n 0 4.1n 1)",
+            "Bclk clk 0 v='v(vdd)*v(step)'", "Btchk tcheck 0 v='temper'"]
+    for name, cards in variants():
+        body.extend([f".subckt {name} tail clk tmid vss", *cards, ".ends",
+                     f"V{name} d_{name} 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)",
+                     f"X{name} d_{name} clk 0 0 {name}"])
+        for phase, at in (("up", 1.5), ("down", 2.5), ("on", 5.5)):
+            req["measurements"].append(timing.measurement(
+                f"{name}_{phase}", f"find i(v{name}) at={at}n", "A"))
+        req["measurements"].append(timing.measurement(
+            f"{name}_ff", f"param='({name}_down-{name}_up)*5e6'", "fF"))
     out.mkdir(parents=True, exist_ok=True)
-    process, temp, supply = argv[1], float(argv[2]), float(argv[3])
-    for override in argv[4:]:
-        name, ng = override.split("=")
-        geo.FINGERS[name] = int(ng)
-    dut = dut_mod.load()
-    text, _ = geo.apply(dut.netlist_bytes.decode(), True, True)
-    spec = json.loads((bench.HERE / "benches" / "regeneration.measurements.json").read_text())
-    pin = json.loads((REPO / "sim" / "pdk.json").read_text())
-    body = "\n".join([f"* probe", *dut.param_lines(), "", text,
-                      (bench.HERE / "benches" / "regeneration.circuit.spice").read_text()])
-    (out / "probe.body.spice").write_text(body)
-    request = {"engine": "ngspice", "netlist": "probe.body.spice", "backend": "local",
-               "models": {"pdk": pin["pdk"], "lib": pin["model_lib"]},
-               "corners": {"units": [{"process": f"mos_{process}", "temperature_c": temp,
-                                      "supply_v": {"vsup": supply, "vsupa": supply}}]},
-               "analysis": {"kind": "tran", "args": bench.STEP},
-               "measurements": spec["measurements"],
-               "options": {"timeout_s": 120, "osdi_preload": [{"pdk_relative": r} for r in pin["osdi_preload"]]}}
-    (out / "probe.request.json").write_text(json.dumps(request, indent=1))
-    subprocess.run(["klt", "sim", "probe.request.json", "--backend", "local", "--max-workers", "1",
-                    "--timeout-s", "120", "-o", "probe", "--report-out", "probe.json"],
-                   cwd=out, stdout=subprocess.DEVNULL, check=False)
-    e = json.loads((out / "probe.json").read_text())
-    m = {x["name"]: x.get("value") for x in e["corners"][0]["measurements"]}
-    print(f"{process}/{temp}/{supply:.2f} td50={m['td_od50_ns']:.4f} td1={m['td_od1_ns']:.4f} "
-          f"td01={m['td_od01_ns']:.4f} tau={m['tau_ps']:.1f} end50={m['dout_od50_end']:.2f} "
-          f"end01={m['dout_od01_end']:.2f} fingers={dict(geo.FINGERS)}")
-    return 0
+    (out / req["netlist"]).write_text("\n".join(body) + "\n")
+    (out / "switch.request.json").write_text(json.dumps(req, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    main(Path(sys.argv[1]))

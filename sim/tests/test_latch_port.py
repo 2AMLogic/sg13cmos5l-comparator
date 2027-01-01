@@ -8,10 +8,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
 
-from design import geometry as geo  # noqa: E402
-from harness import dut  # noqa: E402
-from kltsim import build, compare  # noqa: E402
+from harness import dut
+from kltsim import build, compare
+
+from design import geometry as geo
+from layout.core import stitch
 
 PORTED = REPO / "design" / "comparator.spice"
 SOURCE = REPO / "design" / "reference" / "sg13g2-comparator-d0e54c9.spice"
@@ -27,8 +30,12 @@ def cards(path: Path) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     name = None
     for raw in path.read_text().splitlines():
-        line = " ".join(t for t in raw.split() if not t.startswith(GEOMETRY))
-        line = re.sub(r"\bng=\d+", "ng=1", line)
+        card = geo.parse(raw)
+        core = name == "comparator" and card and card.in_core
+        ignored = GEOMETRY if core else ("mm_ok=",)
+        line = " ".join(t for t in raw.split() if not t.startswith(ignored))
+        if core:
+            line = re.sub(r"\bng=\d+", "ng=1", line)
         if line.lower().startswith(".subckt"):
             name = line.split()[1]
             out[name] = [line]
@@ -65,15 +72,38 @@ class LatchPortTest(unittest.TestCase):
             self.assertRegex(sch, rf"name={name} model=\S+ w=\S+ l=\S+ ng={ng} m=1 ")
 
     def test_plan_matches_extracted_core(self):
-        """Finger counts and summed junction sizes of layout/core's extraction."""
+        """Check actual cards as well as counts. Totals alone missed the timing gap."""
+        text = dut.load().netlist_bytes.decode()
+        self.assertEqual(text, geo.expand(PORTED.read_text(), geo.FINGERS, geo.ENDS))
+        extracted = (REPO / "layout/core/core.devonly.spice").read_text().splitlines()[1:]
+        self.assertEqual(stitch.compare_fingers(text, extracted), [])
+        # Move area between two fingers while preserving the total.
+        changed = extracted.copy()
+        changed[0] = changed[0].replace("as=5p", "as=4p")
+        changed[2] = changed[2].replace("as=2.5p", "as=3.5p")
+        self.assertTrue(stitch.compare_fingers(text, changed))
         report = json.loads((REPO / "layout/core/extracted_check.json").read_text())
         self.assertEqual(report["mismatches"], [])
-        self.assertEqual(sum(d["fingers"] for d in report["devices"].values()), 20)
+        self.assertEqual(report["dut_sha256"], dut.load().netlist_sha256)
+        self.assertEqual({k: d["fingers"] for k, d in report["devices"].items()}, geo.FINGERS)
+
+    def test_reference_width_and_input_sharing(self):
+        exported = PORTED.read_text().splitlines()
+        cards = {c.name: c for s in exported if (c := geo.parse(s))}
+        ref, mt = cards["XMB"], cards["XMT"]
+        self.assertEqual((ref.ng, mt.ng), (1, 4))
+        self.assertEqual((mt.w / mt.ng, mt.l), (ref.w, ref.l))
+        for key in ("M1", "M2"):
+            card = cards["X" + key]
+            junction = geo.strip(card.ng, card.w * 1e6, geo.ENDS[key])
+            self.assertEqual(card.s, "tail")
+            self.assertLess(junction.ad, junction.as_)
+            self.assertLess(junction.pd, junction.ps)
 
     def test_schematics_use_only_cmos5l_device_symbols(self):
         symbols = set()
         for path in (REPO / "design").glob("*.sch"):
-            symbols |= set(re.findall(r"^C \{([^}]*)\}", path.read_text(), re.M))
+            symbols |= set(re.findall(r"^C \{([^}]*)\}", path.read_text(), re.MULTILINE))
         pdk = {s for s in symbols if "/" in s and not s.startswith("devices/")}
         self.assertEqual(pdk, {"sg13cmos5l_pr/sg13_lv_nmos.sym",
                                "sg13cmos5l_pr/sg13_lv_pmos.sym"})

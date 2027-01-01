@@ -21,23 +21,38 @@ klt extract comparator_core.gds --deck sg13cmos5l --parasitics \
 python3 stitch.py                                   # core.pex.spice, core.devonly.spice, extracted_check.json
 ```
 
-`klt drc --deck sg13cmos5l` is a curated subset (45 rules); it reports 14
-foundry rules it does not enforce (Act.c/d, Cnt.f/j, Gat.c/f, M1.c1/d,
-OffGrid.Metal1, Sal.b, pSD.i/j), so a clean run is not full PDK DRC. The
+`klt drc --deck sg13cmos5l` checked 33 of the 45 curated rules and skipped
+12 for unused upper layers. It names 14 unenforced foundry rules (Act.c/d,
+Cnt.f/j, Gat.c/f, M1.c1/d, OffGrid.Metal1, Sal.b, pSD.i/i1/j/j1). The
+[coverage report](core/comparator_core.drc.json) calls that list partial.
+LVS and full PDK DRC remain outstanding. The
 deck reads net names from the `.pin` layers by default; this layout labels
 nets on `.text`, hence the three `--label-layer` options.
 
-`stitch.py` binds every extracted finger to its schematic device by flavour,
-gate net and drain/source pair, and checks the summed `as/ad/ps/pd` and the
-finger count of each device against `design/geometry.py`
-(`extracted_check.json`, 0 mismatches at this writing). `vsubs` is mapped to
-`vss`: the p-tap bars tie `vss` to the substrate and the extractor keeps
-that tie as a separate global.
+`stitch.py` checks each physical card against the timing DUT, including
+terminal order, geometry and multiplicity. It also binds every extracted
+finger to its strip by flavour, gate and drain/source pair to check counts
+and summed `as/ad/ps/pd`. The [report](core/extracted_check.json) gives
+40 fingers, 12 devices and zero mismatches. The p-tap bars tie the substrate
+to `vss`, so the stitched network maps the extractor's `vsubs` to `vss`.
 
-Extraction model (first order, the deck's own coefficients): one ground
-capacitor per net, net-to-net capacitors for vertical overlaps, one star
-resistance per terminal. Lateral coupling, via resistance and diffusion/poly
-parasitics are not modelled, so post-layout delay may read low.
+The first-order extraction used klt 0.10.19.dev113+g1c500df0554f and KLayout
+0.30.14. The `sg13cmos5l` deck's `PARASITICS` coefficients for the metals
+present in the core are below.
+
+| Layer | Sheet resistance (Ω/sq) | Ground area (fF/µm²) | Perimeter (fF/µm) |
+|---|---:|---:|---:|
+| Metal1 | 0.110 | 0.035015 | 0.039488 |
+| Metal2 | 0.088 | 0.018180 | 0.035540 |
+| Metal3 | 0.088 | 0.011994 | 0.030657 |
+
+Both adjacent metal pairs use 0.067225 fF/µm² of vertical overlap.
+The extraction uses one ground capacitor per net, explicit overlap
+couplings and a star resistance per terminal (161 R and 34 C total).
+No critical nets or distributed RC were requested. Lateral coupling,
+via resistance and diffusion/poly parasitics are omitted, so delay may
+read low. The [timing study](../sim/latchgeom/records/20270101-mirror.md)
+compares the two routing choices.
 
 ## Toolchain smoke check
 

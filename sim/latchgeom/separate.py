@@ -1,142 +1,99 @@
 #!/usr/bin/env python3
-"""Build the finger/junction separation and node-ranking requests.
+"""Build the controlled comparisons and (batch only) 1 fF sensitivity sweep.
 
-    source sim/env.sh
     python3 sim/latchgeom/separate.py sim/latchgeom/campaigns/<id>
+    klt sim --batch-set *.request.json -o artifacts --require-pdk-match
 
-Writes, into the campaign directory, the four separation legs
-(``separate_<leg>.body.spice`` + ``.request.json``), each at three named
-corners, and the node-ranking request (``rank_nodes.*``): the both-leg
-netlist with a probe capacitor on every internal node, swept one node at a
-time with 1 fF through ``corners.units``. All on the regeneration bench of
-``sim/kltsim/benches``.
-
-Submit from the campaign directory:
-
-    klt sim --batch-set *.request.json -o artifacts --require-pdk-match \\
-        --wait-for-capacity 600
+--probe writes only a one-corner comparison for debugging. The historical
+plans stay fixed when the plan selected for manufacture changes.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
-from harness import dut as dut_mod  # noqa: E402
-from kltsim import build as bench  # noqa: E402
-from design import geometry as geo  # noqa: E402
+from harness import dut
+from kltsim import build
 
-#: Named before the runs (issue #4, curator check 1).
-CORNERS = [("ss", -40, 1.32), ("ss", -40, 1.08), ("tt", 27, 1.20)]
+from design import geometry as geo
+from latchgeom import timing
 
-LEGS = {  # leg -> (fingers, junctions)
-    "baseline": (False, False),
-    "fingers": (True, False),
-    "junctions": (False, True),
-    "both": (True, True),
+SIBLING = {
+    "MT": 8, "MSW": 8, "M1": 4, "M2": 4,
+    "M3": 4, "M4": 4, "M5": 4, "M6": 4,
+    "M7": 4, "M8": 4, "M9": 2, "M10": 2,
 }
-
-#: Internal nodes of the ``comparator`` core, in schematic order.
+ONE = dict.fromkeys(SIBLING, 1)
+MINIMUM = dict(ONE, MT=4, MSW=4, M1=2, M2=2)
+SHARED = dict.fromkeys(SIBLING, "s")
+OLD_ENDS = dict(SHARED, M1="d", M2="d")
 NODES = ["tmid", "tail", "np", "nn", "ln", "lp", "lnb", "lpb", "na", "nb", "dout", "doutb"]
-PROBE_F = 1e-15
 
 
-def units_request(name: str, netlist: str, spec: dict, pin: dict) -> dict:
-    measurements = spec["measurements"]
+def grouped(text, counts, junctions=None):
+    """The original grouped-card experiment, with independent ng and junctions."""
+    out = []
+    for line in text.splitlines():
+        c = geo.parse(line)
+        if c and c.in_core:
+            key = c.name[1:]
+            j = (geo.ng1_auto(c.w) if junctions is None else
+                 geo.strip(junctions[key], c.w * 1e6, OLD_ENDS[key]))
+            line = geo.render(c, counts[key], j)
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def comparisons(text):
+    matched = dict(SIBLING, MT=4)
     return {
-        "engine": "ngspice",
-        "netlist": netlist,
-        "netlist_source": "schematic",
-        "backend": "batch",
-        "models": {"pdk": pin["pdk"], "lib": pin["model_lib"]},
-        "corners": {"units": [
-            dict(process=f"mos_{p}", temperature_c=t,
-                 supply_v={"vsup": v, "vsupa": v}, params=params)
-            for (p, t, v), params in UNITS]},
-        "analysis": {"kind": "tran", "args": bench.STEP},
-        "measurements": measurements,
-        "options": {
-            "timeout_s": spec["options"]["timeout_s"],
-            "keep_artifacts": True,
-            "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
-        },
+        "baseline": grouped(text, ONE),
+        "mt": grouped(text, dict(ONE, MT=8)),
+        "others": grouped(text, dict(SIBLING, MT=1)),
+        "fingers": grouped(text, SIBLING),
+        "junctions": grouped(text, ONE, SIBLING),
+        "both": grouped(text, SIBLING, SIBLING),
+        "old_group": grouped(text, MINIMUM, MINIMUM),
+        "old_split": geo.expand(text, MINIMUM, OLD_ENDS),
+        "minimum": geo.expand(text, MINIMUM, SHARED),
+        "matched": geo.expand(text, matched, SHARED),
+        "mixed": geo.expand(text, dict(matched, MSW=4, M1=2, M2=2), SHARED),
     }
 
 
-UNITS: list[tuple[tuple, dict]] = []
+def ranking(out: Path):
+    """One probe at a time on the actual per-finger DUT."""
+    binding = dut.load()
+    body = build.body_for("rank_nodes", "regeneration", False, binding)
+    probes = [f"Cprobe_{n} {n} 0 {{c_{n}}}" for n in NODES]
+    params = [f".param c_{n}=0" for n in NODES]
+    body = body.replace(".ends", "\n".join([*probes, ".ends"]), 1)
+    body = body.replace(".subckt comparator ", "\n".join([*params, ".subckt comparator "]), 1)
+    req = build.request_for("rank_nodes", "regeneration", False, build.STEP)
+    units = timing.units(timing.CORNERS)["units"]
+    req["corners"] = {"units": units + [
+        dict(unit, params={f"c_{n}": 1e-15}) for n in NODES for unit in units]}
+    (out / req["netlist"]).write_text(body)
+    (out / "rank_nodes.request.json").write_text(json.dumps(req, indent=2) + "\n")
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        raise SystemExit(__doc__)
-    outdir = Path(argv[0])
-    outdir.mkdir(parents=True, exist_ok=True)
-    dut = dut_mod.load()
-    netlist = dut.netlist_bytes.decode()
-    spec = json.loads((bench.HERE / "benches" / "regeneration.measurements.json").read_text())
-    pin = json.loads((REPO / "sim" / "pdk.json").read_text())
-
-    header = [f"* GENERATED by sim/latchgeom/separate.py; do not edit",
-              f"* DUT sim/dut.json id={dut.dut_id} sha256={dut.netlist_sha256}", ""]
-
-    def body(name: str, text: str) -> str:
-        return "\n".join(header + [*dut.param_lines(), "", text,
-                                   (bench.HERE / "benches" / "regeneration.circuit.spice").read_text()])
-
-    used = None
-    for leg, (fing, junc) in LEGS.items():
-        text, used_now = geo.apply(netlist, fing, junc)
-        if used is None:
-            used = used_now
-        elif used != used_now:
-            raise SystemExit("legs rewrote different device sets")
-        (outdir / f"separate_{leg}.body.spice").write_text(body(leg, text))
-        request = {
-            "engine": "ngspice", "netlist": f"separate_{leg}.body.spice",
-            "netlist_source": "schematic", "backend": "batch",
-            "models": {"pdk": pin["pdk"], "lib": pin["model_lib"]},
-            "corners": {"units": [
-                {"process": f"mos_{p}", "temperature_c": t,
-                 "supply_v": {"vsup": v, "vsupa": v}} for p, t, v in CORNERS]},
-            "analysis": {"kind": "tran", "args": bench.STEP},
-            "measurements": spec["measurements"],
-            "options": {"timeout_s": spec["options"]["timeout_s"], "keep_artifacts": True,
-                        "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]]},
-        }
-        (outdir / f"separate_{leg}.request.json").write_text(json.dumps(request, indent=2) + "\n")
-
-    # Node ranking: the both leg, plus one probe capacitor per internal node.
-    both, _ = geo.apply(netlist, True, True)
-    probes = "\n".join(f"Cprobe_{n} {n} 0 {{c_{n}}}" for n in NODES)
-    both = re.sub(r"^\.ends", probes + "\n.ends", both, count=1, flags=re.M)
-    both = "\n".join([f".param c_{n}=0" for n in NODES]) + "\n" + both
-    (outdir / "rank_nodes.body.spice").write_text(body("rank_nodes", both))
-
-    UNITS.extend([((p, t, v), {}) for p, t, v in CORNERS])
-    for n in NODES:
-        UNITS.extend([((p, t, v), {f"c_{n}": PROBE_F}) for p, t, v in CORNERS])
-    (outdir / "rank_nodes.request.json").write_text(
-        json.dumps(units_request("rank_nodes", "rank_nodes.body.spice", spec, pin), indent=2) + "\n")
-
-    plan = {"corners": [f"{p}/{t}/{v:.2f}" for p, t, v in CORNERS],
-            "legs": {k: {"fingers": f, "junctions": j} for k, (f, j) in LEGS.items()},
-            "core_devices": used,
-            "fingers": geo.FINGERS, "ends": geo.ENDS, "sd_w_um": geo.SD_W_UM,
-            "ng1": {k: v.__dict__ for k, v in geo.ng1_values(netlist).items()},
-            "drawn": {k: {"ng": ng, **j.__dict__} for k, (ng, j) in geo.drawn_values(netlist).items()},
-            "nodes": NODES, "probe_f": PROBE_F,
-            "dut_netlist_sha256": dut.netlist_sha256}
-    (outdir / "plan.json").write_text(json.dumps(plan, indent=1) + "\n")
-    print("\n".join(str(outdir / f) for f in sorted(p.name for p in outdir.iterdir())))
-    return 0
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--probe", action="store_true")
+    args = parser.parse_args()
+    timing.write(args.out, "comparison", comparisons(geo.GROUPED.read_text()),
+                 probe=args.probe, directions=("rise",), with_mirror=True)
+    if not args.probe:
+        ranking(args.out)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    main()

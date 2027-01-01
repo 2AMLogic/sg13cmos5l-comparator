@@ -1,0 +1,145 @@
+"""Guard the bias controls, extraction equivalence and decision grading."""
+
+import hashlib
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
+
+from harness import dut
+from latchgeom import record, separate, timing
+
+from design import geometry as geo
+from layout.core import bench
+
+CAMPAIGNS = REPO / "sim/latchgeom/campaigns"
+CORE = REPO / "layout/core"
+
+
+class GeometryBenchTest(unittest.TestCase):
+    def test_mt_is_the_only_difference_in_each_control_pair(self):
+        legs = separate.comparisons(geo.GROUPED.read_text())
+        for before, after in (("baseline", "mt"), ("others", "fingers")):
+            delta = [(a, b) for a, b in zip(legs[before].splitlines(), legs[after].splitlines())
+                     if a != b]
+            self.assertEqual(len(delta), 1)
+            a, b = delta[0]
+            self.assertTrue(a.startswith("XMT "))
+            self.assertEqual(a.replace("ng=1 ", "ng=8 "), b)
+        for leg in ("minimum", "matched", "mixed"):
+            self.assertEqual(timing.mirror(legs[leg], "test"), timing.mirror(legs["old_split"], "test"))
+        self.assertEqual(legs["mixed"], dut.load().netlist_bytes.decode())
+
+    def test_grids_are_batch_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            separate.ranking(out)
+            separate.ranking(out)  # repeated generation must not accumulate units
+            rank = json.loads((out / "rank_nodes.request.json").read_text())
+            self.assertEqual(rank["backend"], "batch")
+            self.assertEqual(len(rank["corners"]["units"]), 39)
+            legs = {"test": geo.EXPANDED.read_text()}
+            timing.write(out, "core", legs)
+            request = json.loads((out / "core.request.json").read_text())
+            self.assertEqual(request["backend"], "batch")
+            self.assertEqual(len(request["corners"]["process"]), 5)
+            timing.write(out, "probe", legs, probe=True)
+            probe = json.loads((out / "probe.request.json").read_text())
+            self.assertEqual(len(probe["corners"]["units"]), 1)
+            body = (out / probe["netlist"]).read_text()
+            self.assertIn("X_test_rise_50 apa ana clk", body)
+            self.assertIn("X_test_fall_50 ana apa clk", body)
+            measurements = {m["name"]: m["spice"] for m in probe["measurements"]}
+            self.assertIn("fall=1 td=40n", measurements["test_fall_50_td"])
+
+    def test_stitched_dut_replaces_all_fingers_and_keeps_output(self):
+        text = geo.EXPANDED.read_text()
+        result = bench.with_core(text, (CORE / "core.devonly.spice").read_text())
+        self.assertNotIn("_F1 ", result)
+        self.assertEqual(result.count("XMIAP "), 1)
+        self.assertEqual(result.count("XMB "), 1)
+        self.assertEqual(result.count("XMT$"), 4)
+        with self.assertRaises(ValueError):
+            bench.with_core(geo.GROUPED.read_text(), "")
+
+    def test_mirrored_routes_match_extracted_capacitances(self):
+        caps = {}
+        for line in (CORE / "core.pex.spice").read_text().splitlines():
+            if line.startswith("C"):
+                _, a, b, value = line.split()
+                caps[frozenset((a, b))] = float(value)
+        mirror = {"np": "nn", "nn": "np", "ln": "lp", "lp": "ln", "vinp": "vinn", "vinn": "vinp"}
+        for net in mirror:
+            self.assertIn(frozenset((net, "vss")), caps)
+        for nodes, value in caps.items():
+            other = frozenset(mirror.get(n, n) for n in nodes)
+            self.assertEqual(value, caps[other])
+
+    def test_switch_fringe_difference_matches_model(self):
+        probe = json.loads((CAMPAIGNS / "20270101-mirror/switch.json").read_text())
+        m = record.values(probe["corners"][0])
+        # 0.2 fF per um divided by ng, Wcv = 10 um - 0.01 um.
+        for suffix in ("", "_small"):
+            delta = m[f"equal{suffix}_ff"] - m[f"group{suffix}_ff"]
+            self.assertAlmostEqual(delta, 3 * 0.2 * 9.99, places=3)
+        self.assertEqual(m["strip_on"], m["group_on"])
+        self.assertEqual(m["strip_ff"], m["equal_ff"])
+
+    def test_bound_timing_dut_and_devices_match_at_both_edges(self):
+        campaign = CORE / "campaigns/20270101-balanced"
+        ids = json.loads((campaign / "legs.json").read_text())
+        self.assertEqual(ids["graded"], dut.load().netlist_sha256)
+        for leg in ("devonly", "pex"):
+            netlist = bench.with_core(geo.EXPANDED.read_text(), (CORE / f"core.{leg}.spice").read_text())
+            self.assertEqual(ids[leg], hashlib.sha256(netlist.encode()).hexdigest())
+        envelope = json.loads((campaign / "core.json").read_text())
+        m = record.values(envelope["corners"][0])
+        for edge in ("rise", "fall"):
+            for od in record.DRIVES:
+                delay = m[f"graded_{edge}_{od}_td"]
+                self.assertGreater(delay, 0)
+                self.assertAlmostEqual(delay, m[f"devonly_{edge}_{od}_td"], delta=1e-13)
+
+
+class GeometryRecordTest(unittest.TestCase):
+    def test_wrong_state_or_missing_edge_never_passes(self):
+        self.assertEqual(record.flip(0.1, 0.9, 1), (1, ""))
+        self.assertEqual(record.flip(0.9, 0.1, 1, "fall"), (1, ""))
+        for args in ((1, 1, 1), (0, 0, 1), (None, 1, 1), (0, 1, None),
+                     (0, 1, -1), (0, 1, math.nan), (1, 1, 1, "fall")):
+            delay, why = record.flip(*args)
+            self.assertIsNone(delay)
+            self.assertTrue(why)
+        self.assertIsNone(record.slower(1, None))
+        self.assertEqual(record.slower(1, 2), 2)
+        self.assertIn("met", record.result(1.5e-9, 1.5e-9))
+        self.assertIn("miss", record.result(1.50001e-9, 1.5e-9))
+        self.assertEqual(record.result(None, 1.5e-9), "invalid")
+
+    def test_fit_needs_valid_flips_and_positive_slope(self):
+        m = {}
+        for od, delay in (("1", 1e-9), ("01", 1.1e-9)):
+            prefix = f"dut_fall_{od}"
+            m.update({prefix + "_first": 1, prefix + "_end": 0, prefix + "_td": delay})
+        self.assertAlmostEqual(record.timing(m, "dut", "fall")[1][2], 100 / math.log(10))
+        for key, v in (("dut_fall_01_td", 1e-9), ("dut_fall_1_end", 1), ("dut_fall_1_td", None)):
+            self.assertIsNone(record.timing({**m, key: v}, "dut", "fall")[1][2])
+
+    def test_rank_errors_list_the_failed_drive_and_state_at_each_point(self):
+        e = json.loads((CAMPAIGNS / "20270101-separation/local/rank_nodes.json").read_text())
+        lines = record.ranking(e)
+        failures = [row for row in lines if " | error | " in row]
+        self.assertEqual(len(failures), 12)
+        self.assertTrue(all("0.1 mV" in row and "no delay" in row for row in failures))
+        self.assertEqual(sum(" | 1 mV" in row for row in failures), 8)
+        self.assertIn("| nn | +4.1 | +4.6 | +4.1 | +12.8 |", lines)
+
+
+if __name__ == "__main__":
+    unittest.main()

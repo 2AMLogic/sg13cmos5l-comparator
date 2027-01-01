@@ -5,7 +5,7 @@ the finger-and-junction plan.
     python3 layout/core/stitch.py
 
 Reads ``comparator_core.pex.spice`` (``klt extract --deck sg13cmos5l
---parasitics``) and ``design/comparator.spice``; writes
+--parasitics``), the grouped inventory and the simulation DUT. Writes
 
 * ``core.pex.spice``       the extracted core as PDK cards (``sg13_lv_*`` with
                            ``ng=1`` and the extracted ``as/ad/ps/pd``), every
@@ -24,10 +24,11 @@ net and the drain/source net pair, never by position.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -35,8 +36,9 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "sim"))
 
-from design import geometry as geo  # noqa: E402
-from harness import dut as dut_mod  # noqa: E402
+from harness import dut as dut_mod
+
+from design import geometry as geo
 
 PEX = HERE / "comparator_core.pex.spice"
 MODEL = {"nfet": "sg13_lv_nmos", "pfet": "sg13_lv_pmos"}
@@ -54,10 +56,9 @@ def net(node: str) -> str:
 
 
 def schematic_core() -> dict[str, geo.Card]:
-    dut = dut_mod.load()
     cards = {}
     inside = False
-    for line in dut.netlist_bytes.decode().splitlines():
+    for line in geo.GROUPED.read_text().splitlines():
         if line.startswith(".subckt comparator "):
             inside = True
         elif inside and line.startswith(".ends"):
@@ -65,6 +66,15 @@ def schematic_core() -> dict[str, geo.Card]:
         elif inside and (c := geo.parse(line)) and c.in_core:
             cards[c.name.removeprefix("X")] = c
     return cards
+
+
+def compare_fingers(graded: str, extracted: list[str]) -> list[str]:
+    """Compare every terminal and parameter. Only names and order can differ."""
+    expected = Counter(line.split(maxsplit=1)[1] for line in graded.splitlines()
+                       if (c := geo.parse(line)) and c.in_core)
+    actual = Counter(line.split(maxsplit=1)[1] for line in extracted)
+    return ([f"missing finger: {s}" for s in (expected - actual).elements()] +
+            [f"unexpected finger: {s}" for s in (actual - expected).elements()])
 
 
 def main() -> int:
@@ -91,7 +101,7 @@ def main() -> int:
             continue
         m = MOS.match(line)
         if m:
-            d, g, s, b, flavour = net(m[2]), net(m[3]), net(m[4]), net(m[5]), m[6]
+            d, g, s, flavour = net(m[2]), net(m[3]), net(m[4]), m[6]
             key = (MODEL[flavour], g, frozenset((d, s)))
             name = by_key.get(key)
             if name is None:
@@ -109,39 +119,42 @@ def main() -> int:
                 sums[name][k] += v
             fingers[name] += 1
             devices.append(
-                f"X{name}${m[1][1:]} {d}__{m[2].split('__')[1]} {g}__{m[3].split('__')[1]} "
-                f"{s}__{m[4].split('__')[1]} {b}__{m[5].split('__')[1]} {MODEL[flavour]} "
+                f"X{name}{m[1]} {m[2]} {m[3]} {m[4]} {m[5]} {MODEL[flavour]} "
                 f"w={_u(m[8]) * 1e6:g}u l={_u(m[7]) * 1e6:g}u ng=1 m=1 "
                 f"as={as_ * 1e12:.6g}p ad={ad * 1e12:.6g}p ps={ps * 1e6:.6g}u pd={pd * 1e6:.6g}u mm_ok=1")
             continue
+        if line.startswith("M"):
+            raise SystemExit(f"unrecognized extracted device: {line}")
         if line.startswith(("R", "C")):
             rest.append(line.replace("vsubs", "vss"))
     if unmatched:
         raise SystemExit("extracted devices with no schematic twin:\n" + "\n".join(unmatched))
 
     check = {}
-    bad = []
-    for name, c in cards.items():
+    devonly = [re.sub(r"__t\d+", "", line) for line in devices]
+    dut = dut_mod.load()
+    bad = compare_fingers(dut.netlist_bytes.decode(), devonly)
+    for name in cards:
         ng, j = plan[name]
         got = sums[name]
         row = {"fingers": fingers[name], "plan_ng": ng}
         for attr in ("as_", "ad", "ps", "pd"):
             row[f"extracted_{attr}"] = got[attr]
             row[f"plan_{attr}"] = getattr(j, attr)
-            if abs(getot := got[attr] - getattr(j, attr)) > 2e-3 * max(getattr(j, attr), 1e-12):
+            if abs(got[attr] - getattr(j, attr)) > 2e-3 * max(getattr(j, attr), 1e-12):
                 bad.append(f"{name} {attr}: extracted {got[attr]:.4g} vs plan {getattr(j, attr):.4g}")
         if fingers[name] != ng:
             bad.append(f"{name}: extracted {fingers[name]} fingers, plan {ng}")
         check[name] = row
     (HERE / "extracted_check.json").write_text(json.dumps(
-        {"pex_sha256": __import__("hashlib").sha256(PEX.read_bytes()).hexdigest(),
+        {"pex_sha256": hashlib.sha256(PEX.read_bytes()).hexdigest(),
+         "dut_sha256": dut.netlist_sha256,
          "devices": check, "mismatches": bad,
          "parasitic_elements": {"R": sum(1 for l in rest if l.startswith("R")),
                                 "C": sum(1 for l in rest if l.startswith("C"))}}, indent=1) + "\n")
 
     head = ["* GENERATED by layout/core/stitch.py from comparator_core.pex.spice; do not edit"]
     (HERE / "core.pex.spice").write_text("\n".join(head + devices + [""] + rest) + "\n")
-    devonly = [re.sub(r"__t\d+", "", l) for l in devices]
     (HERE / "core.devonly.spice").write_text("\n".join(head + devonly) + "\n")
     for line in ("\n".join(bad)).splitlines():
         print("MISMATCH", line)

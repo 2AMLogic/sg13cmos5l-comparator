@@ -32,8 +32,9 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Schematic baseline recorded.** The starting latch is in `design/` and has
-been simulated at schematic level. Nothing is laid out or taped out.
+**Latch core drawn and extracted.** The [timing study](sim/latchgeom/records/20270101-mirror.md)
+compares both output directions at one corner. The output stage is still
+schematic.
 
 This is a port. The starting circuit is
 [sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator), a clocked
@@ -52,9 +53,10 @@ Not here, and what each item waits on:
 - **No offset or noise result.** The baseline is nominal, mismatch off.
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
-  ([DR-0003](spec/decision-records/0003-finger-and-junction-netlist.md)); the
-  output stage and LVS are not done, and 1.5 ns is not met on the extracted
-  core (2.0 ns at the slowest named corner).
+  ([DR-0003](spec/decision-records/0003-finger-and-junction-netlist.md)).
+  At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
+  alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
+  The 45-point grade and LVS remain open.
 - **No fix for the noise and kickback misses.** No sizing found so far meets
   both. Issue #5 compares the two circuit changes nobody has tried on this
   device set.

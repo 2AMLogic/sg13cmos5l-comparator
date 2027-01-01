@@ -27,12 +27,12 @@ FLOORPLAN (bottom to top, every row centred on x = 0)::
     R_SW   MSW         4 x 10.0u l=0.13  one strip
     p-tap (vss)
     R_IN   M1 | M2     2 x 6.0u  l=0.34  one strip each, mirror-symmetric
-    R_LN   M3 | M4     1 x 3.0u  l=0.13  one finger each
+    R_LN   M3 | M4     4 x 0.75u l=0.13  one strip each
     p-tap (vss)
     ---- NWell (vdd) ----
     n-tap (vdd)
-    R_LP   M5 | M6     1 x 3.0u  l=0.13
-    R_RST  M9 M7 | M8 M10   1 x 3.0u, 1 x 6.0u
+    R_LP   M5 | M6     4 x 0.75u l=0.13
+    R_RST  M9 M7 | M8 M10   2 x 1.5u, 4 x 1.5u
     n-tap (vdd)
     ---- end NWell ----
 
@@ -55,8 +55,9 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(REPO))
 
-import common_sg13cmos5l as c  # noqa: E402
-from design import geometry as geo  # noqa: E402
+import common_sg13cmos5l as c
+
+from design import geometry as geo
 
 TOP_CELL = "comparator_core"
 OUT_GDS = HERE / "comparator_core.gds"
@@ -117,7 +118,7 @@ class Row:
     islands: list[Island]
     gate_levels: list[list[str]]  # level k -> nets sharing that bus level
     sd_levels: list[list[str]]
-    matched: bool = False  # full-span buses + end dummies
+    matched: bool = False  # field-poly dummies at the ends
     centre_gap: float = ISL_GAP  # gap between the two middle islands
     # filled by place():
     y0: float = 0.0
@@ -182,21 +183,21 @@ def rows() -> list[Row]:
             gate_levels=[["clk"]], sd_levels=[["tmid"], ["tail"]]),
         Row("R_IN", "nmos", [strip("M1", "tail", "np", "vinp", 12.0, 0.34),
                              strip("M2", "tail", "nn", "vinn", 12.0, 0.34)],
-            gate_levels=[["vinp"], ["vinn"]], sd_levels=[["tail"], ["np"], ["nn"]],
+            gate_levels=[["vinp", "vinn"]], sd_levels=[["tail"], ["np", "nn"]],
             matched=True),
         Row("R_LN", "nmos", [strip("M3", "np", "ln", "lp", 3.0, 0.13),
                              strip("M4", "nn", "lp", "ln", 3.0, 0.13)],
-            gate_levels=[["lp"], ["ln"]], sd_levels=[["np"], ["nn"], ["ln"], ["lp"]],
-            matched=True),
+            gate_levels=[["lp"], ["ln"]], sd_levels=[["np", "nn"], ["ln", "lp"]],
+            matched=True, centre_gap=0.60),
         Row("R_LP", "pmos", [strip("M5", "vdd", "ln", "lp", 3.0, 0.13),
                              strip("M6", "vdd", "lp", "ln", 3.0, 0.13)],
-            gate_levels=[["lp"], ["ln"]], sd_levels=[["vdd"], ["ln"], ["lp"]],
+            gate_levels=[["ln"], ["lp"]], sd_levels=[["vdd"], ["ln", "lp"]],
             matched=True),
         Row("R_RST", "pmos", [strip("M9", "vdd", "np", "clk", 3.0, 0.13),
                               strip("M7", "vdd", "ln", "clk", 6.0, 0.13),
                               strip("M8", "vdd", "lp", "clk", 6.0, 0.13),
                               strip("M10", "vdd", "nn", "clk", 3.0, 0.13)],
-            gate_levels=[["clk"]], sd_levels=[["vdd"], ["np"], ["nn"], ["ln"], ["lp"]],
+            gate_levels=[["clk"]], sd_levels=[["vdd"], ["np", "nn"], ["ln", "lp"]],
             matched=True),
     ]
 
@@ -250,6 +251,7 @@ def read_reference(netlist: pathlib.Path = NETLIST) -> tuple[list[str], dict[str
                 "d": tok[1], "g": tok[2], "s": tok[3], "b": tok[4], "model": tok[5],
                 "w": _um(params["w"]), "l": _um(params["l"]),
                 "ng": int(params.get("ng", 1)), "m": int(params.get("m", 1)),
+                "junction": " ".join(p for p in tok[6:] if p.startswith(("as=", "ad=", "ps=", "pd="))),
             }
     if not devices:
         raise SystemExit(f"no `.subckt comparator` devices found in {netlist.name}")
@@ -300,7 +302,7 @@ def check_against_netlist(table: list[Row], netlist: pathlib.Path = NETLIST) -> 
         errors.append(f"devices drawn {sorted(inv)} != design/geometry.py plan {sorted(geo.FINGERS)}")
     if not set(geo.FINGERS) <= set(ref):
         errors.append(f"plan devices missing from the schematic: {sorted(set(geo.FINGERS) - set(ref))}")
-    for name in sorted(set(geo.FINGERS) & set(inv)):
+    for name in sorted(set(geo.FINGERS) & set(inv) & set(ref)):
         r, d = ref[name], inv[name]
         want_model = f"sg13_lv_{d['flavour']}"
         if r["model"] != want_model:
@@ -315,21 +317,15 @@ def check_against_netlist(table: list[Row], netlist: pathlib.Path = NETLIST) -> 
             errors.append(f"{name}: L {sorted(d['l'])} != {r['l']}")
         if abs(d["w"] - r["w"] * r["m"]) > 1e-9:
             errors.append(f"{name}: drawn W {d['w']} != schematic {r['w']} x m={r['m']}")
-        if name not in geo.FINGERS:
-            errors.append(f"{name}: drawn but not in design/geometry.py")
-            continue
         if d["fingers"] != geo.FINGERS[name] or r["ng"] != geo.FINGERS[name]:
             errors.append(f"{name}: drawn {d['fingers']} fingers, schematic ng={r['ng']}, "
                           f"plan {geo.FINGERS[name]}")
-        plan = geo.strip(geo.FINGERS[name], r["w"], geo.ENDS[name], c.SD_W_UM)
         ends = d["ends"]
         if ends != (r["s"] if geo.ENDS[name] == "s" else r["d"]):
             errors.append(f"{name}: strip ends on {ends}, plan says {geo.ENDS[name]}")
-        drawn_j = plan
-        for attr in ("as_", "ad", "ps", "pd"):
-            if abs(getattr(drawn_j, attr) - getattr(plan, attr)) > 1e-15:
-                errors.append(f"{name}: {attr} drawn {getattr(drawn_j, attr):.4g} "
-                              f"!= plan {getattr(plan, attr):.4g}")
+        drawn = geo.strip(d["fingers"], d["w"], "s" if ends == r["s"] else "d", c.SD_W_UM)
+        if drawn.card() != r["junction"]:
+            errors.append(f"{name}: drawn {drawn.card()} vs schematic {r['junction']}")
     for a, b, _ in MATCHED_PAIRS:
         if a in inv and b in inv:
             da, db = inv[a], inv[b]
@@ -425,10 +421,9 @@ class Drawing:
             for dx in (left, right):
                 b.box(c.L_GATPOLY, dx, y0 - c.GAT_C, dx + l_gate, y0 + w + c.GAT_C)
 
-        # buses
-        row_tracks = [x for nets in row.gate_levels + row.sd_levels
-                      for n in nets for x in self.track_x[n]]
-        full = (min(row_tracks), max(row_tracks))
+        # Mirrored pairs share a level and stop at their own outermost
+        # taps. Cross-coupled gates need two levels. Reverse their order
+        # between R_LN and R_LP so each side has one longer set of stubs.
         for side, levels, pts, ycalc in (
             ("gate", row.gate_levels, gate_pts, row.gate_bus_y),
             ("sd", row.sd_levels, sd_pts, row.sd_bus_y),
@@ -439,7 +434,7 @@ class Drawing:
                     xs = pts.get(net, []) + self.track_x[net]
                     if not pts.get(net):
                         raise AssertionError(f"{row.name}: {side} net {net} has no terminal")
-                    lo, hi = (full if row.matched else (min(xs), max(xs)))
+                    lo, hi = min(xs), max(xs)
                     lo, hi = lo - 0.3, hi + 0.3
                     for olo, ohi, onet in spans:
                         if lo < ohi + 0.4 and olo < hi + 0.4:
@@ -479,6 +474,11 @@ class Drawing:
                 if not ys:
                     raise AssertionError(f"track {net}@{tx} has no tap")
                 lo, hi = min(ys) - 0.20, max(ys) + 0.20
+                if net in ("ln", "lp"):
+                    # Both crossed gates have top pins. Match the lower ends
+                    # of their vertical routes despite the offset bus levels.
+                    row = self.rows["R_LN"]
+                    lo = row.y0 + row.gate_bus_y(len(row.gate_levels) - 1) - 0.20
                 side = "C" if tx == 0 else ("L" if tx < 0 else "R")
                 width = RAIL_W if net in ("vss", "vdd") else TRACK_W
                 if net in ("vss", "vdd"):
@@ -588,8 +588,8 @@ def main() -> int:
     print("  matching :")
     for a, bb, rule, ca, cb in d.centroids():
         fa = inv[a]
-        print(f"    {a:>3}/{bb:<3} {rule:<22} {fa['fingers']} x {sorted(fa['finger_w'])[0]}u"
-              f" l={sorted(fa['l'])[0]}u  centroid x: {ca:+.3f} / {cb:+.3f} um")
+        print(f"    {a:>3}/{bb:<3} {rule:<22} {fa['fingers']} x {min(fa['finger_w'])}u"
+              f" l={min(fa['l'])}u  centroid x: {ca:+.3f} / {cb:+.3f} um")
     return 0
 
 

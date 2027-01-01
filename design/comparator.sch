@@ -33,42 +33,42 @@ C {devices/lab_pin.sym} 620 170 2 0 {name=M2_d lab=nn}
 C {devices/lab_pin.sym} 580 200 0 0 {name=M2_g lab=vinn}
 C {devices/lab_pin.sym} 620 230 2 0 {name=M2_s lab=tail}
 C {devices/lab_pin.sym} 620 200 2 0 {name=M2_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 800 200 0 0 {name=M3 model=sg13_lv_nmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 800 200 0 0 {name=M3 model=sg13_lv_nmos w=3u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 820 170 2 0 {name=M3_d lab=ln}
 C {devices/lab_pin.sym} 780 200 0 0 {name=M3_g lab=lp}
 C {devices/lab_pin.sym} 820 230 2 0 {name=M3_s lab=np}
 C {devices/lab_pin.sym} 820 200 2 0 {name=M3_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} 1000 200 0 0 {name=M4 model=sg13_lv_nmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_nmos.sym} 1000 200 0 0 {name=M4 model=sg13_lv_nmos w=3u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 1020 170 2 0 {name=M4_d lab=lp}
 C {devices/lab_pin.sym} 980 200 0 0 {name=M4_g lab=ln}
 C {devices/lab_pin.sym} 1020 230 2 0 {name=M4_s lab=nn}
 C {devices/lab_pin.sym} 1020 200 2 0 {name=M4_b lab=vss}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 1200 200 0 0 {name=M5 model=sg13_lv_pmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 1200 200 0 0 {name=M5 model=sg13_lv_pmos w=3u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 1220 230 2 0 {name=M5_d lab=ln}
 C {devices/lab_pin.sym} 1180 200 0 0 {name=M5_g lab=lp}
 C {devices/lab_pin.sym} 1220 170 2 0 {name=M5_s lab=vdd}
 C {devices/lab_pin.sym} 1220 200 2 0 {name=M5_b lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 1400 200 0 0 {name=M6 model=sg13_lv_pmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 1400 200 0 0 {name=M6 model=sg13_lv_pmos w=3u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 1420 230 2 0 {name=M6_d lab=lp}
 C {devices/lab_pin.sym} 1380 200 0 0 {name=M6_g lab=ln}
 C {devices/lab_pin.sym} 1420 170 2 0 {name=M6_s lab=vdd}
 C {devices/lab_pin.sym} 1420 200 2 0 {name=M6_b lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 0 460 0 0 {name=M7 model=sg13_lv_pmos w=6u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 0 460 0 0 {name=M7 model=sg13_lv_pmos w=6u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 20 490 2 0 {name=M7_d lab=ln}
 C {devices/lab_pin.sym} -20 460 0 0 {name=M7_g lab=clk}
 C {devices/lab_pin.sym} 20 430 2 0 {name=M7_s lab=vdd}
 C {devices/lab_pin.sym} 20 460 2 0 {name=M7_b lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 200 460 0 0 {name=M8 model=sg13_lv_pmos w=6u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 200 460 0 0 {name=M8 model=sg13_lv_pmos w=6u l=0.13u ng=4 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 220 490 2 0 {name=M8_d lab=lp}
 C {devices/lab_pin.sym} 180 460 0 0 {name=M8_g lab=clk}
 C {devices/lab_pin.sym} 220 430 2 0 {name=M8_s lab=vdd}
 C {devices/lab_pin.sym} 220 460 2 0 {name=M8_b lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 400 460 0 0 {name=M9 model=sg13_lv_pmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 400 460 0 0 {name=M9 model=sg13_lv_pmos w=3u l=0.13u ng=2 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 420 490 2 0 {name=M9_d lab=np}
 C {devices/lab_pin.sym} 380 460 0 0 {name=M9_g lab=clk}
 C {devices/lab_pin.sym} 420 430 2 0 {name=M9_s lab=vdd}
 C {devices/lab_pin.sym} 420 460 2 0 {name=M9_b lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} 600 460 0 0 {name=M10 model=sg13_lv_pmos w=3u l=0.13u ng=1 m=1 spiceprefix=X}
+C {sg13cmos5l_pr/sg13_lv_pmos.sym} 600 460 0 0 {name=M10 model=sg13_lv_pmos w=3u l=0.13u ng=2 m=1 spiceprefix=X}
 C {devices/lab_pin.sym} 620 490 2 0 {name=M10_d lab=nn}
 C {devices/lab_pin.sym} 580 460 0 0 {name=M10_g lab=clk}
 C {devices/lab_pin.sym} 620 430 2 0 {name=M10_s lab=vdd}
