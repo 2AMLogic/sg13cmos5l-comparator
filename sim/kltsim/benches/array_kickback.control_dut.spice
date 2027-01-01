@@ -1,0 +1,32 @@
+* ---- control stand-in for comparator_dut (array_kickback bench) ---------
+*
+* Replaces the DUT, pin for pin, in the control run. It injects a known
+* charge into each input pin, or loads each pin with a known capacitor, and
+* gives the bench an output to time, so every measurement card of the graded
+* run reads a value that can be computed by hand.
+*
+*   ip, in   current injected into vinp / vinn for 1 ns from the start of
+*            the graded rise (15.625 ns); 1 ps edges, so the charge is
+*            i x 1.000 ns and i x 0.9995 ns has arrived when the fall starts
+*   s2       the same pulse, scaled by s2, at the preceding rise (9.375 ns)
+*   ckp, ckn capacitance from vinp / vinn to vss
+*
+* The output follows the sign of vinp - vinn, 1.5 ns after each clock rise
+* (after the injection has ended) and holds when the clock is low.
+.subckt ctl_dut vinp vinn clk ibias dout doutb vdd vss ip=0 in=0 s2=0 ckp=1e-21 ckn=1e-21
+Rib  ibias vss 10k
+Ip3  vss vinp pulse(0 {ip} 15.625n 1p 1p 0.999n)
+In3  vss vinn pulse(0 {in} 15.625n 1p 1p 0.999n)
+Ip2  vss vinp pulse(0 {s2*ip} 9.375n 1p 1p 0.999n)
+In2  vss vinn pulse(0 {s2*in} 9.375n 1p 1p 0.999n)
+Ckp  vinp vss {ckp}
+Ckn  vinn vss {ckn}
+Tdl  clk vss clkd vss z0=50 td=1.5n
+Rdl  clkd vss 50
+Bsg  sg vss v = '2*u(v(vinp)-v(vinn))-1'
+Bst  vss st i = 'u(v(clkd)-0.5*v(vdd))*u(v(clk)-0.5*v(vdd))*(v(sg)-v(st))/30'
+Cst  st vss 1p
+Rst  st vss 1e12
+Bdo  dout  vss v = 'v(vdd)*0.5*(1+tanh(8*v(st)))'
+Bdb  doutb vss v = 'v(vdd)*0.5*(1-tanh(8*v(st)))'
+.ends
