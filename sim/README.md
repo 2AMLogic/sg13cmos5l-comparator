@@ -75,12 +75,17 @@ python3 <2am>/infra/aws/repo-script-submit.py --source-dir . \
 points per run (five MOS corners, three temperatures, three supplies), so it
 goes to the batch fleet.
 
+For batch runs, set `KLT_BATCH_PROVISION_SCRIPT` to the absolute path of
+`2am/infra/aws/batch-fleet-provision.sh` and configure `KLT_BATCH_JOB_BUCKET`
+or the bucket in the adjacent `batch-fleet.env`. The set preflight below
+checks these settings even on a dry run.
+
 ```sh
 source sim/env.sh
 C=sim/klt-corner-verification/campaigns/<id>
 python3 sim/kltsim/build.py $C
 (cd $C && for r in *.request.json; do n=${r%.request.json}
-  klt sim $r --backend batch --require-pdk-match --timeout-s 75 \
+  klt sim $r --backend batch --timeout-s 75 \
     --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
 done)
 python3 sim/kltsim/probe_tail.py $C   # local single corners; tail_probe.json
@@ -96,10 +101,12 @@ across forced tail voltages and the unforced run brackets the sibling value.
 This tests sensitivity and leaves the cause open.
 
 `compare.py` takes the DUT id, hash and core geometry from the campaign's own
-decks, whatever `dut.json` binds today. It writes nothing unless every deck
-matches its envelope's hash, all five hold the same DUT and parameters, and
-the tail probe ran the same kickback deck. Probes made before the probe
-recorded its deck are reported as such. The sibling reference has `ng=1` and
+decks, whatever `dut.json` binds today. It checks each deck against its
+envelope's hash and requires all five to hold the same DUT and parameters.
+Only tail readings that identify the campaign's kickback deck can bracket
+a difference. A different or partly identified probe stops the report.
+When an older probe has no deck hashes, the report excludes its readings
+and returns nonzero for unresolved differences. The sibling reference has `ng=1` and
 no junction geometry, so on the per-finger DUT the differences include the
 cost of drawing the core.
 
@@ -119,16 +126,24 @@ The original regeneration bench above times rising `dout` only. For rows
 per-finger DUT, extracted devices and wired core. `record.py` checks the
 states, pairs delays by direction and applies the bounds per point.
 
-From the root, build fresh **batch** requests for the three named corners,
-the 39-point 1 fF sweep and the 45-point core comparison.
+With the fleet settings described above, build fresh **batch** requests
+from the root for the three named corners, the 39-point 1 fF sweep and the
+45-point core comparison.
 
 ```sh
 source sim/env.sh
 python3 sim/latchgeom/separate.py sim/build/geometry
 python3 layout/core/bench.py sim/build/geometry
-(cd sim/build/geometry && klt sim --batch-set *.request.json -o artifacts \
-  --require-pdk-match --wait-for-capacity 600)
+(cd sim/build/geometry && klt sim --batch-set *.request.json -o artifacts --wait-for-capacity 600)
 ```
+
+Add `--dry-run` to the `klt sim` command to check the set offline. Each batch
+request includes `options.require_pdk_match` and `models.pdk_expect.stamp_sha256`.
+The expected worker stamp is the SHA-256 of the revision string in `pdk.json`,
+so the submitting machine can use a source checkout without a store marker.
+The dry run may warn that the 39- and 45-point requests exceed the fleet's
+one-hour job ceiling if every point runs serially to its timeout. Review
+the suggested shard sizes against the available capacity before submission.
 
 Keep grids on the fleet when capacity or credentials are unavailable.
 For a single ss/−40 °C/1.32 V diagnostic, pass `--probe` to either builder

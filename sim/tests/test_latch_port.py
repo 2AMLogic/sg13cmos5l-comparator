@@ -202,12 +202,15 @@ class CampaignIdentityTest(unittest.TestCase):
         envelope["environment"]["netlist_sha256"] = hashlib.sha256(deck).hexdigest()
         path.write_text(json.dumps(envelope))
 
-    def report(self):
+    def report(self, expected_code=0):
         with mock.patch.object(compare, "VERIF", self.verif), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(compare.main([str(self.campaign)]), 0)
+            self.assertEqual(compare.main([str(self.campaign)]), expected_code)
         return ((self.verif / "records/scratch.md").read_text(),
                 json.loads((self.campaign / "comparison.json").read_text()))
+
+    def kickback_sha256(self):
+        return hashlib.sha256((self.campaign / "kickback.body.spice").read_bytes()).hexdigest()
 
     def refuse(self, reason):
         with mock.patch.object(compare, "VERIF", self.verif), \
@@ -216,19 +219,43 @@ class CampaignIdentityTest(unittest.TestCase):
         self.assertFalse((self.verif / "records").exists())
         self.assertFalse((self.campaign / "comparison.json").exists())
 
-    def test_old_campaign_keeps_its_own_dut(self):
-        record, result = self.report()
+    def test_old_campaign_keeps_its_own_dut_and_grades(self):
+        record, result = self.report(expected_code=1)
         self.assertEqual(result["dut_netlist_sha256"], self.OLD_DUT)
         self.assertIn(f"DUT `comparator-sg13g2-d0e54c9-port` netlist sha256 `{self.OLD_DUT}`", record)
         self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
-        self.assertIn("Tail probe deck: not recorded by the probe", record)
-        # Everything graded or compared is unchanged from the committed record.
-        committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
-        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+        committed = json.loads((self.OLD / "comparison.json").read_text())
+        self.assertEqual(result["grades"], committed["grades"])
+        self.assertEqual(result["comparison"], committed["comparison"])
+        self.assertIn("Tail probe excluded", record)
+        self.assertEqual(result["tail_probe_bracketed_differences"], [])
+
+    def test_unidentified_archived_probe_cannot_clear_fresh_differences(self):
+        self.rebuild()
+        record, result = self.report(expected_code=1)
+        self.assertIsNone(result["tail_probe_deck_sha256"])
+        self.assertEqual(result["tail_probe_bracketed_differences"], [])
+        self.assertEqual(result["unbracketed_differences"], [
+            "qkick_fc ss/-40/1.08", "qkick_fc ss/-40/1.20", "qkick_fc ss/-40/1.32",
+            "qkick_fc sf/-40/1.20", "qkick_fc sf/-40/1.32",
+        ])
+        self.assertIn("Tail probe excluded", record)
+        self.assertNotIn("consistent with sensitivity", record)
+        self.assertNotIn("sensitive to the starting conditions", record)
 
     def test_fresh_campaign_reports_the_bound_fingers(self):
         self.rebuild()
+        # Synthetic probe spanning the sibling charge at each point.
+        deck = self.kickback_sha256()
+        sibling = compare.sibling_values(json.loads(compare.REFERENCE.read_text()))
+        points = [{"deck_sha256": deck, "point": k, "qkick_fc": m["qkick_fc"] + delta,
+                   "dout_1k_end": 1, "tail_ic_v": v}
+                  for k, m in sibling.items() for delta, v in ((-1, None), (1, 0.6))]
+        (self.campaign / "tail_probe.json").write_text(json.dumps(points))
         record, result = self.report()
+        self.assertEqual(result["tail_probe_deck_sha256"], deck)
+        self.assertEqual(len(result["tail_probe_bracketed_differences"]), 5)
+        self.assertEqual(result["unbracketed_differences"], [])
         bound = dut.load()
         self.assertEqual(result["dut_netlist_sha256"], bound.netlist_sha256)
         self.assertIn(f"DUT `{bound.dut_id}` netlist sha256 `{bound.netlist_sha256}`", record)
@@ -265,16 +292,28 @@ class CampaignIdentityTest(unittest.TestCase):
         self.rehash("kickback")
         self.refuse("kickback: the deck does not name this run")
 
+    def test_identified_probe_reproduces_the_old_record(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        deck = self.kickback_sha256()
+        path.write_text(json.dumps([{**p, "deck_sha256": deck} for p in points]))
+        record, _ = self.report()
+        self.assertIn(f"Tail probe deck: `{deck}`", record)
+        committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
+        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+
     def test_tail_probe_of_another_deck_is_refused(self):
         path = self.campaign / "tail_probe.json"
         points = json.loads(path.read_text())
-        deck = hashlib.sha256((self.campaign / "kickback.body.spice").read_bytes()).hexdigest()
-        path.write_text(json.dumps([{**p, "deck_sha256": deck} for p in points]))
-        self.assertIn(f"Tail probe deck: `{deck}`", self.report()[0])
-        shutil.rmtree(self.verif / "records")
-        (self.campaign / "comparison.json").unlink()
         path.write_text(json.dumps([{**p, "deck_sha256": "0" * 64} for p in points]))
         self.refuse("tail_probe.json was measured on a different kickback deck")
+
+    def test_partly_identified_probe_is_refused(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        points[0]["deck_sha256"] = self.kickback_sha256()
+        path.write_text(json.dumps(points))
+        self.refuse("tail_probe.json contains partly identified readings")
 
 
 if __name__ == "__main__":

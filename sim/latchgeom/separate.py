@@ -2,7 +2,8 @@
 """Build the controlled comparisons and (batch only) 1 fF sensitivity sweep.
 
     python3 sim/latchgeom/separate.py sim/latchgeom/campaigns/<id>
-    klt sim --batch-set *.request.json -o artifacts --require-pdk-match
+    cd sim/latchgeom/campaigns/<id>
+    klt sim --batch-set *.request.json -o artifacts --wait-for-capacity 600
 
 --probe writes only a one-corner comparison for debugging. The historical
 plans stay fixed when the plan selected for manufacture changes.
@@ -84,11 +85,11 @@ def ranking(out: Path):
     (out / "rank_nodes.request.json").write_text(json.dumps(req, indent=2) + "\n")
 
 
-def main():
+def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--probe", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     timing.write(args.out, "comparison", comparisons(geo.GROUPED.read_text()),
                  probe=args.probe, directions=("rise",), with_mirror=True)
     if not args.probe:

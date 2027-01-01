@@ -8,16 +8,22 @@ Physical verification (DRC/LVS) and its tooling.
 as one flat SG13CMOS5L cell `comparator_core`, ported from the sibling's
 generator with the finger plan of `design/geometry.py` ([DR-0003](../spec/decision-records/0003-finger-and-junction-netlist.md)).
 The output stage is not drawn; `ln lp np nn` leave as top pins. From the repo
-root, with the pinned `klt` and its `klayout` package:
+root, activate the Python environment containing the pinned `klt` and its
+`klayout` package. The command below uses `jq` to keep the reproducible
+fields of the extraction report.
 
 ```sh
-PY="$(head -1 "$(command -v klt)" | cut -c3-)"
-"$PY" layout/core/generate.py                       # self-checks against design/, writes comparator_core.gds
+python3 layout/core/generate.py                      # self-checks against design/, writes comparator_core.gds
 cd layout/core
 klt drc comparator_core.gds --deck sg13cmos5l -o comparator_core.drc.json
-klt extract comparator_core.gds --deck sg13cmos5l --parasitics \
+set -o pipefail
+klt extract comparator_core.gds --deck sg13cmos5l --parasitics --format json \
   --label-layer metal0=8/25 --label-layer metal1=10/25 --label-layer metal2=30/25 \
-  -o comparator_core.pex.spice
+  -o comparator_core.pex.spice |
+  jq -e '{status, deck, top, netlist_sha256,
+          provenance: (.provenance | {input, klt_git_commit, klayout_version}),
+          parasitics: (.parasitics | {r_count, c_count, cc_count, substrate_dc_tie})}' \
+  > comparator_core.pex.json
 python3 stitch.py                                   # core.pex.spice, core.devonly.spice, extracted_check.json
 ```
 
@@ -36,12 +42,15 @@ and summed `as/ad/ps/pd`. The [report](core/extracted_check.json) gives
 40 fingers, 12 devices and zero mismatches. The p-tap bars tie the substrate
 to `vss`, so the stitched network maps the extractor's `vsubs` to `vss`.
 
-The R/C network must be a complete star. Each device terminal needs its own
-resistor to its net, each net needs one substrate capacitor, and the overlap
-couplings must be present between core nets. An extraction made without
-`--parasitics` therefore fails. On any failure `stitch.py` exits 1 and writes
-nothing. `bench.py` repeats the checks on the current extraction and DUT, and
-refuses to write a request if a stitched file is missing or stale.
+The [extractor report](core/comparator_core.pex.json) binds the raw netlist
+to its GDS by SHA-256. `stitch.py` requires both hashes to match, one complete
+`comparator_core` subcircuit and only the MOS parameters it can translate.
+Each terminal needs its own resistor to its net and each net needs one
+substrate capacitor. The counts of terminal resistors, substrate capacitors
+and coupling capacitors must match the report separately, as must the DC tie.
+An extraction made without `--parasitics` fails. On failure `stitch.py`
+exits 1 and leaves its outputs untouched. `bench.py` repeats the checks on
+the current inputs and refuses a missing or stale stitched file.
 
 The first-order extraction used klt 0.10.19.dev113+g1c500df0554f and KLayout
 0.30.14. The `sg13cmos5l` deck's `PARASITICS` coefficients for the metals

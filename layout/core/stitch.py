@@ -4,8 +4,8 @@ the finger-and-junction plan.
 
     python3 layout/core/stitch.py
 
-Reads ``comparator_core.pex.spice`` (``klt extract --deck sg13cmos5l
---parasitics``), the grouped inventory and the simulation DUT. Writes
+Reads ``comparator_core.pex.spice`` and its ``klt extract --parasitics``
+JSON report, the layout GDS, the grouped inventory and the simulation DUT. Writes
 
 * ``core.pex.spice``       the extracted core as PDK cards (``sg13_lv_*`` with
                            ``ng=1`` and the extracted ``as/ad/ps/pd``), every
@@ -48,6 +48,50 @@ MOS = re.compile(r"^M(\$\d+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(nfet|pfet)\s+L=(
                  r"\s+AS=(\S+)\s+AD=(\S+)\s+PS=(\S+)\s+PD=(\S+)")
 
 
+class CoreMismatch(ValueError):
+    """The extraction is not a wired copy of the timing DUT's core."""
+
+
+def extraction(core: Path) -> tuple[str, dict]:
+    """Read the raw netlist only with the extractor's report for this GDS."""
+    try:
+        report = json.loads((core / "comparator_core.pex.json").read_bytes())
+        gds = (core / "comparator_core.gds").read_bytes()
+        raw = (core / "comparator_core.pex.spice").read_bytes()
+        if (report["status"], report["deck"], report["top"]) != (
+                "extracted", "sg13cmos5l", "comparator_core"):
+            raise CoreMismatch("expected a successful sg13cmos5l extraction of comparator_core")
+        if report["provenance"]["input"]["content_hash"] != "sha256:" + hashlib.sha256(gds).hexdigest():
+            raise CoreMismatch("comparator_core.gds differs from the extraction report")
+        if report["netlist_sha256"] != hashlib.sha256(raw).hexdigest():
+            raise CoreMismatch("comparator_core.pex.spice differs from the extraction report")
+        if not isinstance(report["parasitics"], dict):
+            raise CoreMismatch("extraction report lacks parasitics")
+        return raw.decode(), report
+    except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as error:
+        raise CoreMismatch(f"cannot read extraction inputs: {error}") from error
+
+
+def core_lines(raw: str, nets: set[str]) -> list[str]:
+    """Accept one complete flat klt subcircuit, with continuations on MOS cards."""
+    lines = []
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or line.startswith("*"):
+            continue
+        if line.startswith("+"):
+            if not lines or not lines[-1].startswith("M"):
+                raise CoreMismatch(f"unexpected continuation: {line}")
+            lines[-1] += " " + line[1:].strip()
+        else:
+            lines.append(line)
+    if (len(lines) < 3 or lines[0].split() != [".GLOBAL", "vsubs"] or
+            lines[1].split() != [".SUBCKT", "comparator_core", *sorted(nets)] or
+            lines[-1].split() != [".ENDS", "comparator_core"]):
+        raise CoreMismatch("expected .GLOBAL vsubs and a complete .SUBCKT comparator_core with all pins")
+    return lines[2:-1]
+
+
 def _u(s: str) -> float:
     mult = {"F": 1e-15, "P": 1e-12, "N": 1e-9, "U": 1e-6, "M": 1e-3}
     return float(s[:-1]) * mult[s[-1]]
@@ -79,7 +123,7 @@ def compare_fingers(graded: str, extracted: list[str]) -> list[str]:
             [f"unexpected finger: {s}" for s in (actual - expected).elements()])
 
 
-def check_wiring(terminals: list[str], elements: list[str], nets: set[str]) -> list[str]:
+def check_wiring(terminals: list[str], elements: list[str], nets: set[str], parasitics: dict) -> list[str]:
     """Check the raw ``--parasitics`` star network.
 
     Each device terminal must reach its net through its own resistor. Each
@@ -90,6 +134,7 @@ def check_wiring(terminals: list[str], elements: list[str], nets: set[str]) -> l
     legs: Counter[str] = Counter()
     ground: Counter[str] = Counter()
     coupling: Counter[frozenset[str]] = Counter()
+    ties = []
     for line in elements:
         try:
             name, a, b, value = line.split()
@@ -104,7 +149,9 @@ def check_wiring(terminals: list[str], elements: list[str], nets: set[str]) -> l
             ground[a] += 1
         elif name[0] == "C" and a != b and {a, b} <= nets:
             coupling[frozenset((a, b))] += 1
-        elif (name[0], a, b) != ("R", "vsubs", "0"):  # the extractor's DC reference
+        elif (name[0], a, b) == ("R", "vsubs", "0"):
+            ties.append((name, float(value)))
+        else:
             bad.append(f"unexpected parasitic connection: {line}")
     used = Counter(terminals)
     for n in sorted(nets):
@@ -118,17 +165,25 @@ def check_wiring(terminals: list[str], elements: list[str], nets: set[str]) -> l
     bad += [f"repeated coupling: {' '.join(sorted(p))}" for p, k in coupling.items() if k > 1]
     if not coupling:
         bad.append("no coupling capacitors between core nets")
+    # klt counts the DC shunt separately from terminal resistors and
+    # separates ground capacitances from overlap couplings.
+    for key, counts in (("r_count", legs), ("c_count", ground), ("cc_count", coupling)):
+        actual = sum(counts.values())
+        if actual != parasitics.get(key):
+            bad.append(f"{key}: {actual} in the netlist, extraction reports {parasitics.get(key)}")
+    tie = parasitics.get("substrate_dc_tie")
+    if (len(ties) != 1 or not isinstance(tie, dict) or tie.get("mode") != "shunt" or
+            tie.get("node_scope") != "global" or tie.get("resistance_ohm") != ties[0][1] or
+            tie.get("nets") != [{"net": "vsubs", "device": ties[0][0], "scope": "global"}]):
+        bad.append("expected the extraction report's single vsubs DC tie to ground")
     return bad
-
-
-class CoreMismatch(ValueError):
-    """The extraction is not a wired copy of the timing DUT's core."""
 
 
 def outputs(dut: dut_mod.Dut, core: Path = HERE) -> dict[str, str]:
     """Stitch the current extraction. Return file contents only if every check passes."""
-    raw_pex = (core / "comparator_core.pex.spice").read_bytes()
+    raw_pex, extracted = extraction(core)
     cards = schematic_core()
+    nets = {n for c in cards.values() for n in (c.d, c.g, c.s, c.b)}
     by_key = {(c.model, c.g, frozenset((c.d, c.s))): name for name, c in cards.items()}
     plan = {name: (geo.FINGERS[name], geo.strip(geo.FINGERS[name], c.w * 1e6, geo.ENDS[name]))
             for name, c in cards.items()}
@@ -139,20 +194,11 @@ def outputs(dut: dut_mod.Dut, core: Path = HERE) -> dict[str, str]:
     sums: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     fingers: dict[str, int] = defaultdict(int)
     bad: list[str] = []
-    joined: list[str] = []
-    for raw in raw_pex.decode().splitlines():
-        if raw.startswith("+"):
-            joined[-1] += " " + raw[1:].strip()
-        else:
-            joined.append(raw.rstrip())
-    for line in joined:
-        line = line.strip()
-        if not line or line.startswith(("*", ".")):
-            continue
+    for line in core_lines(raw_pex, nets):
         if line.startswith(("R", "C")):
             elements.append(line)
             continue
-        m = MOS.match(line)
+        m = MOS.fullmatch(line)
         if not m:
             bad.append(f"unrecognized extracted line: {line}")
             continue
@@ -161,7 +207,10 @@ def outputs(dut: dut_mod.Dut, core: Path = HERE) -> dict[str, str]:
         if name is None:
             bad.append(f"extracted device with no schematic twin: {line}")
             continue
-        as_, ad, ps, pd = (_u(m[i]) for i in range(9, 13))
+        try:
+            length, width, as_, ad, ps, pd = (_u(m[i]) for i in range(7, 13))
+        except (KeyError, ValueError) as error:
+            raise CoreMismatch(f"invalid extracted dimensions: {line}") from error
         # The extracted card's source/drain may be swapped against the
         # schematic's: bind the junction to the schematic's nodes.
         card = cards[name]
@@ -175,13 +224,13 @@ def outputs(dut: dut_mod.Dut, core: Path = HERE) -> dict[str, str]:
         terminals.extend(m.group(2, 3, 4, 5))
         devices.append(
             f"X{name}{m[1]} {m[2]} {m[3]} {m[4]} {m[5]} {MODEL[flavour]} "
-            f"w={_u(m[8]) * 1e6:g}u l={_u(m[7]) * 1e6:g}u ng=1 m=1 "
+            f"w={width * 1e6:g}u l={length * 1e6:g}u ng=1 m=1 "
             f"as={as_ * 1e12:.6g}p ad={ad * 1e12:.6g}p ps={ps * 1e6:.6g}u pd={pd * 1e6:.6g}u mm_ok=1")
 
     check = {}
     devonly = [re.sub(r"__t\d+", "", line) for line in devices]
     bad += compare_fingers(dut.netlist_bytes.decode(), devonly)
-    bad += check_wiring(terminals, elements, {n for c in cards.values() for n in (c.d, c.g, c.s, c.b)})
+    bad += check_wiring(terminals, elements, nets, extracted["parasitics"])
     for name in cards:
         ng, j = plan[name]
         got = sums[name]
@@ -197,7 +246,7 @@ def outputs(dut: dut_mod.Dut, core: Path = HERE) -> dict[str, str]:
     if bad:
         raise CoreMismatch("\n".join(bad))
 
-    report = {"pex_sha256": hashlib.sha256(raw_pex).hexdigest(),
+    report = {"pex_sha256": extracted["netlist_sha256"],
               "dut_sha256": dut.netlist_sha256,
               "devices": check, "mismatches": bad,
               "parasitic_elements": {k: sum(s.startswith(k) for s in elements) for k in "RC"}}

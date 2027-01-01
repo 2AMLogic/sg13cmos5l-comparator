@@ -17,6 +17,8 @@ sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
 from harness import dut
+from kltsim import build
+from latchgeom import probe as switch_probe
 from latchgeom import record, separate, timing
 
 from design import geometry as geo
@@ -40,20 +42,54 @@ class GeometryBenchTest(unittest.TestCase):
             self.assertEqual(timing.mirror(legs[leg], "test"), timing.mirror(legs["old_split"], "test"))
         self.assertEqual(legs["mixed"], dut.load().netlist_bytes.decode())
 
-    def test_grids_are_batch_only(self):
+    def test_batch_set_requires_the_pinned_worker_stamp_on_every_member(self):
+        archived = CAMPAIGNS / "20270101-separation/artifacts/separate_both/report.json"
+        remote = json.loads(archived.read_text())["environment"]["remote"]
+        worker = remote["worker_environment"]["pdk"]
+        pin = json.loads((REPO / "sim/pdk.json").read_text())
+        self.assertEqual(worker["stamp_text"], "store:" + pin["revision"])
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            separate.ranking(out)
+            separate.main([tmp])
             separate.ranking(out)  # repeated generation must not accumulate units
-            rank = json.loads((out / "rank_nodes.request.json").read_text())
-            self.assertEqual(rank["backend"], "batch")
-            self.assertEqual(len(rank["corners"]["units"]), 39)
-            legs = {"test": geo.EXPANDED.read_text()}
-            timing.write(out, "core", legs)
-            request = json.loads((out / "core.request.json").read_text())
-            self.assertEqual(request["backend"], "batch")
-            self.assertEqual(len(request["corners"]["process"]), 5)
-            timing.write(out, "probe", legs, probe=True)
+            bench.main([tmp])
+            requests = {p.name.split(".")[0]: json.loads(p.read_text())
+                        for p in out.glob("*.request.json")}
+            self.assertEqual(set(requests), {"comparison", "rank_nodes", "core"})
+            self.assertEqual(len(requests["comparison"]["corners"]["units"]), 3)
+            self.assertEqual(len(requests["rank_nodes"]["corners"]["units"]), 39)
+            grid = requests["core"]["corners"]
+            self.assertEqual(len(grid["process"]) * len(grid["temperature_c"]) *
+                             len(grid["supply_v"]["vsup"]), 45)
+            for name, req in requests.items():
+                with self.subTest(name=name):
+                    self.assertEqual(req["backend"], "batch")
+                    self.assertIs(req["options"]["require_pdk_match"], True)
+                    self.assertEqual(req["models"]["pdk_expect"], {"stamp_sha256": worker["stamp_sha256"]})
+
+    def test_local_probes_have_no_worker_requirements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            separate.main([tmp, "--probe"])
+            bench.main([tmp, "--probe"])
+            switch_probe.main(out)
+            batch = build.request_for("kickback", *build.RUNS["kickback"])
+            local = build.local_probe(batch, timing.units(timing.CORNERS[:1]))
+            self.assertTrue(batch["options"]["require_pdk_match"])
+            self.assertIn("pdk_expect", batch["models"])
+            for name in ("comparison", "core", "switch", "kickback"):
+                with self.subTest(name=name):
+                    req = (local if name == "kickback" else
+                           json.loads((out / f"{name}.request.json").read_text()))
+                    self.assertEqual(req["backend"], "local")
+                    self.assertEqual(len(req["corners"]["units"]), 1)
+                    self.assertNotIn("require_pdk_match", req["options"])
+                    self.assertNotIn("pdk_expect", req["models"])
+
+    def test_probe_measures_both_directions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            timing.write(out, "probe", {"test": geo.EXPANDED.read_text()}, probe=True)
             probe = json.loads((out / "probe.request.json").read_text())
             self.assertEqual(len(probe["corners"]["units"]), 1)
             body = (out / probe["netlist"]).read_text()
@@ -121,9 +157,11 @@ class ExtractionGateTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.core = Path(tmp.name) / "core"
         self.core.mkdir()
-        for name in (*self.PUBLISHED, "comparator_core.pex.spice"):
+        for name in (*self.PUBLISHED, "comparator_core.pex.spice", "comparator_core.pex.json",
+                     "comparator_core.gds"):
             shutil.copy(CORE / name, self.core)
         self.pex = self.core / "comparator_core.pex.spice"
+        self.report = self.core / "comparator_core.pex.json"
         self.raw = self.pex.read_text()
         self.out = Path(tmp.name) / "campaign"
 
@@ -143,6 +181,13 @@ class ExtractionGateTest(unittest.TestCase):
     def refuse_extraction(self, text, reason):
         self.assertNotEqual(text, self.raw)
         self.pex.write_text(text)
+        # Exercise the parser and topology checks even with a matching digest.
+        report = json.loads(self.report.read_text())
+        report["netlist_sha256"] = hashlib.sha256(self.pex.read_bytes()).hexdigest()
+        self.report.write_text(json.dumps(report))
+        self.refuse_inputs(reason)
+
+    def refuse_inputs(self, reason):
         before = self.published()
         code, log = self.stitch()
         self.assertEqual(code, 1)
@@ -168,6 +213,37 @@ class ExtractionGateTest(unittest.TestCase):
     def test_changed_finger_is_refused(self):
         self.refuse_extraction(self.raw.replace("W=10U", "W=9U", 1), "unexpected finger: .* w=9u")
 
+    def test_truncated_after_one_coupling_is_refused(self):
+        first_coupling = self.raw.index("\nCcc_")
+        prefix = self.raw[:self.raw.index("\n", first_coupling + 1) + 1]
+        self.refuse_extraction(prefix, "complete .SUBCKT")
+
+    def test_extra_mos_parameter_is_refused(self):
+        self.refuse_extraction(self.raw.replace("+ PD=10.5U", "+ PD=10.5U M=2", 1),
+                               r"unrecognized extracted line: M\$1 .* M=2")
+
+    def test_report_binds_the_exact_netlist_and_layout(self):
+        self.pex.write_text(self.raw.replace("8.067e-18", "8.067e-17", 1))
+        self.refuse_inputs("pex.spice differs from the extraction report")
+        self.pex.write_text(self.raw)
+        (self.core / "comparator_core.gds").write_bytes(b"changed")
+        self.refuse_inputs("gds differs from the extraction report")
+
+    def test_missing_or_incomplete_report_is_refused(self):
+        self.report.unlink()
+        self.refuse_inputs("cannot read extraction inputs")
+        for text in ("{", "{}", "null"):
+            self.report.write_text(text)
+            self.refuse_inputs("cannot read extraction inputs")
+
+    def test_report_counts_must_match_the_network(self):
+        for key in ("r_count", "c_count", "cc_count"):
+            with self.subTest(key=key):
+                report = json.loads((CORE / self.report.name).read_text())
+                report["parasitics"][key] += 1
+                self.report.write_text(json.dumps(report))
+                self.refuse_inputs(key)
+
     def test_incomplete_star_is_refused(self):
         for pattern, new, reason in (
                 (r"^Rnp_t3 .*\n", "", "np: 1 of 8 device terminals lack"),
@@ -176,6 +252,12 @@ class ExtractionGateTest(unittest.TestCase):
                 (r"^(Cnp np vsubs) .*", r"\1 nan", "unusable parasitic element"),
                 (r"^Cnp .*\n", "", "np: 0 substrate capacitors"),
                 (r"^Ccc_.*\n", "", "no coupling capacitors"),
+                (r"^Ccc_ln_np .*\n", "", "cc_count:"),
+                (r"^Rvsubs_dctie .*\n", "", "single vsubs DC tie"),
+                (r"^(Rvsubs_dctie vsubs 0) .*", r"\1 100", "single vsubs DC tie"),
+                (r"^(Rvsubs_dctie .*\n)", r"\1\1", "single vsubs DC tie"),
+                (r"^\.SUBCKT comparator_core clk ", ".SUBCKT comparator_core ", "complete .SUBCKT"),
+                (r"^\.ENDS ", ".END\n.ENDS ", "unrecognized extracted line: .END"),
                 (r"^(Ccc_ln_np) ln np ", r"\1 ln other ", "unexpected parasitic connection"),
                 (r"^(Ccc_ln_np .*\n)", r"\1\1", "repeated coupling: ln np"),
                 (r"^(Rnp_t3) np__t3 ", r"\1 np__t99 ", "resistor to no device terminal: np__t99"),

@@ -42,7 +42,7 @@ def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=
     binding = dut.load()
     req = build.request_for(name, "regeneration", False, build.STEP)
     if probe:
-        req.update(backend="local", corners=units(CORNERS[:1]))
+        req = build.local_probe(req, units(CORNERS[:1]))
     elif with_mirror:
         req["corners"] = units(CORNERS)
     if extracted:

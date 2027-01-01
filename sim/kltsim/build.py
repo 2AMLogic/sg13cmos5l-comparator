@@ -12,12 +12,10 @@ block in the body) and the DUT netlist bound by ``sim/dut.json``.
 Runs: the two benches, a reversed-polarity control, and the two benches again
 at half the time step (the basis of the comparison tolerances).
 
-Submit from the campaign directory, with PDK_ROOT set to the pinned install
-(``source sim/env.sh`` checks it; ``--require-pdk-match`` then holds the fleet
-worker to the same PDK stamp):
+Submit from the campaign directory after ``source sim/env.sh``. Each request
+requires the worker's store version to match the pinned PDK revision.
 
-    klt sim --batch-set *.request.json -o artifacts --require-pdk-match \\
-        --wait-for-capacity 600
+    klt sim --batch-set *.request.json -o artifacts --wait-for-capacity 600
 """
 
 from __future__ import annotations
@@ -32,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "sim"))
 
-from harness import dut as dut_mod  # noqa: E402
+from harness import dut as dut_mod
 
 CORNERS = ["mos_tt", "mos_ff", "mos_ss", "mos_fs", "mos_sf"]
 SUPPLIES = [1.08, 1.2, 1.32]
@@ -54,7 +52,7 @@ def reverse_inputs(circuit: str) -> str:
     """Swap vinp/vinn on every DUT instance of the regeneration bench."""
     out, count = re.subn(
         r"^(X[abc]\s+)(ap[abc]|an[abc])(\s+)(ap[abc]|an[abc])(\s)",
-        r"\1\4\3\2\5", circuit, flags=re.M,
+        r"\1\4\3\2\5", circuit, flags=re.MULTILINE,
     )
     if count != 3:
         raise SystemExit(f"expected 3 DUT instances to reverse, found {count}")
@@ -113,6 +111,9 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
         "models": {
             "pdk": pin["pdk"],
             "lib": pin["model_lib"],
+            # klt's store-version-sha256 hashes the bare version string. A
+            # source checkout on the submitter need not have a store marker.
+            "pdk_expect": {"stamp_sha256": hashlib.sha256(pin["revision"].encode()).hexdigest()},
         },
         "corners": {
             "process": CORNERS,
@@ -122,11 +123,21 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
         "analysis": {"kind": "tran", "args": step},
         "measurements": measurements,
         "options": {
+            "require_pdk_match": True,
             "timeout_s": spec["options"]["timeout_s"],
             "keep_artifacts": True,
             "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
         },
     }
+
+
+def local_probe(request: dict, corners: dict) -> dict:
+    """Make a local copy without the batch worker's PDK checks."""
+    models = request["models"].copy()
+    options = request["options"].copy()
+    models.pop("pdk_expect", None)
+    options.pop("require_pdk_match", None)
+    return dict(request, backend="local", corners=corners, models=models, options=options)
 
 
 def main(argv: list[str]) -> int:

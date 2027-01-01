@@ -34,7 +34,8 @@ def variants():
 
 def main(out):
     req = build.request_for("switch", "regeneration", False, "1p 6n 0 1p")
-    req.update(backend="local", corners=timing.units(timing.CORNERS[:1]), measurements=[])
+    req = build.local_probe(req, timing.units(timing.CORNERS[:1]))
+    req["measurements"] = []
     body = ["* MSW control", ".options reltol=1e-5 abstol=1e-14 vntol=1e-9",
             "vsup vdd 0 1.2", "vsupa vdda 0 1.2", "Vstep step 0 pwl(0 0 4n 0 4.1n 1)",
             "Bclk clk 0 v='v(vdd)*v(step)'", "Btchk tcheck 0 v='temper'"]
