@@ -49,7 +49,11 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No offset or noise result.** The baseline is nominal, mismatch off.
+- **No offset or noise result.** The baseline is nominal, mismatch off. An
+  offset Monte Carlo bench exists and its first campaign is incomplete: the
+  fleet ran part of it, the mismatch-off control did not run, and no point is
+  graded
+  ([interim record](sim/comparator-offset-transient-mc/records/20270101-202238-4912022-interim-1.md)).
 - **No layout.** It waits on a circuit sized with real transistor fingers and
   junctions (issue #4).
 - **No fix for the noise and kickback misses.** No sizing found so far meets

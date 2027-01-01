@@ -249,4 +249,5 @@ python3 -m unittest discover -s sim/tests -p 'test_offset_mc.py'   # no PDK need
 
 ## Records
 
-See [`records/`](records/).
+See [`records/`](records/). An interim record covers a campaign that has not
+fully returned; it grades nothing that the rules above do not allow.

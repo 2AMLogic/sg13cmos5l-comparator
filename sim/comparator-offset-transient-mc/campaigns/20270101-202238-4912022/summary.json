@@ -1,0 +1,1308 @@
+{
+ "cm_study": {
+  "corners": [
+   "ff_125c_1.08v",
+   "ff_125c_1.20v",
+   "fs_125c_1.20v"
+  ],
+  "main_points_ranked": 14,
+  "not_run": [],
+  "not_selected": [],
+  "parts": [],
+  "verdict": {
+   "stretch": "no verdict",
+   "target": "no verdict"
+  }
+ },
+ "controls": {
+  "cm": {},
+  "mismatch_off": {},
+  "mismatch_on": {
+   "ff_-40c_1.08v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.205992151954206
+   },
+   "ff_-40c_1.20v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.052719357783636
+   },
+   "ff_-40c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 2.9802100613967215
+   },
+   "ff_125c_1.08v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.6638590400459776
+   },
+   "ff_125c_1.20v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.381511028249184
+   },
+   "ff_125c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.1874873139958413
+   },
+   "ff_27c_1.08v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.32737899930638
+   },
+   "ff_27c_1.20v": {
+    "pair_di_distinct": 199,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.151655894351763
+   },
+   "ff_27c_1.32v": {
+    "pair_di_distinct": 199,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.0302938936972055
+   },
+   "fs_-40c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 2.993120252215254
+   },
+   "fs_125c_1.20v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.337859573538605
+   },
+   "fs_125c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.151284933748191
+   },
+   "fs_27c_1.20v": {
+    "pair_di_distinct": 100,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.09488009917716
+   },
+   "fs_27c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.028730724081455
+   },
+   "tt_-40c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 2.964868627764053
+   },
+   "tt_125c_1.20v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.310084332982664
+   },
+   "tt_125c_1.32v": {
+    "pair_di_distinct": 199,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.1380476055150046
+   },
+   "tt_27c_1.20v": {
+    "pair_di_distinct": 100,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.0909447413273816
+   },
+   "tt_27c_1.32v": {
+    "pair_di_distinct": 200,
+    "pair_di_zero": 0,
+    "pass": true,
+    "sigma_raw_mv": 3.018451423325357
+   }
+  },
+  "rerun": {},
+  "series": {
+   "ctl_series": {
+    "tt_27c_1.20v": {
+     "expected_shift_mv": -0.5,
+     "mean_shift_mv": -0.495,
+     "paired": 100,
+     "pass": false,
+     "shift_counts_mv": {
+      "+0.000": 1,
+      "-0.500": 99
+     },
+     "unpaired": 100,
+     "vcm_meas": [
+      0.6
+     ],
+     "vdiff_first_v": [
+      -0.0295
+     ]
+    }
+   }
+  }
+ },
+ "limits_mv": {
+  "stretch": 8.0,
+  "target": 15.0
+ },
+ "parts": {
+  "ctl_series": {
+   "body_is_what_ran": true,
+   "body_sha256": "3c822688c3eb032b695a12678ac1d02174b8648f77b15fcf7b104fafde919aa2",
+   "engine_version": "47",
+   "job_ids": [
+    "klt-sim-fa9f802e4df2cc8781f0ad7a008a"
+   ],
+   "levels": 121,
+   "mm_ok": 1,
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "mos_cards": 34,
+   "part": "ctl_series",
+   "request_sha256": "7d2b5ce6559a251c84dc9a51473bc606f5a716084852335ed9bb1e85e525ac68",
+   "requested": 200,
+   "role": "series",
+   "runner_klt_version": "0.10.0",
+   "seed_scope": "shared",
+   "series_uv": 500,
+   "span_uv": 30000,
+   "status": "pass",
+   "step_uv": 500,
+   "tmax": null,
+   "vcm_delta_uv": 0
+  },
+  "main.ff": {
+   "body_is_what_ran": true,
+   "body_sha256": "535ec523fa4d8beba745f26d75ef90f94446fab2f37669c72c09eadf08b8577e",
+   "engine_version": "47",
+   "job_ids": [
+    "klt-sim-8f7efdded4252cb1bd6293fadb4f",
+    "klt-sim-8f7efdded4252cb1ff115c28ac4c"
+   ],
+   "levels": 121,
+   "mm_ok": 1,
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "mos_cards": 34,
+   "part": "main.ff",
+   "request_sha256": "694290aee9aa6073ff16cfed34a8690f287758129b02cd2fd86f87be596912ce",
+   "requested": 200,
+   "role": "main",
+   "runner_klt_version": null,
+   "seed_scope": "shared",
+   "series_uv": 0,
+   "span_uv": 30000,
+   "status": "error",
+   "step_uv": 500,
+   "tmax": null,
+   "vcm_delta_uv": 0
+  },
+  "main.fs": {
+   "body_is_what_ran": true,
+   "body_sha256": "2daae39c5dc5365a943a8dc36c0c26eaa9f206dbba82b70d15facfffd4268469",
+   "engine_version": "47",
+   "job_ids": [
+    "klt-sim-4ff1ed34f01aae16d91a68f8324f"
+   ],
+   "levels": 121,
+   "mm_ok": 1,
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "mos_cards": 34,
+   "part": "main.fs",
+   "request_sha256": "619776043fbd3be65d2d247e533ce82cbe05ab8a2a861f0910753b57ff9e910e",
+   "requested": 200,
+   "role": "main",
+   "runner_klt_version": null,
+   "seed_scope": "shared",
+   "series_uv": 0,
+   "span_uv": 30000,
+   "status": "error",
+   "step_uv": 500,
+   "tmax": null,
+   "vcm_delta_uv": 0
+  },
+  "main.tt": {
+   "body_is_what_ran": true,
+   "body_sha256": "291b93d90cf4c32b9e7317ba168feada8c8786b0907064eee676cb9d360fdf10",
+   "engine_version": "47",
+   "job_ids": [
+    "klt-sim-02363576b0745b523c92e59debcd"
+   ],
+   "levels": 121,
+   "mm_ok": 1,
+   "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+   "mos_cards": 34,
+   "part": "main.tt",
+   "request_sha256": "1fc0b473a37fc5508a7f22e8b4ca7d955d63904c9cebeb693ee7d0a32ba09fcc",
+   "requested": 200,
+   "role": "main",
+   "runner_klt_version": null,
+   "seed_scope": "shared",
+   "series_uv": 0,
+   "span_uv": 30000,
+   "status": "error",
+   "step_uv": 500,
+   "tmax": null,
+   "vcm_delta_uv": 0
+  }
+ },
+ "parts_refused": {
+  "cm_m050": {
+   "code": "batch_no_capacity",
+   "limit": "shared_vcpu_budget",
+   "message": "batch backend failed: batch-fleet-provision.sh launch failed (exit 75): error: 400 vCPU already running + 640 vCPU in flight (launches admitted but not yet in the inventory, 2am#9936) + 64 vCPU of it under 2 durable request(s) of finished job(s) \u2014 diagnostic only, still counted (2am#10251) + 128 vCPU held by 4 other launch(es) with unconfirmed admission, counted here (2am#10327) + 1 instance(s) of up to 32 vCPU exceeds BATCH_MAX_VCPU=1024, and only 0 type(s) fit the -144 vCPU left (floor 2) \u2014 the spot quota is shared with ci-spot (batch-fleet.md \u00a7vCPU budget) (image profile sim: shared vCPU budget exceeded) (capacity wait budget of 600s exhausted after 1 launch attempt(s))"
+  },
+  "cm_p050": {
+   "code": "batch_no_capacity",
+   "limit": "shared_vcpu_budget",
+   "message": "batch backend failed: batch-fleet-provision.sh launch failed (exit 75): error: 384 vCPU already running + 640 vCPU in flight (launches admitted but not yet in the inventory, 2am#9936) + 64 vCPU of it under 2 durable request(s) of finished job(s) \u2014 diagnostic only, still counted (2am#10251) + 128 vCPU held by 4 other launch(es) with unconfirmed admission, counted here (2am#10327) + 1 instance(s) of up to 32 vCPU exceeds BATCH_MAX_VCPU=1024, and only 0 type(s) fit the -128 vCPU left (floor 2) \u2014 the spot quota is shared with ci-spot (batch-fleet.md \u00a7vCPU budget) (image profile sim: shared vCPU budget exceeded) (capacity wait budget of 600s exhausted after 1 launch attempt(s))"
+  },
+  "ctl_mmoff": {
+   "code": "batch_no_capacity",
+   "limit": "shared_vcpu_budget",
+   "message": "batch backend failed: batch-fleet-provision.sh launch failed (exit 75): error: 304 vCPU already running + 736 vCPU in flight (launches admitted but not yet in the inventory, 2am#9936) + 64 vCPU of it under 2 durable request(s) of finished job(s) \u2014 diagnostic only, still counted (2am#10251) + 32 vCPU held by 1 other waiting launch(es), not counted here (2am#10172) + 1 instance(s) of up to 32 vCPU exceeds BATCH_MAX_VCPU=1024, and only 0 type(s) fit the -16 vCPU left (floor 2) \u2014 the spot quota is shared with ci-spot (batch-fleet.md \u00a7vCPU budget) (image profile sim: shared vCPU budget exceeded) (capacity wait budget of 600s exhausted after 3 launch attempt(s))"
+  }
+ },
+ "parts_without_envelope": [
+  "main.sf",
+  "main.ss"
+ ],
+ "points": {
+  "ctl_series": {
+   "tt_27c_1.20v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.983387413840006,
+     "U_mv": 10.987151535191261,
+     "mu_mv": -0.595,
+     "sigma_ci95_mv": [
+      2.8504550725462843,
+      3.471034613478635
+     ],
+     "sigma_raw_mv": 3.1300898248385445
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 160
+   }
+  },
+  "main.ff": {
+   "ff_-40c_1.08v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.86609439518699,
+     "U_mv": 10.722358516538245,
+     "mu_mv": -0.1025,
+     "sigma_ci95_mv": [
+      2.9195764669637954,
+      3.555204595621441
+     ],
+     "sigma_raw_mv": 3.205992151954206
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 171
+   },
+   "ff_-40c_1.20v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.40627601267528,
+     "U_mv": 10.260040134026534,
+     "mu_mv": -0.1,
+     "sigma_ci95_mv": [
+      2.7799966983067157,
+      3.385236574368863
+     ],
+     "sigma_raw_mv": 3.052719357783636
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 176
+   },
+   "ff_-40c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.188748123514536,
+     "U_mv": 10.015012244865792,
+     "mu_mv": -0.0725,
+     "sigma_ci95_mv": [
+      2.713965209353039,
+      3.3048292085607773
+     ],
+     "sigma_raw_mv": 2.9802100613967215
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 176
+   },
+   "ff_125c_1.08v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 10.239695059462305,
+     "U_mv": 12.145959180813561,
+     "mu_mv": -0.1525,
+     "sigma_ci95_mv": [
+      3.3365386203676497,
+      4.062944598582623
+     ],
+     "sigma_raw_mv": 3.6638590400459776
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 192
+   },
+   "ff_125c_1.20v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 9.392651024071924,
+     "U_mv": 11.27891514542318,
+     "mu_mv": -0.1325,
+     "sigma_ci95_mv": [
+      3.0794149058777496,
+      3.7498418517488012
+     ],
+     "sigma_raw_mv": 3.381511028249184
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 187
+   },
+   "ff_125c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.810579881311895,
+     "U_mv": 10.679344002663152,
+     "mu_mv": -0.115,
+     "sigma_ci95_mv": [
+      2.9027248070508764,
+      3.534684119640018
+     ],
+     "sigma_raw_mv": 3.1874873139958413
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 184
+   },
+   "ff_27c_1.08v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 9.230254937243512,
+     "U_mv": 11.121519058594767,
+     "mu_mv": -0.1375,
+     "sigma_ci95_mv": [
+      3.030118903167924,
+      3.689813495799626
+     ],
+     "sigma_raw_mv": 3.32737899930638
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 161
+   },
+   "ff_27c_1.20v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 1,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 199,
+    "pair_di_returned": 199,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.703076128979232,
+     "U_mv": 10.573693407985619,
+     "mu_mv": -0.11683417085427136,
+     "sigma_ci95_mv": [
+      2.8694493655520725,
+      3.4959090861578344
+     ],
+     "sigma_raw_mv": 3.151655894351763
+    },
+    "step_uv": 500,
+    "unusable_draws": [
+     {
+      "diagnostics": "analysis_aborted; measurement; timestep_too_small",
+      "rndseed": 1776559088,
+      "sample_index": 171,
+      "status": "failed"
+     }
+    ],
+    "usable": 199,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 173
+   },
+   "ff_27c_1.32v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 1,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 199,
+    "pair_di_returned": 199,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.33899012701556,
+     "U_mv": 10.18699434069531,
+     "mu_mv": -0.0942211055276382,
+     "sigma_ci95_mv": [
+      2.758954398000427,
+      3.3612907981769298
+     ],
+     "sigma_raw_mv": 3.0302938936972055
+    },
+    "step_uv": 500,
+    "unusable_draws": [
+     {
+      "diagnostics": "analysis_aborted; measurement; timestep_too_small",
+      "rndseed": 411638103,
+      "sample_index": 50,
+      "status": "failed"
+     }
+    ],
+    "usable": 199,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 183
+   }
+  },
+  "main.fs": {
+   "fs_-40c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "fs_-40c_1.20v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "fs_-40c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.227478695970134,
+     "U_mv": 10.08624281732139,
+     "mu_mv": -0.105,
+     "sigma_ci95_mv": [
+      2.725722034545148,
+      3.319145640901517
+     ],
+     "sigma_raw_mv": 2.993120252215254
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 165
+   },
+   "fs_125c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "fs_125c_1.20v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 9.261696659940187,
+     "U_mv": 11.145460781291444,
+     "mu_mv": -0.13,
+     "sigma_ci95_mv": [
+      3.039663167919171,
+      3.701435665757979
+     ],
+     "sigma_raw_mv": 3.337859573538605
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 169
+   },
+   "fs_125c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.701972740568946,
+     "U_mv": 10.5632368619202,
+     "mu_mv": -0.1075,
+     "sigma_ci95_mv": [
+      2.8697566610263494,
+      3.494538397963679
+     ],
+     "sigma_raw_mv": 3.151284933748191
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 178
+   },
+   "fs_27c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "fs_27c_1.20v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 100,
+    "other_unusable": 0,
+    "pair_di_distinct": 100,
+    "pair_di_returned": 100,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.580861936087071,
+     "U_mv": 10.58841865897589,
+     "mu_mv": -0.3,
+     "sigma_ci95_mv": [
+      2.717325912781756,
+      3.5952456293178687
+     ],
+     "sigma_raw_mv": 3.09488009917716
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 100,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 95
+   },
+   "fs_27c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.334310111568737,
+     "U_mv": 10.175574232919994,
+     "mu_mv": -0.0875,
+     "sigma_ci95_mv": [
+      2.7581511518699253,
+      3.3586349806223885
+     ],
+     "sigma_raw_mv": 3.028730724081455
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 151
+   }
+  },
+  "main.tt": {
+   "tt_-40c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "tt_-40c_1.20v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "tt_-40c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.142723822616531,
+     "U_mv": 9.973987943967787,
+     "mu_mv": -0.0775,
+     "sigma_ci95_mv": [
+      2.699994342775551,
+      3.2878167104730824
+     ],
+     "sigma_raw_mv": 2.964868627764053
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 166
+   },
+   "tt_125c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "tt_125c_1.20v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 9.178370938272364,
+     "U_mv": 11.057135059623619,
+     "mu_mv": -0.125,
+     "sigma_ci95_mv": [
+      3.0143693010449324,
+      3.670635009303227
+     ],
+     "sigma_raw_mv": 3.310084332982664
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 150
+   },
+   "tt_125c_1.32v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 1,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 199,
+    "pair_di_returned": 199,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.662251262468956,
+     "U_mv": 10.520305727404992,
+     "mu_mv": -0.10427135678391959,
+     "sigma_ci95_mv": [
+      2.857059594245228,
+      3.480814373350912
+     ],
+     "sigma_raw_mv": 3.1380476055150046
+    },
+    "step_uv": 500,
+    "unusable_draws": [
+     {
+      "diagnostics": "analysis_aborted; measurement; timestep_too_small",
+      "rndseed": 529459352,
+      "sample_index": 130,
+      "status": "failed"
+     }
+    ],
+    "usable": 199,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 166
+   },
+   "tt_27c_1.08v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned",
+     "no draw returned"
+    ],
+    "not_run": 200,
+    "other_unusable": 0,
+    "pair_di_distinct": 0,
+    "pair_di_returned": 0,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": null,
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 0,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 1
+   },
+   "tt_27c_1.20v": {
+    "complete": false,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 100,
+    "other_unusable": 0,
+    "pair_di_distinct": 100,
+    "pair_di_returned": 100,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.559055862537734,
+     "U_mv": 10.566612585426554,
+     "mu_mv": -0.29,
+     "sigma_ci95_mv": [
+      2.713870641650537,
+      3.5906740214830517
+     ],
+     "sigma_raw_mv": 3.0909447413273816
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 100,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "no verdict (incomplete)",
+     "target": "no verdict (incomplete)"
+    },
+    "vos_distinct": 92
+   },
+   "tt_27c_1.32v": {
+    "complete": true,
+    "edge": 0,
+    "failed": 0,
+    "graded": false,
+    "not_graded_because": [
+     "mismatch-off control not returned"
+    ],
+    "not_run": 0,
+    "other_unusable": 0,
+    "pair_di_distinct": 200,
+    "pair_di_returned": 200,
+    "pair_di_zero": 0,
+    "requested": 200,
+    "returned": 200,
+    "stats": {
+     "L_mv": 8.303472209300445,
+     "U_mv": 10.1547363306517,
+     "mu_mv": -0.0975,
+     "sigma_ci95_mv": [
+      2.7487901793029605,
+      3.347236007837761
+     ],
+     "sigma_raw_mv": 3.018451423325357
+    },
+    "step_uv": 500,
+    "unusable_draws": [],
+    "usable": 200,
+    "verdict": {
+     "stretch": "not graded",
+     "target": "not graded"
+    },
+    "verdict_ungated": {
+     "stretch": "miss",
+     "target": "pass"
+    },
+    "vos_distinct": 167
+   }
+  }
+ },
+ "resolution_uv": 500,
+ "seed": 20260916
+}
