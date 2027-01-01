@@ -19,6 +19,7 @@ import json
 import math
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from statistics import NormalDist
 
@@ -35,8 +36,6 @@ SIGMA_FLICKER_MV = 36.27e-9 * math.sqrt(1e6 * math.log(1e9)) * 1e3
 LIMITS = {"td_od50_ns": 1.5, "td_od01_ns": 2.0, "tau_ps": 250.0, "qkick_fc": 25.0, "u_mv": 1.0}
 #: Stretch values of the same rows (spec/target-spec.md rows 5 and 9).
 STRETCH = {"qkick_fc": 8.0, "u_mv": 0.6}
-#: Trials per point the bench requests: 64 pilot and 400 grading.
-N_TRIALS = N_PILOT + N_GRADE
 REGEN_GATES = ["dout_od50_first", "dout_od1_first", "dout_od01_first",
                "dout_od50_end", "dout_od1_end", "dout_od01_end"]
 PHI = NormalDist()
@@ -53,11 +52,6 @@ def load(path: Path) -> tuple[dict | None, str | None]:
 def point(corner: dict) -> str:
     supply = next(iter(corner["supply_v"].values()))
     return f"{corner['process'].removeprefix('mos_')}/{corner['temperature_c']:g}/{supply:.2f}"
-
-
-def sample(corner: dict) -> int:
-    m = re.search(r"/mc(\d+)$", corner["corner_id"])
-    return int(m.group(1)) if m else 0
 
 
 def values(corner: dict) -> dict:
@@ -77,73 +71,107 @@ def job(env: dict) -> str:
 
 
 def sigma_two_rung(mv: float, k_lo: int, k_hi: int, n: int) -> dict:
-    """Spec row 5 statistic on the pair -mv / +mv; None when a rung saturates."""
-    p_lo, p_hi = k_lo / n, k_hi / n
+    """Spec row 5 statistic on the pair -mv / +mv, when the counts bracket half."""
     out = {"pair_mv": mv, "n": n, "high_at_minus": k_lo, "high_at_plus": k_hi}
-    if not (0 < p_lo < 0.5 < p_hi < 1):
+    if not (0 < k_lo < n / 2 < k_hi < n):
         return out | {"sigma_mv": None}
+    p_lo, p_hi = k_lo / n, k_hi / n
     z_lo, z_hi = PHI.inv_cdf(p_lo), PHI.inv_cdf(p_hi)
     sigma = 2 * mv / (z_hi - z_lo)
     var = sum(p * (1 - p) / (n * PHI.pdf(z) ** 2) for p, z in ((p_lo, z_lo), (p_hi, z_hi)))
     return out | {"sigma_mv": sigma, "se_mv": sigma * math.sqrt(var) / (z_hi - z_lo)}
 
 
+def count_decisions(rows: list[dict], mv: float) -> tuple[int, int]:
+    """High and unresolved decisions among measured trials at one rung."""
+    hit, resolution = f"hit_{rung(mv)}", f"res_{rung(mv)}"
+    high = sum(v[resolution] >= 0.4 and v[hit] > 0.5 for v in rows)
+    return high, sum(v[resolution] < 0.4 for v in rows)
+
+
+def pilot_pair(rungs: dict, pairs: list[float], pilot: int) -> float:
+    if not pilot:
+        return pairs[0]  # Fixed pair for the sibling calibration.
+
+    def distance(mv):
+        return (abs(rungs[f"{mv:+g}"]["pilot_high"] / pilot - 0.84)
+                + abs(rungs[f"{-mv:+g}"]["pilot_high"] / pilot - 0.16))
+
+    return min(pairs, key=lambda mv: (distance(mv), mv))
+
+
 def reduce_noise(env: dict, pairs: list[float], pilot: int) -> dict:
     """Per point: pilot choice of the pair, then the grading samples."""
+    expected = {f"mc{i}": i for i in range(pilot + N_GRADE)}
+    voltages = [0.0] + [s * p for p in pairs for s in (1, -1)]
+    decisions = [f"{key}_{rung(mv)}" for mv in voltages for key in ("hit", "res")]
     by_point: dict[str, list] = {}
     for c in env["corners"]:
-        by_point.setdefault(point(c), []).append((sample(c), values(c), c["status"]))
+        # Match the requested suffix literally. A malformed id cannot alias mc0.
+        prefix, _, suffix = str(c.get("corner_id", "")).rpartition("/")
+        index = expected.get(suffix) if prefix else None
+        by_point.setdefault(point(c), []).append((index, c))
     out = {}
     for pt, rows in by_point.items():
-        rows.sort(key=lambda r: r[0])
-        res: dict = {"samples": len(rows), "errored": sum(r[2] == "error" for r in rows)}
-        res["distinct_samples"] = len({r[0] for r in rows})
-        draws = [(v.get("vn0_a"), v.get("vn0_b"), v.get("vn1_a")) for _, v, _ in rows]
+        ids = Counter(i for i, _ in rows)
+        unexpected = ids.pop(None, 0)
+        res: dict = {"samples": len(rows), "errored": sum(c["status"] == "error" for _, c in rows),
+                     "distinct_samples": len(ids)}
+        causes = []
+
+        def report(n, what, detail=""):
+            if n:
+                causes.append(f"{n} {what}{'s' if n != 1 else ''}{detail}")
+
+        report(unexpected, "malformed or unexpected trial id", f" (expected mc0 to mc{len(expected) - 1})")
+        report(sum(ids.values()) - len(ids), "repeated trial id")
+        report(len(expected) - len(ids), "trial", f" missing of {len(expected)}")
+        report(res["errored"], "error placeholder")
+
+        # A missing pilot must never move a grading draw into the pilot.
+        # An error placeholder supplies neither source probes nor decisions.
+        pilot_rows, grade_rows, draws = [], [], []
+        missing_draws = missing_decisions = 0
+        for i, c in rows:
+            if i is None or ids[i] != 1 or c["status"] == "error":
+                continue
+            v = values(c)
+            draw = (v.get("vn0_a"), v.get("vn0_b"), v.get("vn1_a"))
+            if None in draw:
+                missing_draws += 1
+            else:
+                draws.append(draw)
+            if any(v.get(k) is None for k in decisions):
+                missing_decisions += 1
+            elif i < pilot:
+                pilot_rows.append(v)
+            else:
+                grade_rows.append(v)
+        report(missing_draws, "trial", " with missing source measurements")
+        report(missing_decisions, "trial", " with missing decision measurements")
         res["distinct_draws"] = len(set(draws))
+        if len(draws) != len(rows):
+            res["measured_draws"] = len(draws)
+        report(len(draws) - res["distinct_draws"], "repeated draw")
 
-        def count(rows_, mv):
-            hits = [v.get(f"hit_{rung(mv)}") for _, v, _ in rows_]
-            resolved = [v.get(f"res_{rung(mv)}") for _, v, _ in rows_]
-            bad = sum(h is None or r is None or r < 0.4 for h, r in zip(hits, resolved))
-            return sum(1 for h, r in zip(hits, resolved)
-                       if h is not None and r is not None and r >= 0.4 and h > 0.5), bad
-
-        pilot_rows, grade_rows = rows[:pilot], rows[pilot:]
         res["rungs"] = {}
-        for mv in [0.0] + [s * p for p in pairs for s in (1, -1)]:
-            kp, bp = count(pilot_rows, mv)
-            kg, bg = count(grade_rows, mv)
+        for mv in voltages:
+            kp, bp = count_decisions(pilot_rows, mv)
+            kg, bg = count_decisions(grade_rows, mv)
             res["rungs"][f"{mv:+g}"] = {"pilot_high": kp, "pilot_unresolved": bp,
                                         "grade_high": kg, "grade_unresolved": bg}
-        if pilot:
-            def distance(mv):
-                n = len(pilot_rows)
-                return (abs(res["rungs"][f"{mv:+g}"]["pilot_high"] / n - 0.84)
-                        + abs(res["rungs"][f"{-mv:+g}"]["pilot_high"] / n - 0.16))
-            chosen = min(pairs, key=lambda mv: (distance(mv), mv))
-        else:
-            chosen = pairs[0]
         res["pilot_samples"], res["grade_samples"] = len(pilot_rows), len(grade_rows)
-        unresolved = (res["rungs"][f"{chosen:+g}"]["grade_unresolved"]
-                      + res["rungs"][f"{-chosen:+g}"]["grade_unresolved"])
-        est = sigma_two_rung(chosen, res["rungs"][f"{-chosen:+g}"]["grade_high"],
-                             res["rungs"][f"{chosen:+g}"]["grade_high"], len(grade_rows))
+        chosen = pilot_pair(res["rungs"], pairs, pilot) if len(pilot_rows) == pilot else None
+        est = {"pair_mv": chosen, "n": len(grade_rows), "sigma_mv": None}
+        if chosen is not None:
+            lo, hi = res["rungs"][f"{-chosen:+g}"], res["rungs"][f"{chosen:+g}"]
+            unresolved = lo["grade_unresolved"] + hi["grade_unresolved"]
+            report(unresolved, "unresolved trial", " at the chosen pair")
+            if not causes:
+                est = sigma_two_rung(chosen, lo["grade_high"], hi["grade_high"], len(grade_rows))
+                if est["sigma_mv"] is None:
+                    causes.append("saturated or off-centre rungs at the chosen pair")
         res["estimate"] = est
-        causes = []
-        if est["sigma_mv"] is None:
-            causes.append("saturated or off-centre rungs at the chosen pair")
-        if unresolved:
-            causes.append(f"{unresolved} unresolved trials at the chosen pair")
-        if res["errored"]:
-            causes.append(f"{res['errored']} error placeholders")
-        if res["distinct_draws"] != len(rows):
-            causes.append(f"{len(rows) - res['distinct_draws']} repeated draws")
-        if res["distinct_samples"] != len(rows):
-            causes.append(f"{len(rows) - res['distinct_samples']} repeated trial ids")
-        if len(rows) < N_TRIALS:
-            causes.append(f"{N_TRIALS - len(rows)} trials missing of {N_TRIALS}")
-        if len(grade_rows) < N_GRADE:
-            causes.append(f"{N_GRADE - len(grade_rows)} grading trials missing of {N_GRADE}")
         res["invalid_causes"] = causes
         res["valid"] = not causes
         if est["sigma_mv"] is not None:
@@ -236,6 +264,10 @@ def reduce_activity(env: dict) -> dict:
 
 def fmt(x, digits=4) -> str:
     return "n/a" if x is None else f"{x:.{digits}g}"
+
+
+def fmt_draws(n: dict) -> str:
+    return f"{n['distinct_draws']} of {n.get('measured_draws', n['samples'])}"
 
 
 def main(argv: list[str]) -> int:
@@ -367,8 +399,6 @@ def main(argv: list[str]) -> int:
             p, n = e["points"].get(pt, {}), e.get("noise", {}).get(pt, {})
             est = n.get("estimate", {})
             sig = (f"{est['sigma_mv']:.3f} ± {est['se_mv']:.3f}" if est.get("sigma_mv") else "no value")
-            if est.get("sigma_mv") and not n.get("valid"):
-                sig += " (invalid)"
             L.append(
                 f"| {name} | `{pt}` | {fmt(p.get('td_od50_ns')) if p.get('timing_valid') else 'no value'} | "
                 f"{fmt(p.get('td_od01_ns')) if p.get('timing_valid') else 'no value'} | "
@@ -396,7 +426,7 @@ def main(argv: list[str]) -> int:
                  f"of {len(pts)} points here.")
     L += ["", "## Noise over the grid", "",
           "Only a valid point counts towards a limit. A valid point has every one of its "
-          f"{N_TRIALS} trial ids once, no error placeholder, no repeated draw, no unresolved "
+          f"{N_PILOT + N_GRADE} trial ids once, no error placeholder, no repeated draw, no unresolved "
           f"trial at the chosen pair and {N_GRADE} grading trials; σ is the mean over the valid "
           "points and the stretch is "
           f"{STRETCH['u_mv']:g} mV for noise and {STRETCH['qkick_fc']:g} fC for kickback.", "",
@@ -446,12 +476,18 @@ def main(argv: list[str]) -> int:
             mv = n["estimate"]["pair_mv"]
             r = n["rungs"]
             unresolved = sum(x["grade_unresolved"] + x["pilot_unresolved"] for x in r.values())
+            pair = pilot = grade = "n/a"
+            if mv is not None:
+                pair = f"±{mv:g}"
+                lo, hi = r[f"{-mv:+g}"], r[f"{mv:+g}"]
+                pilot = f"{lo['pilot_high']}/{hi['pilot_high']}"
+                grade = f"{lo['grade_high']}/{hi['grade_high']}"
             L.append(
-                f"| {name} | `{pt}` | ±{mv:g} | {r[f'{-mv:+g}']['pilot_high']}/{r[f'{mv:+g}']['pilot_high']} "
-                f"of {n['pilot_samples']} | {r[f'{-mv:+g}']['grade_high']}/{r[f'{mv:+g}']['grade_high']} "
-                f"of {n['grade_samples']} | {r['+0']['grade_high']} | "
+                f"| {name} | `{pt}` | {pair} | {pilot} of {n['pilot_samples']} | "
+                f"{grade} of {n['grade_samples']} | {r['+0']['grade_high']} | "
                 f"{r['-1']['grade_high']}/{r['+1']['grade_high']} | {unresolved} | "
-                f"{n['distinct_draws']} of {n['samples']} | {n['distinct_samples']} of {n['samples']} | "
+                f"{fmt_draws(n)} | "
+                f"{n['distinct_samples']} of {n['samples']} | "
                 f"{'yes' if n['valid'] else 'no'} |")
     L += ["", "### Controls", "",
           "`z0` is the 0 mV rung, `p`/`m` the positive and negative rungs. A rung listed as "
@@ -480,8 +516,9 @@ def main(argv: list[str]) -> int:
         for pt, n in sib.items():
             est = n["estimate"]
             sig = f"{est['sigma_mv']:.3f} ± {est['se_mv']:.3f}" if est.get("sigma_mv") else "no value"
-            L.append(f"| `{pt}` | {est['high_at_minus']}/{est['high_at_plus']} of {est['n']} | {sig} | "
-                     f"{n['distinct_draws']} of {n['samples']} |")
+            lo, hi = n["rungs"]["-1"], n["rungs"]["+1"]
+            L.append(f"| `{pt}` | {lo['grade_high']}/{hi['grade_high']} of {n['grade_samples']} | {sig} | "
+                     f"{fmt_draws(n)} |")
     L += ["", "## No value", ""]
     for name, e in data["circuits"].items():
         for pt in pts:

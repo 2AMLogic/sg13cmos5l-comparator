@@ -164,6 +164,7 @@ class StatisticTest(unittest.TestCase):
         self.assertGreater(est["se_mv"], 0)
 
     def test_saturated_or_off_center_rung_gives_no_sigma(self):
+        self.assertIsNone(topology_report.sigma_two_rung(1.0, 0, 0, 0)["sigma_mv"])
         for lo, hi in ((0, 400), (10, 400), (0, 390), (210, 390), (10, 190)):
             self.assertIsNone(topology_report.sigma_two_rung(1.0, lo, hi, 400)["sigma_mv"])
 
@@ -205,7 +206,73 @@ class StatisticTest(unittest.TestCase):
         res = topology_report.reduce_noise(env, [0.2, 0.5, 1.0], 64)["tt/27/1.20"]
         self.assertEqual((res["samples"], res["distinct_samples"]), (464, 463))
         self.assertFalse(res["valid"])
-        self.assertEqual(res["invalid_causes"], ["1 repeated trial ids"])
+        self.assertEqual(res["invalid_causes"], ["1 repeated trial id", "1 trial missing of 464"])
+
+    def test_only_the_requested_trial_ids_can_be_graded(self):
+        for suffix in ("mc464", "mc-1", "mc00", "mcX", ""):
+            with self.subTest(suffix=suffix):
+                env = self._env(84, 16)
+                first = env["corners"][0]
+                first["corner_id"] = first["corner_id"].replace("mc0", suffix)
+                noise = topology_report.reduce_noise(env, topology_report.PAIRS_MV, 64)
+                res = noise["tt/27/1.20"]
+                self.assertEqual((res["pilot_samples"], res["grade_samples"]), (63, 400))
+                self.assertEqual(res["rungs"]["+0.2"]["grade_high"], 336)
+                self.assertIn("1 trial missing of 464", res["invalid_causes"])
+                self.assertNotIn("u_mv", res)
+                self.assertEqual(topology_report.noise_summary(noise, {})["valid_points"], 0)
+
+    def test_extra_unique_trial_invalidates_a_complete_point(self):
+        env = self._env(84, 16, n=465)
+        res = topology_report.reduce_noise(env, topology_report.PAIRS_MV, 64)["tt/27/1.20"]
+        self.assertFalse(res["valid"])
+        self.assertEqual(res["grade_samples"], 400)
+        self.assertNotIn("u_mv", res)
+
+    def test_sibling_control_has_no_pilot(self):
+        baseline = topology_report.STUDY / "campaigns" / "20270101-three" / "baseline"
+        env, _ = topology_report.load(baseline / "noise_sib.envelope.json")
+        control = topology_report.reduce_noise(env, [1.0], 0)
+        self.assertEqual(len(control), 3)
+        for point, res in control.items():
+            with self.subTest(point=point):
+                self.assertTrue(res["valid"], res["invalid_causes"])
+                self.assertEqual((res["pilot_samples"], res["grade_samples"]), (0, 400))
+
+    def test_placeholders_are_neither_draws_nor_decisions(self):
+        for measured, pilot, grade in ((0, 0, 0), (232, 64, 168)):
+            with self.subTest(measured=measured):
+                env = self._env(84, 16)
+                for row in env["corners"][measured:]:
+                    row["status"] = "error"
+                    for m in row["measurements"]:
+                        m["value"] = None
+                res = topology_report.reduce_noise(env, topology_report.PAIRS_MV, 64)["tt/27/1.20"]
+                self.assertEqual(res["invalid_causes"], [f"{464 - measured} error placeholders"])
+                self.assertEqual(res["distinct_draws"], measured)
+                self.assertEqual((res["pilot_samples"], res["grade_samples"]), (pilot, grade))
+                self.assertIsNone(res["estimate"]["sigma_mv"])
+                self.assertTrue(all(r["pilot_unresolved"] == r["grade_unresolved"] == 0
+                                    for r in res["rungs"].values()))
+
+    def test_missing_measurements_and_real_unresolved_decisions_are_distinct(self):
+        env = self._env(84, 16)
+        for index, name, value in ((64, "vn0_a", None), (65, "hit_p0_2", None),
+                                   (66, "res_p0_2", 0.1)):
+            row = env["corners"][index]
+            next(m for m in row["measurements"] if m["name"] == name)["value"] = value
+        res = topology_report.reduce_noise(env, topology_report.PAIRS_MV, 64)["tt/27/1.20"]
+        self.assertEqual(res["distinct_draws"], 463)
+        self.assertEqual(res["rungs"]["+0.2"]["grade_unresolved"], 1)
+        self.assertIn("1 unresolved trial at the chosen pair", res["invalid_causes"])
+        self.assertIsNone(res["estimate"]["sigma_mv"])
+
+    def test_pilot_only_has_no_estimate(self):
+        env = self._env(84, 16, n=64)
+        res = topology_report.reduce_noise(env, topology_report.PAIRS_MV, 64)["tt/27/1.20"]
+        self.assertEqual(res["grade_samples"], 0)
+        self.assertIsNone(res["estimate"]["sigma_mv"])
+        self.assertIn("400 trials missing of 464", res["invalid_causes"])
 
     def test_noise_summary_counts_valid_points_only(self):
         reduce = lambda env: topology_report.reduce_noise(env, [0.2, 0.5, 1.0], 64)
