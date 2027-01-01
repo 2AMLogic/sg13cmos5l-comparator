@@ -32,10 +32,11 @@ graded against `spec/target-spec.md` as it stands. Issue
 5. **No target changes.** The preamplifier's supply power is 48 to 74 µW
    against the baseline's 28 to 39 µW. Row 11 has no target; its 20 µW
    stretch is missed by all three circuits.
-6. **Open before ratification.** The 45-point noise run of the preamplifier
-   has 30 points outstanding in the first collection and 16 in the later one
-   (addendum). They were submitted and the fleet did not run them in the time
-   this step had.
+6. **Open before ratification: nothing from the 45-point noise run.** Its
+   third collection has all 45 points (second addendum); the first and the
+   second left 30 and 16 outstanding. Items 1 and 4 and the section "45
+   points" quote the first collection; the second addendum has the complete
+   figures.
 
 ## What was compared
 
@@ -205,6 +206,10 @@ written. The record lists each point and each job. The shard map is committed
 so that the run can be re-attached instead of repeated
 (`sim/topology-comparison/README.md`).
 
+*The run is complete as of the third collection; the second addendum below
+has all 45 points and supersedes the counts of this paragraph and of the
+table above.*
+
 Two grid points repeat points of the three-point run with fresh trials, and
 agree within the errors: 0.304 ± 0.014 against 0.298 ± 0.021 mV at
 ss / −40 °C / 1.08 V, and 0.518 ± 0.028 against 0.555 ± 0.032 mV at
@@ -293,6 +298,7 @@ yet a row 5 pass, for the reasons in the section above.
 | Three-point requests and envelopes | `sim/topology-comparison/campaigns/20270101-three/` |
 | Three-point record | `sim/topology-comparison/records/20270101-three.md` |
 | 45-point requests, envelopes, record | `sim/topology-comparison/campaigns/20270101-grid/`, `sim/topology-comparison/records/20270101-grid.md` |
+| 45-point noise run, complete | `sim/topology-comparison/records/20270101-grid-6of6.md` |
 | Tests | `sim/tests/test_topology.py` |
 
 ## Addendum: a later collection of the 45-point noise run
@@ -314,7 +320,69 @@ The first collection stays as evidence: its envelope is
 one the record `20270101-grid` names by sha256. The numbers in the sections
 above are that first collection's and are not rewritten here.
 
+## Addendum: the 45-point noise run complete
+
+The third collection of the same run is recorded in
+[`sim/topology-comparison/records/20270101-grid-6of6.md`][final]. It supersedes
+the point counts of items 1 and 4 and of the section "45 points, the
+preamplifier" above. Those figures stay as the first collection had them;
+the first and second collections keep their envelopes and their records.
+
+All 20,880 trials are present: 45 points of 464, each point and trial id
+once, no error placeholder, 464 distinct draws at every point and no
+unresolved trial at the chosen pair. Every point passed its output gates.
+The run is the six fleet jobs of the first submission. The four that had
+finished were collected, not repeated. The two the fleet had not run,
+`klt-sim-f6d30854b2e13d1dcf9f4f475849` and
+`klt-sim-f6d30854b2e13d1d4b1f36439c4c`, were launched again under their own
+ids from the committed shard map (`sim/topology-comparison/README.md`,
+"Finishing a noise run collected before every shard"). Each ran about
+19 minutes on ngspice 47 and the pinned PDK commit.
+
+| Row | Quantity | Over 45 points | Limit | Verdict |
+|---|---|---|---|---|
+| 5 | Noise σ | 0.235 to 0.594 mV, mean 0.386 mV | | |
+| 5 | Noise `U` | 0.287 to 0.617 mV | ≤ 1.0 mV (stretch ≤ 0.6 mV) | inside the target at 45 of 45; above the stretch at 1 of 45 |
+| 9 | Kickback charge | 3.66 to 5.35 fC | ≤ 25 fC (stretch ≤ 8 fC) | inside both at 45 of 45 |
+| 5 and 9 | `U` ≤ 1.0 mV and kickback ≤ 25 fC at the same point | | | 45 of 45 |
+
+- **Worst point:** `ss/125/1.32`, σ 0.594 ± 0.036 mV, `U` 0.617 mV. It is
+  the only point above the 0.6 mV stretch, by 0.017 mV, about half a
+  standard error. The next largest are `ss/125/1.20` at 0.599 mV and
+  `tt/125/1.20` at 0.570 mV. No point is above the 1.0 mV target.
+- **Invalid points:** none. Every point has its verdict.
+- **Grid mean of σ:** 0.386 mV, against 0.385 over the 29 points of the
+  second collection. By temperature, 15 points each: 0.292 mV at −40 °C,
+  0.363 mV at 27 °C and 0.504 mV at 125 °C. Every point at 125 °C is at
+  0.442 mV or more and every point at −40 °C at 0.331 mV or less. By process
+  the means run from 0.367 mV (`fs`) to 0.395 mV (`ss`); by supply 0.366 mV
+  at 1.08 V, 0.389 mV at 1.20 V and 0.404 mV at 1.32 V.
+- **Pairs:** the pilot trials chose ±0.2 mV at 10 points and ±0.5 mV at 35;
+  none needed ±1 mV. The largest standard error of σ is 0.036 mV.
+- **Controls** at all 45 points: with every source at zero the decision is
+  the same in every sample at every rung, and all 44 sources are active
+  with noise on. These are the envelopes of the first collection, reused.
+- **Agreement with the three-point run**, on fresh trials: 0.368 ± 0.017
+  against 0.375 ± 0.017 mV at tt / 27 °C / 1.20 V, 0.304 ± 0.014 against
+  0.298 ± 0.021 mV at ss / −40 °C / 1.08 V, and 0.518 ± 0.028 against
+  0.555 ± 0.032 mV at ff / 125 °C / 1.32 V.
+
+**The choice still holds, and nothing in it changes.** The preamplifier is
+inside the 25 fC limit and the 1.0 mV target at every one of the 45 points,
+under the study's assumptions: a thermal source on every transistor, one
+calibrated density per device and phase, mismatch off, the flicker estimate
+in `U`, and a schematic netlist with one finger per device and no junction
+geometry. The baseline's kickback miss at 38 of 45 points is unchanged. This
+completes the comparison that item 1 and the rule for the pick were waiting
+for. It does not make the preamplifier the bound design (item 2), and it is
+not a row 5 grade: of the three reasons in "What the noise figures are, and
+are not", the first now reads that the preamplifier has 45 points and the
+baseline and the double-tail have three, and the other two stand. The noise
+stretch is missed at one point, which is a stretch and not the target. A
+measured miss would have been recorded here the same way; there is none.
+
 [three]: ../../sim/topology-comparison/records/20270101-three.md
 [grid]: ../../sim/topology-comparison/records/20270101-grid.md
 [rule]: ../../sim/topology-comparison/README.md#rule-for-picking-the-option
 [later]: ../../sim/topology-comparison/records/20270101-grid-4of6.md
+[final]: ../../sim/topology-comparison/records/20270101-grid-6of6.md

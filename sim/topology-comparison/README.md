@@ -112,7 +112,9 @@ the sibling. Mismatch is off.
 - **Time variation of `g`** within a phase, and its change with corner.
 
 So the figures here rank the three circuits under one method. They are not a
-row 5 grade: row 5 needs 45 points and a measured bound on what is omitted.
+row 5 grade: row 5 needs a measured bound on what is omitted, and here `U`
+stands on an estimate. The 45 points exist for the preamplifier only
+(`records/20270101-grid-6of6.md`); the baseline and the double-tail have three.
 
 ### Flicker estimate in `U`
 
@@ -167,31 +169,59 @@ python3 sim/kltsim/topology_report.py <campaign>
 The headroom requests are single points with `backend: local`. Everything else
 goes to the batch fleet.
 
-### A noise run collected before every shard finished
+### Finishing a noise run collected before every shard
 
 The 45-point noise run is six fleet jobs (`--hosts 6`). When a record lists
 shards as not collected, the run's shard map is committed next to the request
-as `noise.batch-shards.json.gz`. Re-attaching it is meant to launch what never
-launched and collect the rest; this has not been tried from a fresh checkout:
+as `noise.batch-shards.json.gz`. From a fresh checkout, `--resume` on the
+directory that holds the map finished the run (2027-01-01, with `sim/env.sh`
+sourced):
 
 ```sh
 cd sim/topology-comparison/campaigns/<id>/<circuit>
 mkdir -p artifacts/noise
 gunzip -c noise.batch-shards.json.gz > artifacts/noise/batch-shards.json
-klt sim noise.request.json --backend batch --attach artifacts/noise/batch-shards.json \
-    --hosts 6 --timeout-s 300 --require-pdk-match --wait-for-capacity 600 \
-    -o artifacts/noise --report-out noise.envelope.json
+klt sim noise.request.json --backend batch --resume --hosts 2 --timeout-s 300 \
+    --require-pdk-match --wait-for-capacity 600 -o artifacts/noise \
+    --report-out artifacts/noise.resumed.envelope.json.gz
 ```
 
-The partly collected envelope stays as evidence. Keep it under another name,
-and give the finished run its own record:
-`python3 sim/kltsim/topology_report.py <campaign> <record-name>`.
+The map as committed had four shards `collected`, one `submitted` and never
+launched, and one left `launching` when the client was stopped. Neither of
+the two had an instance: `klt sim --job-status <id>` read both `pending`,
+never started, and `--list-jobs` did not list them. `--resume` then
 
-`campaigns/20270101-grid/preamp/` holds two collections of one run:
+- harvested the 13,920 units of the four `collected` shards without running
+  them again;
+- launched the `submitted` shard under its recorded job id; and
+- probed the `launching` shard, found no `status.json` and no instance, and
+  launched that recorded job id again in the same run.
+
+Nothing was uploaded or billed twice. `--hosts 2` keeps each outstanding
+shard's unit list as recorded, so each planned group matches its recorded job
+and is launched under that job's id. With `--hosts 6` the plan re-splits the
+never-launched shard's units over the free hosts as new jobs: the same
+trials under new job ids. A plain `--attach <map>` launches the `submitted`
+shard but waits only 600 s for a `launching` one, so it leaves that shard for
+a second `--resume`. `--wait-for-capacity` applies to `--resume` and is
+ignored with `--attach`: both launches were refused with `batch_no_capacity`
+(`shared_vcpu_budget`) before they landed, about 3 and 14 minutes in.
+
+The partly collected envelopes stay as evidence, each under its own name,
+and the finished run has its own record:
+`python3 sim/kltsim/topology_report.py <campaign> <record-name>`.
+The tool reads `noise.envelope.json.gz`, so the finished collection takes
+that name and the earlier one is copied to
+`noise.collected-<n>of6.envelope.json.gz` first.
+
+`campaigns/20270101-grid/preamp/` holds three collections of one run:
 
 | File | Jobs collected | Record |
 |---|---|---|
 | `noise.collected-2of6.envelope.json.gz` | 2 of 6 | `records/20270101-grid.md` (names it by sha256) |
-| `noise.envelope.json.gz` | 4 of 6 | `records/20270101-grid-4of6.md` |
+| `noise.collected-4of6.envelope.json.gz` | 4 of 6 | `records/20270101-grid-4of6.md` |
+| `noise.envelope.json.gz` | 6 of 6 | `records/20270101-grid-6of6.md` |
 
-The shard map there is the state at the second collection. Two jobs remain.
+`noise.batch-shards.json.gz` is the map as the second collection left it,
+the one the resume was run from. A finished run retires its map, so the
+finished run's six job ids are in its envelope (`environment.remote`).
