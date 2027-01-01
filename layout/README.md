@@ -6,7 +6,7 @@ Physical verification (DRC/LVS) and its tooling.
 
 `core/generate.py` draws the twelve core devices of `design/comparator.spice`
 as one flat SG13CMOS5L cell `comparator_core`, ported from the sibling's
-generator with the finger plan of `design/geometry.py` ([DR-0003](../spec/decision-records/0003-finger-and-junction-netlist.md)).
+generator with the finger plan of `design/geometry.py` ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md)).
 The output stage is not drawn; `ln lp np nn` leave as top pins. From the repo
 root, activate the Python environment containing the pinned `klt` and its
 `klayout` package. The command below uses `jq` to keep the reproducible

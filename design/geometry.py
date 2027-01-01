@@ -28,7 +28,7 @@ GROUPED = Path(__file__).with_name("comparator.spice")
 EXPANDED = GROUPED.with_name("comparator.fingers.spice")
 
 # MT matches the 10 um reference finger. Compare other counts at that bias
-# with one card per physical finger (DR-0003).
+# with one card per physical finger (DR-0005).
 FINGERS = {
     "MT": 4, "MSW": 4,
     "M1": 2, "M2": 2,

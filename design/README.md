@@ -26,7 +26,7 @@ loads with diode-connected ones. Anything measured on it is an offset or noise
 lower bound that leaves out regeneration.
 
 The twelve core devices (MT, MSW, M1-M10) carry the finger counts and
-junction sizes that `layout/core/` draws ([DR-0003](../spec/decision-records/0003-finger-and-junction-netlist.md)).
+junction sizes that `layout/core/` draws ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md)).
 MT uses four copies of the 10 µm reference width. M1 and M2 put the shared
 drains on `np` and `nn`. The grouped card underestimates the outer fringe
 capacitance, so timing benches use the individual fingers. The output

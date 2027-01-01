@@ -53,7 +53,7 @@ Not here, and what each item waits on:
 - **No offset or noise result.** The baseline is nominal, mismatch off.
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
-  ([DR-0003](spec/decision-records/0003-finger-and-junction-netlist.md)).
+  ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
   At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
   alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
   The 45-point grade and LVS remain open.

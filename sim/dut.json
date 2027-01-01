@@ -3,7 +3,7 @@
   "netlist": "../design/comparator.fingers.spice",
   "id": "comparator-sg13g2-d0e54c9-matched-mirror",
   "provenance": "schematic",
-  "description": "StrongARM port (DR-0002) with the core emitted one card per drawn finger and MT matched to the reference finger width (DR-0003). Total W and L unchanged. The analog wrapper is a loop-broken lower-bound model.",
+  "description": "StrongARM port (DR-0002) with the core emitted one card per drawn finger and MT matched to the reference finger width (DR-0005). Total W and L unchanged. The analog wrapper is a loop-broken lower-bound model.",
   "params": {
     "dut_ib": 2e-05,
     "dut_vcm": 0.6

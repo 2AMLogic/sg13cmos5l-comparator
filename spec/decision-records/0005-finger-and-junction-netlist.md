@@ -1,4 +1,4 @@
-# DR-0003 — Match the tail mirror and simulate individual drawn fingers
+# DR-0005 — Match the tail mirror and simulate individual drawn fingers
 
 Status: proposed
 
