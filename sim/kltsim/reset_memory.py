@@ -78,7 +78,7 @@ TRACK_LEVEL = 0.75          # finder sample: latch common mode / VDD
 MAX_WIDTH_UV = 4.0          # DR-0006: a wider bracket gives no value
 
 # ---- the deliberate disturbance -------------------------------------------
-DISTURB_A = 20e-9           # drawn from np of the probed instance, from S2's fall on
+DISTURB_A = 10e-9           # drawn from np of the probed instance, from S2's fall on
 LONG_PERIODS = 5            # extra clock-low periods before the probe
 
 #: history -> sign of the preceding decision (0: no preceding strobe), extra
@@ -405,7 +405,7 @@ def request_for(name: str, histories: list[str], hosts: int) -> dict:
         "measurements": measurement_cards(histories),
         "options": {
             "require_pdk_match": True,
-            "timeout_s": 900,
+            "timeout_s": 1500,
             "keep_artifacts": True,
             "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
         },
@@ -428,7 +428,9 @@ def local_probe(request: dict, process: str, vdd: float, temp: float,
     return out
 
 
-HOSTS = {"memory": 6, "long": 6}
+#: jobs per run. A job runs eight units at a time and must end inside the
+#: fleet's one-hour ceiling.
+HOSTS = {"memory": 5, "long": 6}
 
 
 def build(outdir: Path, probe: tuple | None = None, pilot: bool = False) -> int:

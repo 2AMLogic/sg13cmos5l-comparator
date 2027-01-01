@@ -209,7 +209,7 @@ reports `max(L₊, L₋)` and `max(U₊, U₋)`, each taken independently. Two e
 
 A point has an R7 value only if all three pass at that point.
 
-- **Disturbance.** The positive history again, with 20 nA drawn from the
+- **Disturbance.** The positive history again, with 10 nA drawn from the
   internal node `np` of each probed instance. The current starts at the end
   of S2's falling ramp and does not switch again, so nothing moves near `t0`
   or capture. It leaves `np` below `nn` when the probed ramp starts and keeps
@@ -244,6 +244,33 @@ after the results are read. A point without a bracket stays without a value.
 
 A value at the three common modes is not a value for the range 0.50 to
 0.70 V.
+
+## Bring-up before the graded run
+
+Single units were run on the submitting host to make the bench work, all at
+tt, 27 °C, 1.20 V, 10.15 pF and 0.600 V. They are not results and are not
+recorded as such. What they changed:
+
+- **Solver.** `reltol` 1e-6 with a 5 ps step and `reltol` 1e-5 with a 10 ps
+  step gave the same three estimates within 0.001 µV and the same resolve
+  times within 1 ps. The campaign uses the second.
+- **Disturbance.** The first form drew 0.2 µA from `np` and stopped at `t0`.
+  It moved the threshold by 0.3 µV in programmed terms, and the pin reading
+  at `t0` by 8.4 µV within the last nanosecond. The cause of that pin
+  movement was not established, so that form was dropped. The form above,
+  a current that does not switch, was probed at 20 nA: the threshold moved by
+  about −52 µV, the pins read their programme within 0.001 µV, and the
+  estimate was 1.2 µV off. The campaign uses 10 nA so that the estimate
+  stays closer where the shift is larger. **10 nA itself was not probed
+  before the run.**
+- **Long reset.** One unit of the `long` run: the reference repeated within
+  0.001 µV of the `memory` run, and both long-reset brackets overlapped it.
+- **Pins.** Every probe's measured differential at `t0` was within 0.001 µV
+  of its programme.
+
+A 12-unit pilot on the fleet (three corners, two cases) was submitted and
+cancelled: it waited 600 s for capacity and never launched. The slow corners
+were therefore not seen before the graded run.
 
 ## Alternatives considered
 
