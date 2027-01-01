@@ -99,14 +99,32 @@ the sibling. Mismatch is off.
 ### What the noise number leaves out
 
 - **Flicker noise.** The sources are white. Flicker is slow against one strobe
-  and acts as a drifting offset. The record states a bound from the PDK model
-  and does not add it to σ.
+  and acts as a drifting offset. The record states an estimate from the PDK
+  model, keeps it out of σ, and adds it in quadrature to give `U` (below).
 - **Induced gate noise.** Not injected. At the input pins it drives ideal
   sources in this bench and changes nothing.
 - **Time variation of `g`** within a phase, and its change with corner.
 
 So the figures here rank the three circuits under one method. They are not a
 row 5 grade: row 5 needs 45 points and a measured bound on what is omitted.
+
+### Flicker estimate in `U`
+
+`U = sqrt(σ² + σ_f²)` with `σ_f` = 0.165 mV for every circuit. That is the
+loop-broken sub-model's input density, which is 1/f up to 1 MHz
+(36.27 nV/√Hz there, `calibration/submodel-spectrum.txt`), integrated from
+1 Hz to 1 GHz. It is an estimate at a static bias, not a measurement on the
+clocked circuit. Row 5 asks for a measured bound, so `U` here is not a row 5
+bound.
+
+The preamplifier stage alone, with the latch in reset
+(`calibration/preamp-spectrum.txt`), has 8.64 µV/√Hz at 1 Hz at its input and
+a gain of 2.29. Over the same band that is 0.039 mV, and with the latch's
+figure divided by the gain the whole preamplifier circuit comes to 0.082 mV.
+The record still uses 0.165 mV for it, the larger figure. The double-tail's
+second stage was not estimated separately; it carries the baseline's figure.
+The same file puts the stage's thermal floor at 14.1 nV/√Hz at the input,
+against 7.5 to 8.2 nV/√Hz for the latch sub-model.
 
 ### The sibling's input density
 
@@ -136,7 +154,7 @@ python3 sim/kltsim/topology.py build <campaign>/<circuit> --dut <binding> \
 (cd <campaign>/<circuit> && klt sim <run>.request.json --backend batch \
     --require-pdk-match --wait-for-capacity 600 -o artifacts/<run> \
     --report-out <run>.envelope.json)
-python3 sim/kltsim/topology.py reduce <campaign>
+python3 sim/kltsim/topology_report.py <campaign>
 ```
 
 The headroom requests are single points with `backend: local`. Everything else

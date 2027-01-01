@@ -30,8 +30,15 @@ or `.end`; the bench that includes it owns those.
 `comparator_dut_analog` is **not** this design's front end; see
 [`design/README.md`](../../design/README.md).
 
+## Candidate bindings
+
+`sim/candidates/*.dut.json` bind the two circuits of the topology comparison
+(issue #5). A candidate declares `"contract": ["comparator_dut"]`: it defines
+that subcircuit only. `sim/dut.json` cannot narrow the contract.
+
 ## Which benches use it
 
-`sim/kltsim/` (decision time, tau, power, kickback). `python3 -m harness.cli`
-(the smoke bench) does not include a DUT. The sibling's mismatch and noise
-runners are not ported yet.
+`sim/kltsim/` (decision time, tau, power, kickback, and the transient-noise
+bench of `sim/topology-comparison/`). `python3 -m harness.cli` (the smoke
+bench) does not include a DUT. The sibling's mismatch runner is not ported
+yet.

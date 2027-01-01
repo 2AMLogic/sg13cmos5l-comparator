@@ -14,6 +14,7 @@ shared circuit are made as that record says.
 | `comparator_netlist_top.sch` | netlisting cell only; never simulated |
 | `comparator.spice` | **derived**; `python3 design/netlist.py` (`--check` to verify) |
 | `reference/` | the pinned sibling netlist, unedited, for the device-card test |
+| `candidates/` | the two circuits compared in issue #5; see its README |
 
 `netlist.py` runs `klt netlist` against the pinned PDK.
 

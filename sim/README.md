@@ -102,6 +102,12 @@ The comparison excludes invalid readings from the ranges and pass counts.
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 
+## Topology comparison (issue #5)
+
+`topology-comparison/` runs the same benches, and a transient-noise bench, on
+the bound latch and on the two candidates of `design/candidates/`. Its README
+has the method, the rule for the pick and the commands.
+
 ## Refusals
 
 A run stops before any simulation when the installed PDK is not the pinned

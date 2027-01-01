@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Two small-signal noise probes behind the density calibration
+# Three small-signal noise probes behind the density calibration
 # (sim/topology-comparison/README.md). Single devices and one operating point
 # each, so they run on this host:
 #
 #     source sim/env.sh && sim/topology-comparison/calibration/probe.sh
 #
-# Writes device-noise.txt and submodel-spectrum.txt next to this script.
+# Writes device-noise.txt, submodel-spectrum.txt and preamp-spectrum.txt next
+# to this script.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
@@ -98,4 +99,41 @@ end
 .end
 DECK
 (cd "$tmp" && ngspice -b sub.cir 2>&1 | grep -E "^#|^[0-9]" | grep -v "Unknown") > "$here/submodel-spectrum.txt"
-echo "wrote $here/device-noise.txt and $here/submodel-spectrum.txt"
+# 3. Input-referred noise spectrum of the preamplifier stage alone: the
+#    candidate DUT with the latch held in reset (clock low), output taken at
+#    the preamplifier's own output nodes.
+cat > "$tmp/pre.cir" <<DECK
+preamplifier stage noise spectrum, tt 27 C 1.2 V, latch in reset
+.lib $models/models/cornerMOSlv.lib mos_tt
+.temp 27
+.include $repo/design/candidates/preamp.spice
+vsup vdd 0 dc 1.2
+vcm  cm 0 dc 0.6
+vd   vd 0 dc 0 ac 1
+Eap  ap cm vd 0 0.5
+Ean  an cm vd 0 -0.5
+ib   vdd ibn dc 20u
+vclk clk 0 dc 0
+X0   ap an clk ibn dout doutb vdd 0 comparator_dut
+.control
+pre_osdi $models/osdi/psp103.osdi
+set num_threads=1
+ac dec 1 1 1e10
+let av=vm(x0.pop,x0.pon)
+noise v(x0.pop,x0.pon) vd dec 1 1 1e10
+setplot noise1
+let k=0
+echo "# frequency_Hz output_density_V_per_rtHz gain input_density_V_per_rtHz"
+while k < length(frequency)
+  let f=frequency[k]
+  let o=onoise_spectrum[k]
+  let a=ac1.av[k]
+  let i=o/a
+  echo "\$&f \$&o \$&a \$&i"
+  let k=k+1
+end
+.endc
+.end
+DECK
+(cd "$tmp" && ngspice -b pre.cir 2>&1 | grep -E "^#|^[0-9]" | grep -v "Unknown") > "$here/preamp-spectrum.txt"
+echo "wrote device-noise.txt, submodel-spectrum.txt and preamp-spectrum.txt in $here"

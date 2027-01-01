@@ -29,22 +29,23 @@
   "environment": {
     "engine": "ngspice",
     "engine_version": "47",
-    "ngspice_binary": "/home/ubuntu/.local/bin/ngspice",
+    "ngspice_binary": "ngspice",
     "engine_build": {
       "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Sat Dec 26 16:39:28 UTC 2026\n******",
       "binary_sha256": "5115721bc54044380ec771c35432c445f409cd307fb3c4743687ee8afa85e972",
       "probe": "ok",
       "reason": null,
       "binary_kind": "launcher",
-      "launcher_target": "/home/ubuntu/.local/opt/ngspice-47p2/bin/ngspice",
+      "launcher_target": "ngspice",
       "launcher_target_sha256": "8b94cdad49b3cf0e3ff5ce20421ac44e9051e6aa4f1756d1d6144542ac3aaa3c"
     },
     "ngspice_init": {
       "source": "request",
       "lines": [
+        "set num_threads=1",
         "set num_threads=1"
       ],
-      "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc"
+      "sha256": "sha256:c52a2e34f4f3eb9b953099fcb28a854710fd073c95af109e1f04d17e91c3982b"
     },
     "models_lib": {
       "path": null,
@@ -77,6 +78,7 @@
         "sha256": "cff45b7a56df0820e1a863e58a80709f5015618457dc72c54af0aeb1d0ca4354"
       }
     ],
+    "threads_per_worker": 1,
     "max_workers": 1,
     "request_identity": "sha256:5776d7550c686d75a8c095bcfa1891efc03c292a07a144487a3060ec53d1cd5a",
     "netlist_identity": "sha256:d52dfd30fc9113f184c26b6a3be488418ee4a02da3ccd6233ac2df373fbb8826",
@@ -466,8 +468,8 @@
       },
       "temperature_c": -40,
       "status": "pass",
-      "runtime_s": 1.893,
-      "peak_rss_bytes": 163962880,
+      "runtime_s": 1.591,
+      "peak_rss_bytes": 163250176,
       "engine_exit_code": 0,
       "engine_killed_by_signal": null,
       "measurements": [
@@ -580,5 +582,9 @@
       },
       "monte_carlo": null
     }
-  ]
+  ],
+  "outdir": {
+    "path": null,
+    "scope": "external"
+  }
 }
