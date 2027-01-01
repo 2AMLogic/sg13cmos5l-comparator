@@ -172,3 +172,126 @@ with a 7 µV residue.
     'no verdict'
     >>> row10(10, (1.0, 100.0), [good, good], True)
     'pass'
+
+## Pin limits of the SAR ADC profile (R1, R2, R5 and R8)
+
+The consumer refers its allocations at the converter input to the comparator
+pins with `k = (C_s + C_in) / (a·C_top)` and rounds down. Its stated inputs
+give the profile's limits for the 10.15 pF and the 12 pF source.
+
+    >>> from math import floor
+    >>> c_top, a, c_in = 10.15312, 0.851827, 0.1
+    >>> k = [(c_s + c_in) / (a * c_top) for c_s in (c_top, 12.0)]
+    >>> [round(v, 4) for v in k]
+    [1.1855, 1.3991]
+    >>> [floor(0.500 / v * 100) / 100 for v in k]
+    [0.42, 0.35]
+    >>> [floor(15.0 / v * 10) / 10 for v in k]
+    [12.6, 10.7]
+    >>> [floor(100 / v / 10) * 10 for v in k]
+    [80, 70]
+
+Those are R1 in mV rms, R2 in mV and R8 in µV. The consumer sizes R5 from
+row 9's 25 fC on its 10.15 pF array, in mV, and rounds down to 2.4 mV.
+
+    >>> round(25 / 10.15, 2)
+    2.46
+
+## Pin level after a source step (R3, R4, R6 and R7)
+
+The pins of the profile's source have no DC path, so a step at the ideal source
+divides between C_s and the input capacitance. Take R9's limit of 0.1 pF and
+an example overdrive of 100 mV. A step meant to take the differential from
+−100 mV to +0.1 mV leaves it negative at both source sizes, in mV.
+
+    >>> def after_step(start, target, c_s, c_in=0.1):
+    ...     return start + (target - start) * c_s / (c_s + c_in)
+    >>> [round(after_step(-100, 0.1, c_s), 2) for c_s in (10.15, 12.0)]
+    [-0.88, -0.73]
+
+## Time constant from a fit (R4)
+
+R4 fits delay against ln(overdrive) from 0.01 to 1 mV. Row 8 uses 0.1 and 1 mV
+only. When the delays curve, the two differ. With delays of 1.90, 1.55 and
+1.30 ns at 0.01, 0.1 and 1 mV, row 8 reads 109 ps and R4 reads 130 ps.
+
+    >>> from math import log
+    >>> from statistics import mean
+    >>> def tau_ps(mv, ns):
+    ...     x = [log(v) for v in mv]
+    ...     mx, my = mean(x), mean(ns)
+    ...     slope = sum((p - mx) * (q - my) for p, q in zip(x, ns)) / sum((p - mx)**2 for p in x)
+    ...     return round(-slope * 1000)
+    >>> tau_ps([0.1, 1.0], [1.55, 1.30])
+    109
+    >>> tau_ps([0.01, 0.1, 1.0], [1.90, 1.55, 1.30])
+    130
+
+The fitted slope does not give the delay of one decade. Here it predicts
+0.30 ns from 0.1 to 0.01 mV, and the decision takes 0.35 ns longer.
+
+    >>> round(0.130 * log(10), 2), round(1.90 - 1.55, 2)
+    (0.3, 0.35)
+
+## Pin check beside a residue (R6)
+
+Both runs program a 1 mV next input. The preceding strobe leaves 70 µV on the
+pins of the second run. Applying the ±2 % check to that run would drop the
+point because of the error it is there to measure. The check applies to the
+run without the preceding strobe.
+
+    >>> def within_2_percent(pin_mv, programmed_mv):
+    ...     return abs(pin_mv - programmed_mv) <= 0.02 * abs(programmed_mv)
+    >>> without_strobe, with_strobe = 1.00, 1.07
+    >>> within_2_percent(without_strobe, 1.0), within_2_percent(with_strobe, 1.0)
+    (True, False)
+
+## Threshold change from two brackets (R7)
+
+Each bracket holds the highest level that decides low and the lowest that
+decides high, in µV. Two equal 10 µV brackets do not show a zero change. They
+show a change of at most 10 µV.
+
+    >>> def change(reference, after):
+    ...     (a, b), (c, d) = reference, after
+    ...     return max(0, c - b, a - d), max(d - a, b - c)
+    >>> change((0, 10), (0, 10)), change((0, 10), (20, 30)), change((0, 10), (-30, -20))
+    ((0, 10), (10, 30), (20, 40))
+
+## Residual sum under two readings (R8)
+
+Each tuple holds |R6|, |R7| and the common-mode term at one grid point, in µV.
+The largest sum at any one point is 70 µV. The three grid-worst terms come
+from different points and add to 135 µV.
+
+    >>> points = [(40, 10, 20), (10, 45, 10), (15, 5, 50)]
+    >>> per_point = max(sum(p) for p in points)
+    >>> grid_worst = sum(max(p[i] for p in points) for i in range(3))
+    >>> per_point, grid_worst
+    (70, 135)
+
+Until a record settles which reading the requirement means, the row passes
+only under the stricter one and misses only under the looser one.
+
+    >>> def r8(per_point, grid_worst, limit):
+    ...     if grid_worst <= limit:
+    ...         return "pass"
+    ...     return "miss" if per_point > limit else "no verdict"
+    >>> r8(per_point, grid_worst, 80), r8(per_point, grid_worst, 70)
+    ('no verdict', 'no verdict')
+    >>> r8(60, 75, 80), r8(85, 135, 80)
+    ('pass', 'miss')
+
+The bracketed terms enter the largest per-point sum with L and the sum of
+grid-worst terms with U. Take a grid of one point with |R6| = 45 µV, where the
+two readings agree. Brackets of 10 µV leave the 80 µV limit open, and brackets
+of 2 µV settle it.
+
+    >>> def sums(r6, *changes):
+    ...     return r6 + sum(low for low, _ in changes), r6 + sum(up for _, up in changes)
+    >>> coarse = sums(45, change((0, 10), (20, 30)), change((0, 10), (0, 10)))
+    >>> fine = sums(45, change((4, 6), (24, 26)), change((4, 6), (4, 6)))
+    >>> coarse, r8(*coarse, 80)
+    ((55, 85), 'no verdict')
+    >>> fine, r8(*fine, 80)
+    ((63, 69), 'pass')

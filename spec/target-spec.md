@@ -6,6 +6,12 @@ This file holds the only copy of the target table. Its ratification state is the
 once the PR that carries it has merged. A later change needs a new decision
 record.
 
+The [SAR ADC use profile](#sar-adc-use-profile-rows-r1-to-r9) is a second set
+of rows, added by
+[DR-0003](decision-records/0003-sar-adc-requirement-disposition.md). Its state
+is the `Status:` line of that record, on the same terms. It changes no row of
+the table.
+
 In the State column, **ratified** rows are ratified by DR-0001. **Proposed**
 rows carry a target and a test condition that the work runs against, but are not
 ratified. **Open** items are not ratified and lack the evidence named in
@@ -227,15 +233,177 @@ A point can be graded only after its controls pass.
   passes it. Report the grid mean of `σ` for comparison. Mismatch is off.
 
 [Worked grading examples](grading-examples.md) give synthetic inputs and
-expected results for rows 4, 5 and 8–10.
+expected results for rows 4, 5 and 8–10, and for the pin limits, the pin level
+after a source step, R4 and R6 to R8 of the profile below.
+
+## SAR ADC use profile (rows R1 to R9)
+
+The [SG13CMOS5L SAR ADC][sar-req], a 10-bit, 10 MS/s converter, plans to use
+this block and has stated what it needs at the comparator pins
+([issue #8][i8]). [DR-0003][dr3] takes that requirement in as the rows below
+and gives the disposition of each. They are pinned to the consumer's file at
+commit `1d3a450`, where it is marked `Status: proposed`. A later version of
+that file changes nothing here without a new record.
+
+The profile does not replace any row of the [table](#table). A block that
+meets the profile still has to meet rows 1–13 under their own conditions.
+Every profile row is **proposed** and **unmeasured**: no bench in this repo
+applies the profile's conditions yet.
+
+### Profile conditions
+
+For rows R1 to R9 only, these replace the clock, the common mode and the
+loads of rows 1–11. The Grid, Bias and Records conditions
+[above](#conditions-shared-by-the-electrical-rows-111) apply unchanged. The
+Netlist condition covers R3 and R4 as it covers rows 6–8. Mismatch is on for
+R2, as for row 4, and off for the other rows. The common-mode term of R8 is
+the exception: it is [not yet defined](#not-yet-defined).
+
+- **Strobe.** One `clk`: high evaluates, low resets. Period 6.25 ns (160 MHz),
+  3.125 ns high, 3.125 ns low, 100 ps edges. It swings to the supply.
+- **Input common mode.** 0.600 V nominal. The rows are to hold from 0.50 to
+  0.70 V. They are graded at 0.500, 0.600 and 0.700 V at least, with a verdict
+  at each. Passing at those values does not show the range. That needs the
+  span rule named under [Open items](#open-items). Until that rule exists, a
+  profile row can be met at the graded values and not over the range.
+- **Input source.** Each pin connects to a capacitor C_s, and the far plate of
+  C_s connects through R_s = 200 Ω to an ideal source. C_s is 10.15 pF and
+  12 pF. The pin voltage is set by initial condition. The pin has no other DC
+  path, except that a 1 GΩ helper is allowed. Input values are those at the
+  pins.
+- **Switching state.** The sources do not move from the `clk` rise until the
+  output is captured.
+- **Output load.** 10 fF from `dout` to ground and 10 fF from `doutb` to
+  ground.
+
+### Profile table
+
+| # | Parameter | Target, 10.15 pF source | Target, 12 pF source | Type | Applies to | State | Nearest row (kept) |
+|---|---|---|---|---|---|---|---|
+| R1 | Input-referred noise at the pins, differential rms, whole latch | ≤ 0.42 mV | ≤ 0.35 mV | statistical | both | proposed | 5 |
+| R2 | Offset, uncalibrated, \|mean\| + 3σ | ≤ 12.6 mV | ≤ 10.7 mV | statistical | both | proposed | 4 |
+| R3 | Decision time, 0.1 mV overdrive, both polarities | ≤ 2.0 ns | ≤ 2.0 ns | corner | both | proposed | 7 |
+| R4 | Regeneration time constant τ | ≤ 250 ps | ≤ 250 ps | corner | both | proposed | 8 |
+| R5 | Peak disturbance of each pin from the strobe | ≤ 2.4 mV | ≤ 2.4 mV | corner | both | proposed | 9 |
+| R6 | Residual differential error at the next decision | counted in R8 | counted in R8 | corner | both | proposed | 10 |
+| R7 | Reset memory, input-referred | counted in R8 | counted in R8 | corner | both | proposed | none |
+| R8 | \|R6\| + \|R7\| + \|offset change for a 20 mV common-mode step\| | ≤ 80 µV | ≤ 70 µV | corner | both | proposed | none |
+| R9 | Input capacitance, each pin | ≤ 100 fF | ≤ 100 fF | corner | both | proposed | none |
+
+The requirement gives no stretch values. The two limits of R1, R2 and R8 are
+the consumer's allocations at the converter input, referred to the pins for
+each array load. Each limit gets its own verdict.
+
+### Test condition per profile row
+
+- **R1, noise.** Transient noise on the whole latch. Apply a constant
+  differential input at five or more levels spanning about ±2σ, with at least
+  500 decisions at each. Fit a Gaussian CDF to the fraction of ones. Report σ,
+  its confidence interval and the fitted centre. The source allocation,
+  omitted-source bounds, correlated-source rule, seed rule and controls of
+  [row 5](#noise-row-5) apply, with the zero-noise control at every level.
+  The mixed-decision control applies to every level used in the fit, and the
+  levels must lie on both sides of the 50 % point. At ±2σ, 500 decisions give
+  about 11 of the rarer one, so a unanimous level means that the levels are
+  misplaced or the noise is not active. Keep its counts, move the levels as
+  row 5 does for a saturated rung, and take fresh trials at all of them. If a
+  fresh level is still unanimous, the point has no verdict.
+  Grade row 5's bounds L and U against each limit.
+- **R2, offset.** The bench, statistic, resolution rule, 200 draws, seed and
+  controls of [row 4](#offset-row-4). Grade its bounds L and U against each
+  limit.
+- **R3, decision time at 0.1 mV.** Time from `clk` crossing 50 % of supply
+  (rising) to the later of `dout` and `doutb` crossing 50 % of supply. The
+  previous strobe decides at full overdrive of the opposite sign. Run both
+  polarities and grade the slower. Verify the expected decision before the
+  clock falls. A missing or wrong decision in either polarity leaves the point
+  without a pass. Noise sources off.
+- **R4, τ.** Use the R3 bench at three or more overdrive magnitudes that
+  include 0.01 mV and 1 mV. For each polarity, fit a least-squares line to
+  delay against ln(overdrive); τ is the negative of its slope. Report both
+  values and the largest fit residual, and grade the larger τ. Every run must
+  give a valid flip as in R3. A missing flip or a nonpositive τ leaves the
+  point without a valid τ.
+- **R5, peak disturbance.** At 0.1 mV and at 100 mV overdrive, and at both
+  source sizes, take the largest departure of each pin from its applied
+  value, from the `clk` rise to the decision. Grade the larger pin. Report the
+  peak pin charge beside it: the signed current integral of row 9, started at
+  the start of the rising clock ramp, with its peak magnitude taken over the
+  same window as the voltage. That window lies inside one strobe and ends no
+  later than the clock fall. Row 9's 15 ns window does not apply, because it
+  spans more than two periods of this clock.
+- **R6, residue at the next decision.** Two runs at each source size with the
+  same programmed next trial: one with a preceding strobe, one period earlier,
+  that decides at full overdrive of the opposite sign, and one without that
+  strobe. The result is the difference between the two runs' `vinp − vinn` at
+  the pins, 2.0 ns after the next `clk` rise. It can depend on the input of
+  the next trial, which the requirement does not give. That input is
+  [not yet defined](#not-yet-defined), so R6 has no value to enter in R8 until
+  a record fixes it.
+- **R7, reset memory.** The change in the input level that gives 50 % ones,
+  after a full-overdrive decision one period earlier. Noise sources off, so
+  each level gives one fixed decision and the 50 % point is known only to lie
+  in a bracket: between the highest level that decides low and the lowest that
+  decides high. A search with more than one transition has no bracket and no
+  value. For a reference bracket (a, b) and a bracket (c, d) after the
+  decision, the change lies between `c − b` and `d − a`. Report both brackets
+  and the bounds on the magnitude,
+  `L = max(0, c − b, a − d)` and `U = max(d − a, b − c)`, for each sign of that
+  decision. Take the larger L and the larger U of the two signs. A control
+  with a deliberate, stated disturbance of reset (a shortened reset, or an
+  imbalance left on the internal nodes) must give L above zero. Without it the
+  row has no value.
+- **R8, residual sum.** The third term is the change in the 50 % point for a
+  20 mV step of input common mode, bracketed as in R7. If it is measured with
+  mismatch off, a control with a stated imbalance between the two halves of
+  the circuit must show that the bench sees a change. Without it the term has
+  no value. Report each term at each grid point and source size. The
+  requirement's "worst case over the grid" has two readings: the largest sum
+  found at any one point, and the sum of each term's largest magnitude over
+  the grid. The second is never smaller. Report both, each formed once with L
+  and once with U of the two bracketed terms. The row passes a limit if the
+  second, formed with U, meets it, and misses if the first, formed with L,
+  exceeds it. Otherwise it has no verdict: narrow the brackets if their width
+  decides, or wait for the record that settles the reading. A point that lacks
+  a term has no verdict.
+- **R9, input capacitance.** The charge into each pin over the settled input
+  range, divided by that range. Grade the larger pin.
+
+R5 and R6 are graded only at points that qualify as
+[rows 9 and 10](#kickback-qualification-rows-9-and-10) require. Every R5 run,
+and the R6 run without the preceding strobe, must show a fresh and correct
+decision and the programmed differential at the pins within ±2 %. The ±2 %
+check does not apply to the R6 run with the preceding strobe. The residue left
+on its pins is the error that R6 measures, and for a next input below 3.5 mV a
+residue of 70 µV would fail the check. Report the departure. It does not
+disqualify the point. What that run must show instead is
+[not yet defined](#not-yet-defined).
+
+### Not yet defined
+
+The requirement does not settle the items below. A later decision record fixes
+each one before the first graded run of the row it affects, from the
+consumer's answer where there is one. Until then that row has no verdict.
+
+| Rows | Not defined | Bench tracked by |
+|---|---|---|
+| R3, R4, R6, R7 | The voltage of "full overdrive". R4 uses the R3 bench | [#24][i24], [#25][i25], [#27][i27] |
+| R1 to R8 | How the input levels are set, held and changed between strobes at pins that have no DC path. A step at the ideal source reaches the pin reduced by C_s / (C_s + C_in) | [#24][i24], [#25][i25], [#26][i26], [#27][i27] |
+| R5 | Where the window "`clk` rise to decision" ends | [#24][i24] |
+| R5, R6 | The check times that qualify a point. Those of rows 9 and 10 assume a 30 ns cycle | [#24][i24] |
+| R6, R8 | The magnitude and polarity of the next trial's input, and how several cases combine into one R6 value. What the run with the preceding strobe must show about its decision and its pin level, so that a setting error is not read as residue and residue does not remove the point | [#24][i24] |
+| R7, R8 | The history that the changed threshold is compared with | [#25][i25] |
+| R8 | Whether mismatch is on for the common-mode term, its statistic and draw count if so, the two common-mode values of each step, and whether the step is applied between decisions. Which reading of "worst case over the grid" is meant | [#26][i26] |
+| R9 | The settled input range and the state of the clock | [#24][i24] |
 
 ## What the numbers mean to a user
 
-No user set any value in this table. Since the values were chosen, the
-[SG13CMOS5L SAR ADC][sar-req], a 10-bit converter, has requested 0.50 mV rms
-noise and a 15 mV offset budget ([issue #8][i8]). That requirement is marked
-proposed. This spec keeps its targets and leaves adoption to #8. The reference
-use below is a yardstick chosen for this spec: an **8-bit SAR converter, 1.2 V peak-to-peak differential
+No user set any value in the [table](#table). Since its values were chosen,
+the [SG13CMOS5L SAR ADC][sar-req], a 10-bit converter, has stated a
+requirement ([issue #8][i8]), which is marked proposed. It is taken in as the
+[use profile](#sar-adc-use-profile-rows-r1-to-r9) above, and the table keeps
+its targets. The reference use below is the yardstick chosen for the table: an
+**8-bit SAR converter, 1.2 V peak-to-peak differential
 full scale**, inputs centred on 0.600 V.
 
 `LSB = 1.2 V / 2⁸ = 4.69 mV`; quantization noise `= LSB/√12 = 1.35 mV rms`.
@@ -247,12 +415,14 @@ full scale**, inputs centred on 0.600 V.
 | 1.305 mV (sibling, grid mean) | 2.9 dB | 0.47 |
 
 At 10 bits (LSB 1.17 mV) 1.0 mV would cost about 1.6 bits, so the noise target
-supports an 8-bit claim and no higher one.
+supports an 8-bit claim and no higher one. R1 of the profile is the 10-bit
+user's own figure.
 
 **Offset is judgment.** 15 mV is 3.2 LSB and 8 mV is 1.7 LSB of the reference
 converter. In a single-comparator SAR a fixed offset shifts every code alike
 rather than bending the transfer curve, so whether 15 mV is acceptable depends on
-the user's offset budget. The SAR ADC's proposed requirement budgets 15 mV.
+the user's offset budget. The SAR ADC's proposed requirement allocates 15 mV at
+the converter input, which is 12.6 or 10.7 mV at the comparator pins (R2).
 
 The residue target, 100 µV, is 0.02 LSB.
 
@@ -282,8 +452,13 @@ common to both inputs; row 10 bounds what depends on the signal.
 | Average power stretch (row 11) | One stated bias that meets ≤ 20 µW together with rows 4–10 at every grid point. The 20 µA test bias cannot. |
 | Area (row 12) | A first DRC-clean, LVS-matched layout, and an integrator's area budget. |
 
-[sar-req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/a7d1250ce68bd0b192bcf5ab9b512b7c4b8beeae/spec/comparator-requirement.md#L24-L29
+[sar-req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/1d3a4500a5814abeda94577535379b8c8e37f38f/spec/comparator-requirement.md
+[dr3]: decision-records/0003-sar-adc-requirement-disposition.md
 [i8]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/8
+[i24]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/24
+[i25]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/25
+[i26]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/26
+[i27]: https://github.com/2AMLogic/sg13cmos5l-comparator/issues/27
 [sib]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/README.md#target-specification-ratified--dr-0002
 [sib-qual]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md
 [sib37]: https://github.com/2AMLogic/sg13g2-comparator/blob/d0e54c9e377a43d9b0e81b3ed17a20cd81bc405f/spec/decision-records/0037-input-common-mode-window-early-stop.md

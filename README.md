@@ -56,7 +56,8 @@ Not here, and what each item waits on:
   both. Issue #5 compares the two circuit changes nobody has tried on this
   device set.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
-  The spec states one common-mode voltage only.
+  The target table states one common-mode voltage only. The SAR ADC profile
+  asks for 0.50 to 0.70 V, and nothing is measured there.
 
 ## Built agent-native
 
@@ -75,6 +76,13 @@ The targets, their test conditions and what stays open are in
 [`spec/target-spec.md`](spec/target-spec.md). The decision record,
 [DR-0001](spec/decision-records/0001-target-spec-ratification.md), carries the
 ratification status. No target has a result yet.
+
+The same file holds a second set of rows, the SAR ADC use profile. It states
+what [sg13cmos5l-sar-adc](https://github.com/2AMLogic/sg13cmos5l-sar-adc), a
+10-bit converter that plans to use this block, needs at the comparator pins.
+[DR-0003](spec/decision-records/0003-sar-adc-requirement-disposition.md) gives
+the disposition of each requested row. The profile is proposed, and none of
+its rows is measured.
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews
