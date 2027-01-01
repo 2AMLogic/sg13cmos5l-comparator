@@ -1,0 +1,136 @@
+{
+  "_bench": {
+    "issue": 6,
+    "spec": "spec/target-spec.md row 4",
+    "span_uv": 30000,
+    "step_uv": 500,
+    "levels": 121,
+    "series_uv": 0,
+    "role": "main",
+    "mm_ok": 1,
+    "vcm_delta_uv": 0,
+    "mos_cards": 34,
+    "dut_netlist_sha256": "c1975a0bd32551c61ac7b7a188366dc3729d7f20a51e52fb7eef817c273b6b4a"
+  },
+  "engine": "ngspice",
+  "netlist": "main.ss.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "corners": {
+    "process": [
+      "mos_ss_mismatch"
+    ],
+    "supply_v": {
+      "vsup": [
+        1.08,
+        1.2,
+        1.32
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "100p 3630n"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=5n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "vcm_meas",
+      "spice": ".meas tran vcm_meas find v(cm) at=5n",
+      "unit": "V"
+    },
+    {
+      "name": "vbias_v",
+      "spice": ".meas tran vbias_v find v(ibn) at=5n",
+      "unit": "V"
+    },
+    {
+      "name": "vdiff_first_v",
+      "spice": ".meas tran vdiff_first_v find v(vdiff) at=5n",
+      "unit": "V"
+    },
+    {
+      "name": "vdiff_last_v",
+      "spice": ".meas tran vdiff_last_v find v(vdiff) at=3605n",
+      "unit": "V"
+    },
+    {
+      "name": "pair_di_a",
+      "spice": ".meas tran pair_di_a find v(pdi) at=5n",
+      "unit": "A"
+    },
+    {
+      "name": "d_first",
+      "spice": ".meas tran d_first param='d0'",
+      "unit": "V/V"
+    },
+    {
+      "name": "d_last",
+      "spice": ".meas tran d_last param='d120'",
+      "unit": "V/V"
+    },
+    {
+      "name": "highcount",
+      "spice": ".meas tran highcount param='hs0+hs1+hs2+hs3+hs4+hs5+hs6+hs7'",
+      "unit": "levels"
+    },
+    {
+      "name": "ntrans",
+      "spice": ".meas tran ntrans param='ts0+ts1+ts2+ts3+ts4+ts5+ts6+ts7'",
+      "unit": "transitions",
+      "limits": {
+        "min": 0.98,
+        "max": 1.02
+      }
+    },
+    {
+      "name": "rail_err",
+      "spice": ".meas tran rail_err param='rs0+rs1+rs2+rs3+rs4+rs5+rs6+rs7'",
+      "unit": "1",
+      "limits": {
+        "min": -0.05,
+        "max": 0.05
+      }
+    },
+    {
+      "name": "vos_mv",
+      "spice": ".meas tran vos_mv param='(-30000+(121-highcount-0.5)*500)*1e-3'",
+      "unit": "mV"
+    }
+  ],
+  "options": {
+    "timeout_s": 300,
+    "keep_artifacts": true,
+    "save_mode": "netlist",
+    "summarise_coverage": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "monte_carlo": {
+    "n": 200,
+    "seed": 20260916,
+    "vary": "mismatch",
+    "seed_scope": "shared"
+  }
+}
