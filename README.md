@@ -94,6 +94,10 @@ definitions proposed in
 - **Residue at the next decision (R6)** is reported for each point. It has no
   limit of its own.
 
+The converter's repo answered the open measurement questions while that
+campaign ran. Against its answer the campaign lacks one sign of R6 and, at
+0.500 and 0.700 V, one graded half of an R9 sweep
+([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
 The other rows are not measured.
 
 A separate EE reviewer and a separate market reviewer, neither the author of the

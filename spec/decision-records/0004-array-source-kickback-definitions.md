@@ -29,10 +29,15 @@ The campaign it governs is recorded under
   run was on the fleet. The rows are on `main` with status `proposed`. This
   record adopts no row. It fixes the items that the profile lists under
   "Not yet defined" for R5, R6, R9 and full overdrive.
-- **Consumer clarification.** None existed. The five open points were put to
-  the consumer as [sg13cmos5l-sar-adc#32][q] on 2027-01-01, with the readings
-  below. No answer had been given when the campaign ran. An answer that
-  differs is taken in by a new record and a rerun.
+- **Consumer clarification.** None existed when this record was written. The
+  five open points were put to the consumer as [sg13cmos5l-sar-adc#32][q] on
+  2027-01-01, with the readings below. The consumer answered in
+  [`spec/comparator-requirement-interpretation.md`][note] (`041685b`,
+  `Status: proposed`, "not a decision record"), merged at 18:56 UTC the same
+  day while the campaign was on the fleet. It was read after the campaign
+  record was written. [Against the consumer's note](#against-the-consumers-note)
+  says where this record agrees with it and where it does not. The
+  differences are taken in by a new record and a rerun, not here.
 
 Every verdict made under this record is against the consumer's **proposed**
 limit, on the **schematic** netlist (`ng=1`, no junction geometry, mismatch
@@ -240,6 +245,27 @@ here so that a reader can judge it.
   the arms differ by 0 V at all 270 points. The simulation was not rerun; the
   same values were graded again.
 
+## Against the consumer's note
+
+The note confirms the five readings, adds to them and corrects one. This
+record is not changed to match: the campaign ran under the text above, and
+changing a definition now would grade old runs by a rule they were not built
+for. The campaign's second record,
+[`…-consumer-note.md`](../../sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md),
+gives the figures.
+
+| Point | The note | This record | Effect on the campaign |
+|---|---|---|---|
+| Full overdrive | The same formula and `a` | | None |
+| R5 window and the drop across `R_s` | The same | | None |
+| R5 reference | Each pin's own level at the start of the ramp | The programmed level | Pins are within 7 µV of the programme there. No value or verdict changes |
+| R6 pair, reading time, calibration, "with" arm | The same | | None |
+| R6 signs | Both signs of the next trial | Positive next trial only | The other sign is not measured |
+| R6 value for R8 | The 0.1 mV readings only | The larger of 0.1 mV and 100 mV | Both are recorded for each point. The two differ at 96 points, by at most 1.6 µV |
+| R9 state, span, motions | The same | | None |
+| R9 same-direction sweep at 0.50 and 0.70 V | Grade only the half inside 0.50 to 0.70 V | The whole sweep, 0.45 to 0.55 V and 0.65 to 0.75 V | The graded half is not measured. Under the note R9 is complete at 0.600 V only |
+| History at the first DAC step | Run it beside full overdrive where a row misses, without a verdict | Not defined | Not measured |
+
 ## Alternatives considered
 
 - **Set every graded input by initial condition alone.** Rejected. The graded
@@ -274,3 +300,4 @@ here so that a reader can judge it.
 [adc-spec]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/1d3a4500a5814abeda94577535379b8c8e37f38f/spec/target-spec.md
 [pr28]: https://github.com/2AMLogic/sg13cmos5l-comparator/pull/28
 [q]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/32
+[note]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/041685ba72e512307b0f416adcf9e4e83426d60f/spec/comparator-requirement-interpretation.md

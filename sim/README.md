@@ -141,6 +141,9 @@ finished units are kept. Half-step units that never ran are listed in the
 record and their verdicts stand unchecked. Write what happened in
 `$C/notes.md` before grading; the record quotes it.
 
+`kltsim/array_against_note.py $C` writes a second record: how the campaign
+stands against the consumer's bench note, from the same values.
+
 The R6 reading is taken at a fixed 2.0 ns after the rise. To see how much of
 one reading is the two arms deciding at different times, run that unit locally
 with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
