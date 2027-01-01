@@ -172,3 +172,69 @@ with a 7 µV residue.
     'no verdict'
     >>> row10(10, (1.0, 100.0), [good, good], True)
     'pass'
+
+## Pin limits of the SAR ADC profile (R1, R2, R5 and R8)
+
+The consumer refers its allocations at the converter input to the comparator
+pins with `k = (C_s + C_in) / (a·C_top)` and rounds down. Its stated inputs
+give the profile's limits for the 10.15 pF and the 12 pF source.
+
+    >>> from math import floor
+    >>> c_top, a, c_in = 10.15312, 0.851827, 0.1
+    >>> k = [(c_s + c_in) / (a * c_top) for c_s in (c_top, 12.0)]
+    >>> [round(v, 4) for v in k]
+    [1.1855, 1.3991]
+    >>> [floor(0.500 / v * 100) / 100 for v in k]
+    [0.42, 0.35]
+    >>> [floor(15.0 / v * 10) / 10 for v in k]
+    [12.6, 10.7]
+    >>> [floor(100 / v / 10) * 10 for v in k]
+    [80, 70]
+
+Those are R1 in mV rms, R2 in mV and R8 in µV. The consumer sizes R5 from
+row 9's 25 fC on its 10.15 pF array, in mV, and rounds down to 2.4 mV.
+
+    >>> round(25 / 10.15, 2)
+    2.46
+
+## Time constant from a fit (R4)
+
+R4 fits delay against ln(overdrive) from 0.01 to 1 mV. Row 8 uses 0.1 and 1 mV
+only. When the delays curve, the two differ. With delays of 1.90, 1.55 and
+1.30 ns at 0.01, 0.1 and 1 mV, row 8 reads 109 ps and R4 reads 130 ps.
+
+    >>> from math import log
+    >>> from statistics import mean
+    >>> def tau_ps(mv, ns):
+    ...     x = [log(v) for v in mv]
+    ...     mx, my = mean(x), mean(ns)
+    ...     slope = sum((p - mx) * (q - my) for p, q in zip(x, ns)) / sum((p - mx)**2 for p in x)
+    ...     return round(-slope * 1000)
+    >>> tau_ps([0.1, 1.0], [1.55, 1.30])
+    109
+    >>> tau_ps([0.01, 0.1, 1.0], [1.90, 1.55, 1.30])
+    130
+
+## Residual sum under two readings (R8)
+
+Each tuple holds |R6|, |R7| and the common-mode term at one grid point, in µV.
+The largest sum at any one point is 70 µV. The three grid-worst terms come
+from different points and add to 135 µV.
+
+    >>> points = [(40, 10, 20), (10, 45, 10), (15, 5, 50)]
+    >>> per_point = max(sum(p) for p in points)
+    >>> grid_worst = sum(max(p[i] for p in points) for i in range(3))
+    >>> per_point, grid_worst
+    (70, 135)
+
+Until a record settles which reading the requirement means, the row passes
+only under the stricter one and misses only under the looser one.
+
+    >>> def r8(per_point, grid_worst, limit):
+    ...     if grid_worst <= limit:
+    ...         return "pass"
+    ...     return "miss" if per_point > limit else "no verdict"
+    >>> r8(per_point, grid_worst, 80), r8(per_point, grid_worst, 70)
+    ('no verdict', 'no verdict')
+    >>> r8(60, 75, 80), r8(85, 135, 80)
+    ('pass', 'miss')
