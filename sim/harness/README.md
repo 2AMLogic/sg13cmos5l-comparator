@@ -20,7 +20,7 @@ re-derive it.
 |---|---|
 | `pdk.py` | PDK discovery: env var / `PDK_ROOT` / `sim/pdk.local.json` / `sim/pdk.json` / built-in search-root resolution order. PDK name, variant scheme, and model-file paths come from `sim/pdk.json` (block-authored config, not part of this package) rather than being hardcoded. |
 | `corners.py` | The classic five MOS process corners (`tt`/`ff`/`ss`/`fs`/`sf`) as the default corner set, plus the PVT-grid arithmetic (`Corner`, `PvtPoint`, `build_grid`, `supply_points`, `resolve_corners`) and the `sabotage()` negative control. |
-| `toolchain.py` | Toolchain pin/drift checking against `sim/toolchain.json` (PDK version, ngspice floor, Python floor). Fully generic already — no block-specific content. |
+| `toolchain.py` | After PDK resolution, checks the optional `pdk_version`, ngspice floor and Python floor in `sim/toolchain.json` for drift. |
 | `testbench.py` | The `tb.json` manifest schema: netlist-fragment discipline (forbidden directives and reserved PVT parameter names the harness owns), `checks` validation, `netlist_provenance` semantics. Fully generic already. |
 | `runner.py` | `compose_deck()` — assembles one complete ngspice deck from a testbench fragment, the resolved PDK's models, and one PVT point's corner sections. `run_point()` / `run_grid()` execute it and parse measurements. |
 | `evidence.py` | `BaseExtensions` — an open, unstructured evidence-record extension slot (`extra` dict + `notes`), so a fresh block has a working evidence path before it has ratified its own schema. |
@@ -97,12 +97,14 @@ stderr and exits 1. A recorded run still writes its error record first.
   symlink resolution) against the cwd at discovery time, so a relative root
   such as `PDK_ROOT=../pdks` keeps working when ngspice runs in its own
   workdir. The `.include`/`.lib` lines in the deck are always absolute.
-- `sim/pdk.local.json` — optional, git-ignored, same shape, overrides
-  `pdk.json` per-machine.
+- `sim/pdk.local.json` — optional, git-ignored, same shape. It overrides
+  discovery settings per machine. The resolver reads the revision pin from
+  the committed `sim/pdk.json`.
 - `sim/toolchain.json` — optional. `{"pdk_version": "...",
-  "ngspice_min_major": N, "python_min": "3.11"}`. Absent means "nothing
-  pinned" (reported, not a failure), as does a file holding only
-  `_`-prefixed commentary keys. Present keys are validated before any drift
+  "ngspice_min_major": N, "python_min": "3.11"}`. The committed file sets
+  only `ngspice_min_major` to 43, so preflight skips the `pdk_version`
+  comparison. A missing file or one holding only `_`-prefixed commentary
+  keys leaves all toolchain pins unset. Present keys are validated before any drift
   comparison: unknown non-`_` keys, a blank or non-string `pdk_version`, an
   `ngspice_min_major` that is not a positive integer (null, boolean,
   fractional all rejected) and a `python_min` that is not a dotted numeric
@@ -209,16 +211,22 @@ corner switching takes effect.
 
 ### Toolchain preflight (`run` and `selftest`)
 
-Both commands run the same pin preflight against `sim/toolchain.json`, after
-corner selection and PDK resolution and before any scratch workspace is
-allocated or grid launched. Malformed pins exit 1; drift (PDK revision
-mismatch or unknown revision, ngspice below the floor or unparseable, Python
-below the floor) exits 3, with zero simulator calls. A missing or
-comment-only pin file keeps the unpinned semantics. `--allow-toolchain-drift`
-(accepted by both) overrides drift only; `selftest` then prints each drift
-and a warning on stderr, since it saves no Environment section, and the
-verdict is qualified by it. It never bypasses malformed-pin validation.
-`selftest` still writes no evidence record.
+After corner selection, both commands resolve the PDK. If the installed
+revision differs from `revision` in `sim/pdk.json`, resolution stops with
+`PDK_REVISION_MISMATCH`, even with `--allow-toolchain-drift`.
+
+Once resolution succeeds, both commands check `sim/toolchain.json` before
+creating a scratch workspace or launching a grid. If `pdk_version` is set,
+a different installed version or a version reported as `unknown` counts as
+toolchain drift. Preflight also reports drift if ngspice or Python is below
+its configured floor, or if an ngspice floor is set and the version banner
+cannot be parsed.
+
+On drift, both commands exit 3 before simulation unless `--allow-toolchain-drift`
+is supplied.
+With the override, `selftest` prints a warning and each drift to stderr to
+qualify its verdict, since it writes no evidence record. Malformed pins
+still cause exit 1 even with the flag.
 
 **Behaviour change.** Earlier versions of this core
 ignored the manifest's `corners` on a plain `run`/`selftest` and always
