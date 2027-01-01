@@ -53,7 +53,8 @@ T_LAST = T0 + 3.12                    # last sample of an evaluation phase
 T_CAPTURE = T0 + 0.05 + 2.0           # 2.0 ns after the 50 % point of the rise
 T_R9 = [20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0]
 TRAN = "2p 27.1n 0 4p"
-TRAN_HALF = "1p 27.1n 0 2p"
+# A 1 ps print step makes ngspice crawl on this deck; only the cap is halved.
+TRAN_HALF = "2p 27.1n 0 2p"
 
 #: arm -> programme node, clock probe, index of the graded rise on that clock,
 #: whether S2 reaches it, whether its sources are trimmed
@@ -148,6 +149,9 @@ def measurement_cards(control: bool) -> list[dict]:
                                  (f"gq{pin}{arm}", "gq"), (f"q{arm}{pin}", "uq")):
                 add(f"{arm}_{label}{pin}_max", f"max v({probe}) {strobe}", "V")
                 add(f"{arm}_{label}{pin}_min", f"min v({probe}) {strobe}", "V")
+            for bound in ("max", "min"):    # the reset edge: reported, not graded
+                add(f"{arm}_rdep{pin}_{bound}", f"{bound} v(u{arm}{pin}) "
+                    f"from={t(T_EVAL_END)} to={t(T_EVAL_END + 1.0)}", "V")
     for pair in R6_PAIRS:
         add(f"r6{pair}_t0", f"find v(r6{pair}) at={t(T0)}", "V")
         add(f"r6{pair}_cap", f"find v(r6{pair}) at={t(T_CAPTURE)}", "V")
@@ -221,7 +225,7 @@ def request_for(name: str, control: bool, tran: str) -> dict:
         "params": {"cs": [c * 1e-12 for c, _ in CASES],
                    "dut_vcm": [v for _, v in CASES]},
     }
-    return {
+    request = {
         "engine": "ngspice",
         "netlist": f"{name}.body.spice",
         "netlist_source": "schematic",
@@ -231,11 +235,16 @@ def request_for(name: str, control: bool, tran: str) -> dict:
         "analysis": {"kind": "tran", "args": tran},
         "measurements": measurement_cards(control),
         "options": {
-            "timeout_s": 900,
+            "timeout_s": 300,
             "keep_artifacts": True,
             "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
         },
     }
+    if not control:
+        # 270 units of 20 to 60 s each: three jobs keep each well inside the
+        # fleet's one-hour job ceiling.
+        request["remote"] = {"hosts": 3}
+    return request
 
 
 RUNS = {

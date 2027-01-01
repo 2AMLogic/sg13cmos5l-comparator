@@ -1,2 +1,2 @@
 # per-corner decks and logs; the envelopes hold every value
-campaigns/*/artifacts/
+campaigns/*/artifacts/*/*/
