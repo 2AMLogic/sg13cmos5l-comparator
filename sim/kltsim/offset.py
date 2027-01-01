@@ -560,7 +560,9 @@ def gate(parts: dict, points: dict, controls: dict) -> None:
                 why.append("mismatch-off control not returned")
             elif not off["pass"]:
                 why.append("mismatch-off control failed")
-            if not probe_differs(s):
+            if s["pair_di_returned"] == 0:
+                why.append("no draw returned")
+            elif not probe_differs(s):
                 why.append("mismatch-on control failed")
             s["graded"], s["not_graded_because"] = not why, why
             s["verdict_ungated"] = dict(s["verdict"])
@@ -633,6 +635,8 @@ def _mismatch_off(parts, points, rows, seeds_main) -> dict:
 def _mismatch_on(main) -> dict:
     out = {}
     for point, (_, s) in main.items():
+        if s["pair_di_returned"] == 0:   # nothing returned: the control has nothing to read
+            continue
         sigma = s["stats"]["sigma_raw_mv"] if s["stats"] else None
         out[point] = {"sigma_raw_mv": sigma, "pair_di_distinct": s["pair_di_distinct"],
                       "pair_di_zero": s["pair_di_zero"],
@@ -779,8 +783,8 @@ def tables(summary: dict) -> str:
     on = c["mismatch_on"]
     if on:
         sig = [v["sigma_raw_mv"] for v in on.values() if v["sigma_raw_mv"] is not None] or [0.0]
-        out.append(f"- **Mismatch on**: {sum(v['pass'] for v in on.values())} of {len(on)} points "
-                   f"pass (σ_raw > 0, and the two equal probe transistors differ, by a different "
+        out.append(f"- **Mismatch on**: {sum(v['pass'] for v in on.values())} of the {len(on)} "
+                   f"points with returned draws pass (σ_raw > 0, and the two equal probe transistors differ, by a different "
                    f"amount, in every draw that returned a value). "
                    f"σ_raw {min(sig):.3f} to {max(sig):.3f} mV.")
     for part, pts in c["series"].items():

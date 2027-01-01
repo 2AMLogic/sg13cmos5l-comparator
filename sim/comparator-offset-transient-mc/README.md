@@ -197,9 +197,10 @@ the verdict.
 
 ## Changes made after the first part returned (2027-01-01)
 
-Made after the `ff` part of campaign `20270101-202238-4912022` had returned
-and before anything was reduced. Neither changes a statistic, a limit or the
-status of a draw that ran.
+Made after the first `ff` job of campaign `20270101-202238-4912022` had
+finished (21:19 UTC) and its logs had been looked at. None changes a
+statistic, a limit, the step, the span or the status of a draw that ran. The
+record gives the commit and time of each.
 
 - **The reducer applies the control rule.** "A point is graded only if … its
   mismatch-off and mismatch-on controls pass" was a rule above that the
@@ -212,6 +213,12 @@ status of a draw that ran.
   its point has no verdict, as before. A part whose submission was refused is
   named with the refusal code. `failed` now means a draw that ngspice ran and
   that returned no value.
+- **Draws without a probe value.** The mismatch-on control is evaluated over
+  the draws that returned a value. Changed after the first reduction of the
+  `ff` part had been printed; that reduction read 9 of 9 points either way.
+- **A known-offset control with no baseline.** When the main run's draws at
+  the control's point have not all returned, the tables say the control is not
+  complete. They printed FAIL. It gets no pass either way.
 
 ## Run
 

@@ -286,6 +286,9 @@ class ReduceTest(unittest.TestCase):
             gone = s["points"]["main.tt"]["tt_27c_1.32v"]
             self.assertEqual((gone["not_run"], gone["failed"], gone["usable"]), (200, 0, 0))
             self.assertEqual(gone["unusable_draws"], [])
+            self.assertEqual(gone["not_graded_because"], ["no draw returned"])
+            self.assertNotIn("tt_27c_1.32v", s["controls"]["mismatch_on"])
+            self.assertEqual(len(s["controls"]["mismatch_on"]), 6)
             self.assertEqual(gone["verdict_ungated"]["target"], "no verdict (incomplete)")
             one = s["points"]["main.tt"]["tt_27c_1.08v"]
             self.assertEqual((one["not_run"], one["failed"], one["usable"]), (0, 1, 199))
