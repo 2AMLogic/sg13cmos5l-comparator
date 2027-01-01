@@ -50,16 +50,26 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No offset or noise result.** The baseline is nominal, mismatch off.
+- **No offset result, and no graded noise result.** Mismatch is off in every
+  run. Whole-circuit noise has been run at three points
+  ([DR-0004](spec/decision-records/0004-topology-comparison.md)); that is not
+  yet a grade of the noise row.
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
   ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
   At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
   alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
   The 45-point grade and LVS remain open.
-- **No fix for the noise and kickback misses.** No sizing found so far meets
-  both. Issue #5 compares the two circuit changes nobody has tried on this
-  device set.
+- **No fix in the design for the kickback miss.** No sizing found so far meets
+  noise and kickback together. DR-0004 compares a double-tail latch and a
+  preamplifier against the latch and picks the preamplifier: it is inside the
+  kickback limit at the points run, for 1.7 to 1.9 times the supply power. It
+  is a candidate in `design/candidates/`, not the bound design, and all three
+  circuits of that comparison are drawn with one finger per device and no
+  junction geometry, as the latch was before DR-0005. The same record finds
+  that latch inside the noise target when each transistor's thermal noise is
+  injected, and traces the sibling's noise miss to a flicker value used as a
+  white density.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
   The target table states one common-mode voltage only. The SAR ADC profile
   asks for 0.50 to 0.70 V. The schematic kickback measurements sample
@@ -92,7 +102,7 @@ campaign put the ported schematic in the converter's array source
 ([record](sim/array-source-kickback/records/20270101-182110-83d5164.md),
 [corrections](sim/array-source-kickback/records/20270101-182110-83d5164-clarification.md),
 definitions proposed in
-[DR-0004](spec/decision-records/0004-array-source-kickback-definitions.md)).
+[DR-0006](spec/decision-records/0006-array-source-kickback-definitions.md)).
 It ran before the core was given real fingers and junctions
 ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)), so
 no profile row has been graded on the current netlist.

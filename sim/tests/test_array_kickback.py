@@ -635,6 +635,32 @@ class CampaignTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, reason):
                     g.provenance(campaign, run, envelope)
 
+    def test_decks_from_before_the_renumbering_differ_in_two_comments(self):
+        dut = g.campaign_dut(ARCHIVE)
+        for run, (control, _) in ak.RUNS.items():
+            with self.subTest(run=run):
+                archived = (ARCHIVE / f"{run}.body.spice").read_text().splitlines()
+                current = ak.body_for(run, control, dut).splitlines()
+                self.assertEqual(len(archived), len(current))
+                changed = [pair for pair in zip(archived, current) if pair[0] != pair[1]]
+                self.assertEqual(len(changed), 2)
+                for old, new in changed:
+                    self.assertTrue(old.startswith("* ") and new.startswith("* "))
+                    self.assertIn("0006", new)
+                    self.assertEqual(old, new.replace("0006", "0004"))
+
+    def test_only_the_renumbered_comments_may_differ(self):
+        """ngspice runs ``*#`` lines, so a comment is not ignored in general."""
+        archived = (ARCHIVE / "array.body.spice").read_text()
+        for extra in ("* a note\n", "*# set temp=27\n"):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as tmp:
+                deck = archived + extra
+                (Path(tmp) / "array.body.spice").write_text(deck)
+                envelope = {"environment": {
+                    "netlist_sha256": hashlib.sha256(deck.encode()).hexdigest()}}
+                with self.assertRaisesRegex(SystemExit, "graded DUT"):
+                    g.provenance(Path(tmp), "array", envelope)
+
     def test_every_contributing_job_requires_a_pinned_worker(self):
         envelope = json.loads(g.envelope_bytes(ARCHIVE, "array_halfstep"))
         fleet = envelope["environment"]["remote"]["fleet"]

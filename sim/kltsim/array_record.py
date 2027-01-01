@@ -70,7 +70,7 @@ def render(result: dict) -> str:
         f"of the consumer's [proposed requirement]({REQ}#L14-L57) at `1d3a450`. Rows "
         "R5, R6 and R9 of `spec/target-spec.md` carry them with status `proposed` "
         "(DR-0003), so every verdict below is against a proposed limit. Definitions: "
-        "[DR-0004](../../../spec/decision-records/0004-array-source-kickback-definitions.md) "
+        "[DR-0006](../../../spec/decision-records/0006-array-source-kickback-definitions.md) "
         "(proposed), written before this run. A pass at 0.500, 0.600 and 0.700 V is "
         "not a pass for the range between them.",
         "",

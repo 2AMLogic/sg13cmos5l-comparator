@@ -2,7 +2,7 @@
 
 Everything here works on the ``{measurement name: value}`` map of one unit, so
 the rules can be tested without a simulator. The rules are those of
-``spec/decision-records/0004-array-source-kickback-definitions.md``.
+``spec/decision-records/0006-array-source-kickback-definitions.md``.
 """
 
 from __future__ import annotations
@@ -607,6 +607,14 @@ def validate_request(run: str, request: dict) -> dict:
     }
 
 
+def before_renumbering(deck: str) -> str:
+    """``deck`` as built while DR-0006 was numbered 0004: two comments differ."""
+    return deck.replace(
+        "decision-records/0006-array-source-kickback-definitions.md",
+        "decision-records/0004-array-source-kickback-definitions.md",
+    ).replace("(DR-0006)", "(DR-0004)")
+
+
 def provenance(campaign: Path, run: str, envelope: dict) -> dict:
     env = envelope.get("environment", {})
     control, _ = ak.RUNS[run]
@@ -616,7 +624,8 @@ def provenance(campaign: Path, run: str, envelope: dict) -> dict:
         raise SystemExit(f"{run}: netlist does not match the envelope")
     # The graded run's deck names the DUT, so its half-step and control decks
     # must be built from the same one.
-    if body != ak.body_for(run, control, campaign_dut(campaign)).encode():
+    expected = ak.body_for(run, control, campaign_dut(campaign))
+    if body not in (expected.encode(), before_renumbering(expected).encode()):
         raise SystemExit(f"{run}: netlist does not match the bench and the graded DUT")
 
     raw_request = (campaign / f"{run}.request.json").read_bytes()
@@ -712,7 +721,7 @@ def evaluate(campaign: Path) -> dict:
     dut = campaign_dut(campaign)
     result = {
         "campaign": campaign.name,
-        "decision_record": "spec/decision-records/0004-array-source-kickback-definitions.md",
+        "decision_record": "spec/decision-records/0006-array-source-kickback-definitions.md",
         "dut": {"id": dut.dut_id, "deck": dut.netlist.name,
                 "netlist_sha256": dut.netlist_sha256, "params": dut.params,
                 "core": compare.describe_core(dut.netlist_bytes.decode())},

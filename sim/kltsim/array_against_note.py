@@ -3,7 +3,7 @@
 
 The consumer answered the open points of R5, R6 and R9 in
 ``spec/comparator-requirement-interpretation.md`` (sg13cmos5l-sar-adc at
-``041685b``, proposed) after DR-0004 was written. This reads a campaign's
+``041685b``, proposed) after DR-0006 was written. This reads a campaign's
 ``results.json`` and writes a second record beside the first. It regrades
 nothing: it reports what the same values give under the note's reading, and
 what the campaign did not measure.
@@ -36,7 +36,7 @@ def r5_summary(points: dict) -> list[str]:
     lines = ["## R5 peak disturbance", "",
              "The window runs from the start of the ramp to the later output crossing "
              "and includes the drop across the series resistor. The note measures from "
-             "each pin’s own starting level. DR-0004 uses the programmed level.", "",
+             "each pin’s own starting level. DR-0006 uses the programmed level.", "",
              "| Input | Larger peak from own start | Pass | Miss | Withheld |",
              "|---|---|---|---|---|"]
     shifts, changed = [], 0
@@ -92,7 +92,7 @@ def r6_summary(points: dict) -> list[str]:
             f"- At 100 mV (`r6.b.diff_uv`), {len(big)}/{n} pairs qualify "
             f"({span(list(big.values()), 'µV')}). This magnitude is larger "
             f"at {sum(big[k] > small[k] for k in both)} of {len(both)} comparable points. "
-            "DR-0004 proposed using the larger magnitude."]
+            "DR-0006 proposed using the larger magnitude."]
 
 
 def r9_summary(points: dict) -> list[str]:

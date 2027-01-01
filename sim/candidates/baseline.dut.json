@@ -1,0 +1,14 @@
+{
+  "_comment": "Baseline binding of the topology comparison (issue #5, sim/topology-comparison/README.md). Not the bound design: sim/dut.json is. This is the latch as it was before DR-0005.",
+  "netlist": "topology-comparison/netlists/baseline.spice",
+  "id": "comparator-sg13g2-d0e54c9-port",
+  "provenance": "schematic",
+  "description": "The sg13g2-comparator StrongARM latch ported onto SG13CMOS5L symbols (DR-0002), one finger per device and no junction geometry: design/comparator.spice at commit 0f03937, pinned for DR-0004.",
+  "params": {
+    "dut_ib": 2e-05,
+    "dut_vcm": 0.6
+  },
+  "notes": [
+    "Same test setting as sim/dut.json: 20 uA into ibias, 0.600 V common mode."
+  ]
+}

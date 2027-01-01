@@ -1,0 +1,102 @@
+{
+  "engine": "ngspice",
+  "netlist": "doubletail_ss_n40_1p08.body.spice",
+  "netlist_source": "schematic",
+  "backend": "local",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "options": {
+    "timeout_s": 120,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "@n.xa.x1.xmt.nsg13_lv_nmos[ids]",
+      "@n.xa.x1.xmt.nsg13_lv_nmos[gm]",
+      "@n.xa.x1.xmt.nsg13_lv_nmos[vdss]",
+      "@n.xa.x1.xm1.nsg13_lv_nmos[gm]",
+      "@n.xa.x1.xm1.nsg13_lv_nmos[vth]",
+      "@n.xa.x1.xm1.nsg13_lv_nmos[vdss]"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "2p 5n"
+  },
+  "measurements": [
+    {
+      "name": "t_int",
+      "unit": "s",
+      "spice": ".meas tran t_int trig v(clkn) val=0.5 rise=1 targ v(cmn) val=0.5 fall=1"
+    },
+    {
+      "name": "dv_int",
+      "unit": "V",
+      "spice": ".meas tran dv_int find v(dd) when v(cmn)=0.5 fall=1"
+    },
+    {
+      "name": "i_tail",
+      "unit": "A",
+      "spice": ".meas tran i_tail find @n.xa.x1.xmt.nsg13_lv_nmos[ids] when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "vds_tail",
+      "unit": "V",
+      "spice": ".meas tran vds_tail find v(xa.x1.tmid) when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "vdsat_tail",
+      "unit": "V",
+      "spice": ".meas tran vdsat_tail find @n.xa.x1.xmt.nsg13_lv_nmos[vdss] when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "v_tail",
+      "unit": "V",
+      "spice": ".meas tran v_tail find v(xa.x1.tail) when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "vth_in",
+      "unit": "V",
+      "spice": ".meas tran vth_in find @n.xa.x1.xm1.nsg13_lv_nmos[vth] when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "vdsat_in",
+      "unit": "V",
+      "spice": ".meas tran vdsat_in find @n.xa.x1.xm1.nsg13_lv_nmos[vdss] when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "gm_in",
+      "unit": "S",
+      "spice": ".meas tran gm_in find @n.xa.x1.xm1.nsg13_lv_nmos[gm] when v(cmn)=0.75 fall=1"
+    },
+    {
+      "name": "td",
+      "unit": "s",
+      "spice": ".meas tran td trig v(clkn) val=0.5 rise=1 targ v(dn) val=0.5 rise=1"
+    },
+    {
+      "name": "dout_end",
+      "unit": "V/V",
+      "spice": ".meas tran dout_end find v(dn) at=4.9n"
+    }
+  ]
+}

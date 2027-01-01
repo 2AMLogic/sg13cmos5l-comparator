@@ -124,7 +124,7 @@ pin to 10.15 or 12 pF, then 200 Ω, then an ideal source) at 160 MHz, with
 10 fF on each output. It measures the peak disturbance of each pin (R5), the
 residue at the next decision (R6) and the input capacitance (R9) of the
 consumer's requirement. Every definition is in
-[DR-0004](../spec/decision-records/0004-array-source-kickback-definitions.md).
+[DR-0006](../spec/decision-records/0006-array-source-kickback-definitions.md).
 Rows 9 and 10 keep their own bench above; this one does not grade them.
 
 A campaign is 270 units (45 points, two source sizes, three common modes),
@@ -170,7 +170,9 @@ it measured. `results.json` holds every per-point value, including the signed
 R6 values that the R8 sum (#26) needs.
 
 Before grading, the requests and bodies must match the builder and the
-identities in the simulation envelopes. For every contributing corner, the
+identities in the simulation envelopes. DR-0006 was numbered 0004 when the
+first campaign ran, so its decks and records cite DR-0004. The grader accepts
+a deck with those two comments and no other difference. For every contributing corner, the
 worker's assigned ID and the reported process, temperature, supply, source
 size and common mode must match the same requested point. These requests
 use the process name as the MOS section. The grader rejects per-corner
@@ -207,6 +209,13 @@ with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
 (cd $C/probe && klt sim <unit>.request.json --backend local -o out)
 python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
 ```
+
+## Topology comparison (issue #5)
+
+`topology-comparison/` runs the same benches, and a transient-noise bench, on
+the latch as it was before DR-0005 and on the two candidates of
+`design/candidates/`. Its README has the method, the rule for the pick and the
+commands.
 
 ## Finger and junction bench (`latchgeom/`)
 

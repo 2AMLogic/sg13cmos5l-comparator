@@ -1,6 +1,6 @@
 * ---- bench: array_kickback (SAR ADC array source: R5, R6, R9) ----------
 *
-* Definitions: spec/decision-records/0004-array-source-kickback-definitions.md.
+* Definitions: spec/decision-records/0006-array-source-kickback-definitions.md.
 * Built into a request by sim/kltsim/array_kickback.py, which prepends the
 * DUT bound by sim/dut.json (or, for the control, the stand-in in
 * array_kickback.control_dut.spice) and writes the measurement cards.
@@ -66,7 +66,7 @@ vwin  win  0 pwl(0 0 15.624n 0 15.625n 1)
 vwin9 win9 0 pwl(0 0 19.899n 0 19.9n 1)
 
 * full overdrive: the array's largest pin differential, a*VREF with
-* VREF = VDD, held to what keeps both pins inside [0, VDD] (DR-0004)
+* VREF = VDD, held to what keeps both pins inside [0, VDD] (DR-0006)
 Bvfs vfs 0 v = 'min({a_top}*v(vdd), 2*min(v(cm), v(vdd)-v(cm)))'
 
 * ---- the source of one pin, with its ammeter and charge integrator ------

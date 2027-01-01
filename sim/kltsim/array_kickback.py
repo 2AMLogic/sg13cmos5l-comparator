@@ -15,7 +15,7 @@
 ``grade`` reads their envelopes and writes ``results.json`` and
 ``sim/array-source-kickback/records/<id>.md``. It refuses to overwrite a
 record. Definitions and limits:
-``spec/decision-records/0004-array-source-kickback-definitions.md``.
+``spec/decision-records/0006-array-source-kickback-definitions.md``.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ A_TOP = 0.851827                      # the consumer's input-to-top-plate gain
 
 
 def full_overdrive(vdd: float, vcm: float) -> float:
-    """V_FS of DR-0004: a*VDD, held to what keeps both pins inside [0, VDD]."""
+    """V_FS of DR-0006: a*VDD, held to what keeps both pins inside [0, VDD]."""
     return min(A_TOP * vdd, 2 * vcm, 2 * (vdd - vcm))
 
 
