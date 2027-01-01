@@ -1,0 +1,143 @@
+# Topology comparison (issue #5)
+
+Three circuits run through the same benches: the bound latch
+(`sim/dut.json`), a double-tail latch and a static preamplifier ahead of the
+bound latch (`design/candidates/`, bound by `sim/candidates/*.dut.json`).
+Results are in `records/`; the decision is
+[DR-0004](../../spec/decision-records/0004-topology-comparison.md).
+
+All three netlists are schematic, `ng=1`, no junction geometry. Per
+`spec/target-spec.md`, such a netlist does not grade a timing row.
+
+## Order of work
+
+1. **Headroom** (`headroom/`): one operating point or one strobe per request at
+   ss, −40 °C, 1.08 V, 0.600 V common mode, run on this host
+   (`topology.py headroom`).
+2. **Three points** (`campaigns/20270101-three/`): tt/27 °C/1.20 V,
+   ss/−40 °C/1.08 V and ff/125 °C/1.32 V, every bench on every circuit. The
+   second is the low-headroom point the issue names. The third has the largest
+   kickback charge of the latch baseline.
+3. **The rule below picks one option.** It was committed before any 45-point
+   request of this study was built.
+4. **45 points** for the picked option only.
+
+## Rule for picking the option
+
+Written after the headroom runs and after one typical-corner run of each
+candidate's timing and kickback benches, and after the preamplifier's
+three-point kickback run. No noise result and no three-point timing result
+existed yet.
+
+A point counts for a circuit only if its output gates pass: a fresh, correct
+decision in the timing bench and the 1 kΩ output gate in the kickback bench.
+
+1. A candidate is **eligible** if, at all three points, kickback charge is at
+   or below 25 fC, the noise upper bound `U` is at or below 1.0 mV, and the
+   decision-time and τ limits of rows 6 to 8 are met.
+2. If exactly one candidate is eligible, it is picked. If both are, the one
+   with the lower average power (supply integral) at tt/27 °C/1.20 V is picked.
+3. If neither is eligible, the candidate that misses fewer of the two targets
+   the issue is about (noise, kickback), counted over the three points, is
+   picked. A tie goes to the lower power. The record then says that neither
+   candidate meets both.
+4. The latch baseline is graded by the same two targets. If it meets both at
+   all three points, the record says that no topology change is needed for
+   them, and the 45-point run still covers the candidate picked by 1 to 3.
+
+Power has no target (row 11 is open), so it only breaks ties.
+
+## Benches
+
+| Bench | Source | Changed here |
+|---|---|---|
+| regeneration (decision time, τ, power) | `sim/kltsim/benches/regeneration.*` | nothing |
+| kickback (direct charge, residue) | `sim/kltsim/benches/kickback.*` | nothing |
+| noise | `sg13g2-comparator` `transient_noise_full` at `d0e54c9` | sources, rungs, timing; see below |
+
+Average power is the supply integral of the regeneration bench. The supply of
+instance A feeds the whole DUT and its bias reference, so the preamplifier's
+steady current is in it.
+
+## Noise bench
+
+ngspice puts no device noise into a transient. Each trial is one strobe of the
+whole circuit with a white current source across every transistor
+(`sim/kltsim/noise.py`). One `klt sim` Monte Carlo sample is one trial, as on
+the sibling. Mismatch is off.
+
+- **Sources** (`sim/noise/<dut>.json`): every transistor of the DUT is listed
+  once. The density is `sqrt(4kT·γ·g)`, with one `g` for the evaluate phase and
+  one for the reset phase, each gated by the clock. No source sits at the input
+  pins: the input pair is injected like every other device.
+- **`g`** (`calibration/<circuit>.tt_1p20_27.json`, `topology.py calibrate`):
+  `|gm| + |gds|` from one noise-free transient at tt/27 °C/1.20 V and +1 mV.
+  Evaluate: time average from the clock crossing half supply until the
+  regenerating nodes differ by 100 mV. Reset: the value 0.1 ns before the clock
+  ramp. The same `g` is used at every point, as the sibling uses one density.
+  It was not recalibrated per point; on the sibling the latch conductances move
+  by about ±20 % between extreme corners, which is ±10 % in density.
+- **γ** (`calibration/device-noise.txt`, `calibration/probe.sh`): the PDK
+  model's drain noise over `4kT·gm` is 0.60 to 1.01 for the NMOS sizes used and
+  1.14 to 1.81 for PMOS, at 100 MHz and 10 GHz. The bench uses 1.0 and 1.5.
+- **Timing**: clock ramp at 1 ns, decision read at 4 ns, 20 ps noise samples and
+  20 ps largest step, `reltol=1e-2` (the sibling's settings, strobe unchanged).
+- **Rungs**: 0, ±1 mV as the spec starts, plus ±0.2 and ±0.5 mV, all in every
+  sample. Samples 0 to 63 are the pilot: they only choose, per point, the
+  symmetric pair whose fractions lie nearest 16 % and 84 %. The 400 samples
+  after them are the grading trials, and σ is the two-rung probit estimate of
+  the spec on that pair. The ±1 mV counts of the grading samples are reported
+  as well.
+- **Seed**: `monte_carlo.seed = 20260916` is recorded. `trnoise` ignores it on
+  ngspice 47 (`klt sim` says so in each envelope), so precision rests on the
+  trial count. Every sample reports three raw source values; a point with a
+  repeated triple is refused.
+- **Controls**: `noise_zero` scales every source to zero and must give the same
+  decision in every sample at every rung. `noise_activity` reports the rms of
+  every source at nominal density.
+
+### What the noise number leaves out
+
+- **Flicker noise.** The sources are white. Flicker is slow against one strobe
+  and acts as a drifting offset. The record states a bound from the PDK model
+  and does not add it to σ.
+- **Induced gate noise.** Not injected. At the input pins it drives ideal
+  sources in this bench and changes nothing.
+- **Time variation of `g`** within a phase, and its change with corner.
+
+So the figures here rank the three circuits under one method. They are not a
+row 5 grade: row 5 needs 45 points and a measured bound on what is omitted.
+
+### The sibling's input density
+
+`sg13g2-comparator` takes its input noise density from the loop-broken
+sub-model: output spectrum index 120 of a `dec 20 1 1e9` sweep, which is
+1 MHz, divided by the gain. `calibration/submodel-spectrum.txt` repeats that
+analysis here and gives the same 59.46 nV/√Hz and gain 1.639, so 36.27 nV/√Hz.
+The spectrum falls as 1/f from 1 Hz to 1 MHz and is still falling there; it
+levels near 7.5 to 8.2 nV/√Hz between 100 MHz and 1 GHz. The 1 MHz value is
+flicker noise, and the sibling injects it as white noise over the whole band.
+
+`noise_sib` runs the baseline with the sibling's injection (that pin density
+plus its internal block) as a control, to show what the port gives under the
+sibling's calibration.
+
+## Reproduce
+
+```sh
+source sim/env.sh
+python3 design/netlist.py --candidate doubletail --check
+python3 sim/kltsim/topology.py headroom sim/topology-comparison/headroom
+python3 sim/kltsim/topology.py calibrate --dut sim/dut.json \
+    --decision-nodes x1.ln,x1.lp --out <file>
+python3 sim/kltsim/topology.py allocate --dut sim/dut.json --calibration <file>
+python3 sim/kltsim/topology.py build <campaign>/<circuit> --dut <binding> \
+    --points three --runs regeneration,kickback,noise,noise_zero,noise_activity
+(cd <campaign>/<circuit> && klt sim <run>.request.json --backend batch \
+    --require-pdk-match --wait-for-capacity 600 -o artifacts/<run> \
+    --report-out <run>.envelope.json)
+python3 sim/kltsim/topology.py reduce <campaign>
+```
+
+The headroom requests are single points with `backend: local`. Everything else
+goes to the batch fleet.

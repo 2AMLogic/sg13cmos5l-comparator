@@ -1,0 +1,212 @@
+{
+  "engine": "ngspice",
+  "netlist": "noise_zero.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "options": {
+    "timeout_s": 300,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "v(vdd)"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_tt",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2
+        }
+      },
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08
+        }
+      },
+      {
+        "process": "mos_ff",
+        "temperature_c": 125,
+        "supply_v": {
+          "vsup": 1.32
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "20p 4.1n 0 20p"
+  },
+  "monte_carlo": {
+    "n": 4,
+    "seed": 20260916,
+    "vary": "mismatch"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=0.5n",
+      "unit": "C"
+    },
+    {
+      "name": "vn0_a",
+      "spice": ".meas tran vn0_a find v(nz_x0_xmb_e) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "vn0_b",
+      "spice": ".meas tran vn0_b find v(nz_x0_xmb_e) at=0.9n",
+      "unit": "V"
+    },
+    {
+      "name": "vn1_a",
+      "spice": ".meas tran vn1_a find v(nz_x1_xmb_e) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "d_z0",
+      "spice": ".meas tran d_z0 find v(dn0) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_z0",
+      "spice": ".meas tran res_z0 param='abs(d_z0-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_z0",
+      "spice": ".meas tran hit_z0 find v(h0) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p1",
+      "spice": ".meas tran d_p1 find v(dn1) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p1",
+      "spice": ".meas tran res_p1 param='abs(d_p1-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p1",
+      "spice": ".meas tran hit_p1 find v(h1) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m1",
+      "spice": ".meas tran d_m1 find v(dn2) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m1",
+      "spice": ".meas tran res_m1 param='abs(d_m1-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m1",
+      "spice": ".meas tran hit_m1 find v(h2) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p0_2",
+      "spice": ".meas tran d_p0_2 find v(dn3) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p0_2",
+      "spice": ".meas tran res_p0_2 param='abs(d_p0_2-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p0_2",
+      "spice": ".meas tran hit_p0_2 find v(h3) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m0_2",
+      "spice": ".meas tran d_m0_2 find v(dn4) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m0_2",
+      "spice": ".meas tran res_m0_2 param='abs(d_m0_2-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m0_2",
+      "spice": ".meas tran hit_m0_2 find v(h4) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p0_5",
+      "spice": ".meas tran d_p0_5 find v(dn5) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p0_5",
+      "spice": ".meas tran res_p0_5 param='abs(d_p0_5-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p0_5",
+      "spice": ".meas tran hit_p0_5 find v(h5) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m0_5",
+      "spice": ".meas tran d_m0_5 find v(dn6) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m0_5",
+      "spice": ".meas tran res_m0_5 param='abs(d_m0_5-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m0_5",
+      "spice": ".meas tran hit_m0_5 find v(h6) at=4e-09",
+      "unit": "1"
+    }
+  ]
+}

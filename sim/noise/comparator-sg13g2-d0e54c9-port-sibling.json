@@ -1,0 +1,158 @@
+{
+ "id": "comparator-sg13g2-d0e54c9-port-sibling",
+ "dut_netlist_sha256": "c1975a0bd32551c61ac7b7a188366dc3729d7f20a51e52fb7eef817c273b6b4a",
+ "ts_s": 2e-11,
+ "pin_na": 0.005735,
+ "source": "sg13g2-comparator d0e54c9: 36.27 nV/rtHz at the pins plus its internal block (sim/kltsim/benches.py INTERNAL_NOISE_DEVICES). A control, not a grade.",
+ "devices": [
+  {
+   "device": "xmb",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmt",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmsw",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xm1",
+   "model": "sg13_lv_nmos",
+   "treatment": "pin"
+  },
+  {
+   "device": "x1.xm2",
+   "model": "sg13_lv_nmos",
+   "treatment": "pin"
+  },
+  {
+   "device": "x1.xm3",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.00035,
+   "g_reset_s": 0.0
+  },
+  {
+   "device": "x1.xm4",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.00035,
+   "g_reset_s": 0.0
+  },
+  {
+   "device": "x1.xm5",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 6.3e-05,
+   "g_reset_s": 0.0
+  },
+  {
+   "device": "x1.xm6",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 6.3e-05,
+   "g_reset_s": 0.0
+  },
+  {
+   "device": "x1.xm7",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0,
+   "g_reset_s": 0.00297
+  },
+  {
+   "device": "x1.xm8",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0,
+   "g_reset_s": 0.00297
+  },
+  {
+   "device": "x1.xm9",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0,
+   "g_reset_s": 0.00151
+  },
+  {
+   "device": "x1.xm10",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0,
+   "g_reset_s": 0.00151
+  },
+  {
+   "device": "x1.xmiap",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmian",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmibp",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmibn",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnap1",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnap2",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnan1",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnan2",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnbp1",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnbp2",
+   "model": "sg13_lv_pmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnbn1",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  },
+  {
+   "device": "x1.xmnbn2",
+   "model": "sg13_lv_nmos",
+   "treatment": "omitted"
+  }
+ ]
+}
