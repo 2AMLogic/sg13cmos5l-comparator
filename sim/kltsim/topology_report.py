@@ -63,8 +63,11 @@ def rung(mv: float) -> str:
 
 
 def job(env: dict) -> str:
+    """Batch job id; for a sharded run, every shard's id."""
     remote = env.get("environment", {}).get("remote") or {}
-    return remote.get("job_id") or ",".join(remote.get("job_ids") or []) or "local"
+    shards = [s.get("job_id") for s in (remote.get("shards") or remote.get("fleet") or [])
+              if isinstance(s, dict) and s.get("job_id")]
+    return remote.get("job_id") or ", ".join(shards or remote.get("job_ids") or []) or "local"
 
 
 def sigma_two_rung(mv: float, k_lo: int, k_hi: int, n: int) -> dict:
@@ -246,6 +249,9 @@ def main(argv: list[str]) -> int:
         verdict[name] = misses | {"eligible": not any(misses.values())}
     data["verdict"] = verdict
     cands = [c for c in ("doubletail", "preamp") if c in verdict]
+    # The rule compares the two candidates. A campaign with one of them (the
+    # 45-point run of the picked option) is graded and makes no pick.
+    compares = len(cands) == 2
     power = lambda c: data["circuits"][c]["points"].get("tt/27/1.20", {}).get("p_avg_uw") or math.inf
     eligible = [c for c in cands if verdict[c]["eligible"]]
     if eligible:
@@ -256,7 +262,7 @@ def main(argv: list[str]) -> int:
         why = "neither candidate is eligible; this one misses fewer of noise and kickback"
     else:
         pick, why = None, "no candidate in this campaign"
-    data["pick"] = {"circuit": pick, "reason": why}
+    data["pick"] = {"circuit": pick, "reason": why} if compares else None
 
     # ---- markdown ----
     L = [f"# Topology comparison, campaign `{campaign.name}`", "",
@@ -290,7 +296,7 @@ def main(argv: list[str]) -> int:
                 f"{fmt(p.get('qkick_fc')) if p.get('kickback_valid') else 'no value'} | "
                 f"{fmt(p.get('kick_sigdep_uv')) if p.get('residue_valid') else 'no value'} | "
                 f"{fmt(p.get('p_avg_uw'))} | {fmt(p.get('i_static_ua'))} | {sig} | {fmt(n.get('u_mv'), 3)} |")
-    L += ["", "## Against the targets, and the pick", "",
+    L += ["", "## Against the targets" + (", and the pick" if compares else ""), "",
           "Limits: decision time 1.5 ns at 50 mV and 2.0 ns at 0.1 mV, τ 250 ps, kickback "
           "25 fC, noise `U` 1.0 mV. Counts are points out of "
           f"{len(pts)} that miss or have no value.", "",
@@ -299,7 +305,8 @@ def main(argv: list[str]) -> int:
     for name, v in verdict.items():
         L.append(f"| {name} | {v['noise']} | {v['kickback']} | {v['timing']} | {v['no_value']} | "
                  f"{'yes' if v['eligible'] else 'no'} |")
-    L += ["", f"Pick by the rule: **{pick}** ({why}).", ""]
+    L += ["", f"Pick by the rule: **{pick}** ({why})." if compares else
+          "This campaign holds one circuit, so the rule for the pick does not apply to it.", ""]
     if "baseline" in verdict:
         b = verdict["baseline"]
         L.append("The baseline meets both the noise and the kickback limit at every point here."

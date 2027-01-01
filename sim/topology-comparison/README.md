@@ -20,7 +20,7 @@ All three netlists are schematic, `ng=1`, no junction geometry. Per
    kickback charge of the latch baseline.
 3. **The rule below picks one option.** It was committed before any 45-point
    request of this study was built.
-4. **45 points** for the picked option only.
+4. **45 points** (`campaigns/20270101-grid/`) for the picked option only.
 
 ## Rule for picking the option
 
