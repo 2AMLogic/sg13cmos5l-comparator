@@ -90,6 +90,14 @@ LIMIT_R9_FF = 100.0
 LIMIT_R8_UV = {10.15: 80.0, 12.0: 70.0}   # applies to the R8 sum, graded in #26
 
 
+A_TOP = 0.851827                      # the consumer's input-to-top-plate gain
+
+
+def full_overdrive(vdd: float, vcm: float) -> float:
+    """V_FS of DR-0004: a*VDD, held to what keeps both pins inside [0, VDD]."""
+    return min(A_TOP * vdd, 2 * vcm, 2 * (vdd - vcm))
+
+
 def t(ns: float) -> str:
     return f"{ns:.6g}n"
 

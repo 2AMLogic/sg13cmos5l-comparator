@@ -32,6 +32,7 @@ or `.end`; the bench that includes it owns those.
 
 ## Which benches use it
 
-`sim/kltsim/` (decision time, tau, power, kickback). `python3 -m harness.cli`
+`sim/kltsim/` (decision time, tau, power, kickback, and kickback into the
+SAR ADC array source). `python3 -m harness.cli`
 (the smoke bench) does not include a DUT. The sibling's mismatch and noise
 runners are not ported yet.

@@ -102,6 +102,40 @@ The comparison excludes invalid readings from the ranges and pass counts.
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 
+## Array-source kickback (`klt sim`): R5, R6, R9
+
+`kltsim/array_kickback.py` runs the DUT in the SAR ADC's array source (each
+pin to 10.15 or 12 pF, then 200 Ω, then an ideal source) at 160 MHz, with
+10 fF on each output. It measures the peak disturbance of each pin (R5), the
+residue at the next decision (R6) and the input capacitance (R9) of the
+consumer's requirement. Every definition is in
+[DR-0004](../spec/decision-records/0004-array-source-kickback-definitions.md).
+Rows 9 and 10 keep their own bench above; this one does not grade them.
+
+A campaign is 270 units (45 points, two source sizes, three common modes),
+the same again at half the maximum time step, and an 18-unit control in which
+a stand-in with a known charge and a known capacitance replaces the DUT.
+
+```sh
+source sim/env.sh
+C=sim/array-source-kickback/campaigns/<id>
+python3 sim/kltsim/array_kickback.py build $C
+(cd $C && for n in array_control array array_halfstep; do
+  klt sim $n.request.json --backend batch --require-pdk-match \
+    --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
+done)
+python3 sim/kltsim/array_kickback.py grade $C   # results.json, records/<id>.md
+```
+
+`grade` checks the control first. A failed control invalidates the row it
+vouches for, at every point of that source size and common mode. A run whose
+pins, output or sources fail a qualification check gets no verdict, whatever
+it measured. `results.json` holds every per-point value, including the signed
+R6 values that the R8 sum (#26) needs.
+
+The requests set no limits, so `klt sim` reports every unit as passed and
+exits zero. The verdicts are in the record.
+
 ## Refusals
 
 A run stops before any simulation when the installed PDK is not the pinned
