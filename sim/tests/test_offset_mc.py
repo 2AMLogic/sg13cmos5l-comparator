@@ -15,7 +15,7 @@ from harness import dut  # noqa: E402
 from kltsim import offset  # noqa: E402
 
 
-def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True) -> None:
+def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True, lost=()) -> None:
     """An envelope for a built part, with each draw's true offset from ``vos_mv``."""
     req = json.loads((campaign / f"{name}.request.json").read_text())
     bench = req["_bench"]
@@ -37,12 +37,14 @@ def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True) -> N
                       "pair_di_a": (1e-7 * (k + 1) if pair else 0.0), "vdiff_first_v": -0.03,
                       "vdiff_last_v": 0.03, "vdd_meas": supply, "temp_meas": temp,
                       "vcm_meas": 0.6, "vbias_v": 0.31}
-            failed = (proc, supply, temp, k) in drop
+            gone = (proc, supply, temp) in lost   # a shard that never ran
+            failed = gone or (proc, supply, temp, k) in drop
+            code = "lost_shard" if gone else "timestep_too_small"
             out.append({
                 "process": proc, "supply_v": {"vsup": supply}, "temperature_c": temp,
                 "status": "error" if failed else "pass", "runtime_s": 1.0,
                 "monte_carlo": {"sample_index": k, "seed": 1000 + k, "mismatch_seed": 5000 + k},
-                "diagnostics": [{"code": "timestep_too_small"}] if failed else [],
+                "diagnostics": [{"code": code}] if failed else [],
                 "measurements": [{"name": n, "value": None if failed else v}
                                  for n, v in values.items()],
             })
@@ -216,7 +218,7 @@ class ReduceTest(unittest.TestCase):
             self.assertEqual(full["not_graded_because"], [])
             self.assertTrue(all(i["body_is_what_ran"] for i in s["parts"].values()))
             text = offset.tables(s)
-            self.assertIn("| `tt_-40c_1.08v` | 200 | 199 | 1 |", text)
+            self.assertIn("| `tt_-40c_1.08v` | 200 | 199 | 1 | 0 | 0 | 0 |", text)
             self.assertIn("timestep_too_small", text)
             rows = (campaign / "samples.csv").read_text().splitlines()
             self.assertEqual(len(rows), 1 + 9 * 200 + 200 + 45 * 20)
@@ -258,6 +260,37 @@ class ReduceTest(unittest.TestCase):
             again = offset.cm_study(s["parts"], s["points"], main)
             self.assertEqual(again["verdict"]["target"], "no verdict")
             self.assertEqual(again["not_run"], [("cm_m050", "ff_125c_1.08v")])
+
+    def test_a_job_that_did_not_run(self):
+        """A refused submission and a shard that never ran are reported as not run,
+        not as failed simulations, and leave their points without a verdict."""
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            lost = {("mos_tt_mismatch", 1.32, t) for t in (-40, 27, 125)}
+            fake_envelope(campaign, "main.tt", vos, lost=lost,
+                          drop={("mos_tt_mismatch", 1.08, 27, 3)})
+            fake_envelope(campaign, "ctl_mmoff", lambda *a: 0.0, pair=False)
+            (campaign / "ctl_series.envelope.json").write_text(json.dumps(
+                {"schema_version": 1, "error": {"code": "batch_no_capacity",
+                                                "limit": "shared_vcpu_budget", "message": "m"}}))
+            s = offset.reduce(campaign)
+            self.assertEqual(s["parts_refused"]["ctl_series"]["code"], "batch_no_capacity")
+            self.assertNotIn("ctl_series", s["parts"])
+            gone = s["points"]["main.tt"]["tt_27c_1.32v"]
+            self.assertEqual((gone["not_run"], gone["failed"], gone["usable"]), (200, 0, 0))
+            self.assertEqual(gone["unusable_draws"], [])
+            self.assertEqual(gone["verdict_ungated"]["target"], "no verdict (incomplete)")
+            one = s["points"]["main.tt"]["tt_27c_1.08v"]
+            self.assertEqual((one["not_run"], one["failed"], one["usable"]), (0, 1, 199))
+            text = offset.tables(s)
+            self.assertIn("Part `ctl_series` was refused at submission and ran nothing: "
+                          "`batch_no_capacity`, limit `shared_vcpu_budget`.", text)
+            self.assertIn("Points whose job did not run (3;", text)
+            self.assertNotIn("| `tt_27c_1.32v` |", text)
+            self.assertIn("| `tt_27c_1.08v` | 200 | 199 | 1 | 0 | 0 | 0 |", text)
+            self.assertEqual(text.count("| not_run |"), 0)
+            rows = (campaign / "samples.csv").read_text().splitlines()
+            self.assertEqual(sum(",not_run," in r for r in rows), 600)
 
     def test_changed_body_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

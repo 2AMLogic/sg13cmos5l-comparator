@@ -195,6 +195,24 @@ not among the five needs its own submission, and until then the study has no
 verdict. A candidate the rule does not select is reported and is not part of
 the verdict.
 
+## Changes made after the first part returned (2027-01-01)
+
+Made after the `ff` part of campaign `20270101-202238-4912022` had returned
+and before anything was reduced. Neither changes a statistic, a limit or the
+status of a draw that ran.
+
+- **The reducer applies the control rule.** "A point is graded only if … its
+  mismatch-off and mismatch-on controls pass" was a rule above that the
+  reducer did not apply: it printed the verdict from the draws alone. It now
+  prints `not graded` with the reason and keeps the other verdict as
+  `verdict_ungated` in `summary.json`.
+- **`not_run`.** The table above counts a lost job under `failed`. A draw
+  whose fleet job never ran (`lost_shard`) is now reported as `not_run`, in a
+  column of its own, and is not listed draw by draw. It has no interval and
+  its point has no verdict, as before. A part whose submission was refused is
+  named with the refusal code. `failed` now means a draw that ngspice ran and
+  that returned no value.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The

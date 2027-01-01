@@ -419,8 +419,10 @@ def rows_of(campaign: Path, name: str) -> tuple[dict, list[dict], dict]:
         status, mid = classify(meas, bench["levels"], bench["span_uv"], bench["step_uv"])
         if corner.get("status") == "error" and status == "ok":
             status, mid = "failed", None
-        reason = "; ".join(sorted({str(d.get("code")) for d in corner.get("diagnostics", [])
-                                   if d.get("code")}))
+        codes = sorted({str(d.get("code")) for d in corner.get("diagnostics", []) if d.get("code")})
+        reason = "; ".join(codes)
+        if "lost_shard" in codes:
+            status, mid = "not_run", None
         rows.append({
             "part": name, "point": point_id(proc[4:6], corner["temperature_c"],
                                             corner["supply_v"]["vsup"]),
@@ -438,6 +440,8 @@ def rows_of(campaign: Path, name: str) -> tuple[dict, list[dict], dict]:
 def _job_ids(environment: dict) -> list[str]:
     remote = environment.get("remote") or {}
     ids = [remote["job_id"]] if remote.get("job_id") else []
+    ids += [j for j in remote.get("job_ids") or [] if isinstance(j, str)]
+    ids += [f["job_id"] for f in remote.get("fleet") or [] if isinstance(f, dict) and f.get("job_id")]
     for shard in remote.get("shards") or environment.get("shards") or []:
         if isinstance(shard, dict) and shard.get("job_id"):
             ids.append(shard["job_id"])
@@ -457,15 +461,17 @@ def point_summary(rows: list[dict], requested: int, step_uv: int, mismatch_on: b
     stats = bounds_mv(mids, step_uv / 1000) if len(mids) >= 2 else None
     out = {
         "requested": requested, "returned": len(rows), "usable": len(mids),
-        "failed": counts.get("failed", 0) + missing,
+        "failed": counts.get("failed", 0) + missing, "not_run": counts.get("not_run", 0),
         "edge": counts.get("edge_all_low", 0) + counts.get("edge_all_high", 0),
         "other_unusable": sum(v for k, v in counts.items()
-                              if k not in ("ok", "failed", "edge_all_low", "edge_all_high")),
+                              if k not in ("ok", "failed", "not_run", "edge_all_low",
+                                           "edge_all_high")),
         "complete": complete, "step_uv": step_uv, "stats": stats,
         "unusable_draws": [{"sample_index": r["sample_index"], "rndseed": r["rndseed"],
                             "status": r["draw_status"], "diagnostics": r["diagnostics"]}
-                           for r in rows if r["draw_status"] != "ok"],
-        "pair_di_distinct": len({r["pair_di_a"] for r in rows}),
+                           for r in rows if r["draw_status"] not in ("ok", "not_run")],
+        "pair_di_returned": sum(1 for r in rows if r["pair_di_a"] is not None),
+        "pair_di_distinct": len({r["pair_di_a"] for r in rows if r["pair_di_a"] is not None}),
         "pair_di_zero": sum(1 for r in rows if r["pair_di_a"] == 0),
         "vos_distinct": len({r["vos_mv"] for r in rows}),
     }
@@ -476,11 +482,16 @@ def point_summary(rows: list[dict], requested: int, step_uv: int, mismatch_on: b
 
 def reduce(campaign: Path) -> dict:
     names = sorted(p.name[:-len(".request.json")] for p in campaign.glob("*.request.json"))
-    parts, all_rows, missing = {}, [], []
+    parts, all_rows, missing, refused = {}, [], [], {}
     for name in names:
         if not ((campaign / f"{name}.envelope.json").exists()
                 or (campaign / f"{name}.envelope.json.gz").exists()):
             missing.append(name)
+            continue
+        env = load_envelope(campaign / f"{name}.envelope.json")
+        if "corners" not in env:  # the submission was refused; nothing ran
+            err = env.get("error") or {}
+            refused[name] = {k: err.get(k) for k in ("code", "limit", "message")}
             continue
         info, rows, _ = rows_of(campaign, name)
         parts[name] = info
@@ -507,7 +518,8 @@ def reduce(campaign: Path) -> dict:
                 "rerun": _paired(parts, all_rows, seeds_main, "rerun")}
     gate(parts, points, controls)
     summary = {"seed": SEED, "limits_mv": LIMITS_MV, "resolution_uv": RESOLUTION_UV,
-               "parts": parts, "parts_without_envelope": missing, "points": points,
+               "parts": parts, "parts_without_envelope": missing, "parts_refused": refused,
+               "points": points,
                "controls": controls, "cm_study": cm_study(parts, points, main)}
     fields = ["part", "point", "sample_index", "rndseed", "mismatch_seed", "draw_status", "mid_mv",
               "highcount", "ntrans", "rail_err", "vos_mv", "pair_di_a", "vdiff_first_v",
@@ -521,6 +533,15 @@ def reduce(campaign: Path) -> dict:
                                  else r[k]) for k in fields})
     (campaign / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     return summary
+
+
+def probe_differs(s: dict) -> bool:
+    """Mismatch-on control at one point, over the draws that returned a value:
+    sigma_raw > 0 and the two equal probe transistors differ, by a different
+    amount in every draw."""
+    sigma = s["stats"]["sigma_raw_mv"] if s["stats"] else None
+    return bool(sigma and s["pair_di_returned"] >= 2 and s["pair_di_zero"] == 0
+                and s["pair_di_distinct"] == s["pair_di_returned"])
 
 
 def gate(parts: dict, points: dict, controls: dict) -> None:
@@ -539,8 +560,7 @@ def gate(parts: dict, points: dict, controls: dict) -> None:
                 why.append("mismatch-off control not returned")
             elif not off["pass"]:
                 why.append("mismatch-off control failed")
-            sigma = s["stats"]["sigma_raw_mv"] if s["stats"] else None
-            if not (sigma and s["pair_di_zero"] == 0 and s["pair_di_distinct"] == s["returned"]):
+            if not probe_differs(s):
                 why.append("mismatch-on control failed")
             s["graded"], s["not_graded_because"] = not why, why
             s["verdict_ungated"] = dict(s["verdict"])
@@ -616,8 +636,7 @@ def _mismatch_on(main) -> dict:
         sigma = s["stats"]["sigma_raw_mv"] if s["stats"] else None
         out[point] = {"sigma_raw_mv": sigma, "pair_di_distinct": s["pair_di_distinct"],
                       "pair_di_zero": s["pair_di_zero"],
-                      "pass": bool(sigma) and s["pair_di_zero"] == 0
-                      and s["pair_di_distinct"] == s["returned"]}
+                      "pass": probe_differs(s)}
     return out
 
 
@@ -663,14 +682,15 @@ def _row(point: str, s: dict) -> str:
     st = s["stats"] or {}
     ci = st.get("sigma_ci95_mv") or [None, None]
     return (f"| `{point}` | {s['requested']} | {s['usable']} | {s['failed']} | {s['edge']} | "
-            f"{s['other_unusable']} | {s['step_uv'] / 1000:g} | {_f(st.get('mu_mv'))} | "
+            f"{s['other_unusable']} | {s['not_run']} | {s['step_uv'] / 1000:g} | {_f(st.get('mu_mv'))} | "
             f"{_f(st.get('sigma_raw_mv'))} | {_f(ci[0])}–{_f(ci[1])} | {_f(st.get('L_mv'), 2)} | "
             f"{_f(st.get('U_mv'), 2)} | {s['verdict']['target']} | {s['verdict']['stretch']} |")
 
 
-TABLE_HEAD = ("| point | requested | usable | failed | at an edge | other unusable | step (mV) | "
-              "μ (mV) | σ_raw (mV) | 95 % interval of σ_raw (mV) | L (mV) | U (mV) | 15 mV | 8 mV |\n"
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+TABLE_HEAD = ("| point | requested | usable | failed | at an edge | other unusable | not run | "
+              "step (mV) | μ (mV) | σ_raw (mV) | 95 % interval of σ_raw (mV) | L (mV) | U (mV) | "
+              "15 mV | 8 mV |\n"
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 
 
 def tables(summary: dict) -> str:
@@ -696,7 +716,8 @@ def tables(summary: dict) -> str:
                 out.append(TABLE_HEAD)
             elif name == names[0]:
                 out.append(TABLE_HEAD)
-            out.extend(_row(pt, s) for pt, s in points[name].items())
+            out.extend(_row(pt, s) for pt, s in points[name].items()
+                       if s["not_run"] < s["returned"])
             if role != "main":
                 out.append("")
     study = summary["cm_study"]
@@ -718,6 +739,14 @@ def tables(summary: dict) -> str:
     missing = summary.get("parts_without_envelope") or []
     if missing:
         out.append(f"\nParts with no returned envelope: {', '.join(f'`{m}`' for m in missing)}.")
+    for name, err in (summary.get("parts_refused") or {}).items():
+        out.append(f"\nPart `{name}` was refused at submission and ran nothing: "
+                   f"`{err['code']}`, limit `{err['limit']}`.")
+    idle = [f"`{n}` `{pt}`" for n, pts in points.items() for pt, s in pts.items()
+            if s["returned"] and s["not_run"] == s["returned"]]
+    if idle:
+        out.append(f"\nPoints whose job did not run ({len(idle)}; no draw returned, not in the "
+                   f"tables): {', '.join(idle)}.")
     unusable = [(n, pt, d) for n, pts in points.items() for pt, s in pts.items()
                 for d in s["unusable_draws"]]
     out.append("\n### Draws without an interval\n")
@@ -741,7 +770,8 @@ def tables(summary: dict) -> str:
     if on:
         sig = [v["sigma_raw_mv"] for v in on.values() if v["sigma_raw_mv"] is not None] or [0.0]
         out.append(f"- **Mismatch on**: {sum(v['pass'] for v in on.values())} of {len(on)} points "
-                   f"pass (σ_raw > 0, and the two equal probe transistors differ in every draw). "
+                   f"pass (σ_raw > 0, and the two equal probe transistors differ, by a different "
+                   f"amount, in every draw that returned a value). "
                    f"σ_raw {min(sig):.3f} to {max(sig):.3f} mV.")
     for part, pts in c["series"].items():
         for pt, e in pts.items():
