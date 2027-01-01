@@ -160,18 +160,55 @@ It is never merged into the first population, and the first result stays.
 The sibling's 200-draw campaign produced 61.7 MB of logs. None of that goes
 into git here. `artifacts/` under a campaign is ignored.
 
+## Changes made before any result (2027-01-01)
+
+No simulation had run when these were written.
+
+### First submission launched nothing
+
+The first submission split every part into jobs of 300 draws: 34 jobs, whose
+launches were started together from one shared host. Each launch is a script
+on the submitting host. Run 28 at a time on a host that was already loaded,
+none finished inside the 900 s limit, and no job started. The clients were
+stopped after 21 minutes. Every draw of that attempt is reported `lost_shard`.
+Its files are under `campaigns/<id>/attempt1/`, which git ignores.
+
+What changed for the second submission, and nothing else:
+
+- 12 jobs in place of 34: two per main part (900 draws each), one for each
+  control.
+- Parts are started two at a time, the next pair once the first has launched.
+- `batch.launch_timeout_s = 2400` in every request. It is not part of the
+  request digest. Bodies, measurements, seeds and corners are unchanged.
+
+### The 0.550 V and 0.650 V parts are submitted with the main run
+
+The corner rule above needs the main run's result, which would put this study
+in a second round. To save that round, `cm_m050` and `cm_p050` are submitted
+now for five candidate points: every process corner at 125 °C and 1.08 V.
+They are the sibling's five worst points at 0.600 V (its `|mean| + 3σ` there
+was 12.8 to 13.0 mV; the next point had 11.7 mV).
+
+The corner rule and the pass rule are unchanged. The study is graded on the
+corners the rule selects from this block's main run. A selected corner that is
+not among the five needs its own submission, and until then the study has no
+verdict. A candidate the rule does not select is reported and is not part of
+the verdict.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
 main run is 9,000 draws and the fleet's whole-job limit is 3,600 s, so each
-part is split into jobs of 300 draws.
+main part is split into two jobs (`--hosts 2`; use `--hosts 1` for the
+controls). Start a few parts at a time: each job launch is a script on the
+submitting host.
 
 ```sh
 source sim/env.sh
 C=sim/comparator-offset-transient-mc/campaigns/<id>
 python3 sim/kltsim/offset.py build $C main controls
 (cd $C && for r in *.request.json; do n=${r%.request.json}
-  klt sim $r --backend batch --require-pdk-match --max-units-per-job 300 \
+  klt sim $r --backend batch --require-pdk-match --hosts 2 \
     --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
 done)
 python3 sim/kltsim/offset.py reduce $C --tables $C/tables.md

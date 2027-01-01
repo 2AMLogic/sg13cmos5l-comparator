@@ -171,6 +171,7 @@ class RequestTest(unittest.TestCase):
         vos = next(m for m in req["measurements"] if m["name"] == "vos_mv")["spice"]
         self.assertIn("(-30000+(121-highcount-0.5)*500)*1e-3", vos)
         self.assertEqual(req["options"]["save_mode"], "netlist")
+        self.assertEqual(req["batch"], {"launch_timeout_s": 2400})
 
 
 class ReduceTest(unittest.TestCase):

@@ -126,5 +126,8 @@
     "seed": 20260916,
     "vary": "mismatch",
     "seed_scope": "shared"
+  },
+  "batch": {
+    "launch_timeout_s": 2400
   }
 }

@@ -1,7 +1,8 @@
 # sim
 
 ngspice testbenches and results. `harness/` is the runner (`harness/README.md`);
-`kltsim/` builds the `klt sim` latch benches (below).
+`kltsim/` builds the `klt sim` latch benches and the offset Monte Carlo bench
+(below).
 Each experiment is `<slug>/testbench/`, with `records/`, `corners/` and
 `netlist-snapshots/` added by recorded runs. Records are append-only.
 
@@ -101,6 +102,16 @@ The comparison excludes invalid readings from the ranges and pass counts.
 
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
+
+## Offset Monte Carlo (`klt sim`)
+
+`kltsim/offset.py` builds and reduces the whole-latch offset bench of
+[row 4](../spec/target-spec.md#offset-row-4): one mismatch draw per `klt sim`
+Monte Carlo sample, 200 draws at each of the 45 points, on the batch fleet.
+The method, the rules fixed before the first run, the commands and the
+records are in
+[`comparator-offset-transient-mc/`](comparator-offset-transient-mc/README.md).
+Git keeps one row per draw; the per-draw logs go to the fleet artifact store.
 
 ## Refusals
 

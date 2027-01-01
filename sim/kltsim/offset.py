@@ -50,6 +50,7 @@ CHUNK = 16
 COUNT_TOL = 0.02
 RAIL_TOL = 0.05
 SERIES_TOL_MV = 0.01
+LAUNCH_TIMEOUT_S = 2400
 MOS_MODELS = ("sg13_lv_nmos", "sg13_lv_pmos", "sg13_hv_nmos", "sg13_hv_pmos")
 
 
@@ -205,6 +206,9 @@ def request(body_name: str, info: dict, corners: dict, *, n: int, span_uv: int,
             "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
         },
         "monte_carlo": {"n": n, "seed": SEED, "vary": "mismatch", "seed_scope": "shared"},
+        # One fleet launch may take this long on a busy submitting host. Not part
+        # of the request digest, so it does not change which job a request is.
+        "batch": {"launch_timeout_s": LAUNCH_TIMEOUT_S},
     }
 
 

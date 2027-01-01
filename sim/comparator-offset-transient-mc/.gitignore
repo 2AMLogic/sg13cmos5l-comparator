@@ -5,3 +5,6 @@ campaigns/*/*.envelope.json.gz
 campaigns/*/*.tar.gz
 campaigns/*/*.out
 campaigns/*/*.err
+# a submission that launched nothing (README, "First submission")
+campaigns/*/attempt*/
+campaigns/*/submit.log

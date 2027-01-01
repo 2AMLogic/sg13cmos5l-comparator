@@ -25,5 +25,7 @@ lower bound that leaves out regeneration.
 The devices are drawn with `ng=1` and no junction geometry, as in the source.
 Per `CLAUDE.md`, that is not evidence for a timing row of a laid-out circuit.
 
-The symbols add `mm_ok=1` to every card. The benches here use the plain
-(mismatch-free) corner sections.
+The symbols add `mm_ok=1` to every card. The corner benches use the plain
+(mismatch-free) corner sections, where that switch draws nothing. The offset
+bench (`sim/comparator-offset-transient-mc/`) uses the `mos_<corner>_mismatch`
+sections and checks every card for the switch before it runs.
