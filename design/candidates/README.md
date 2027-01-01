@@ -53,6 +53,10 @@ Sized once, by these rules:
 | `MPT` | 10 µm / 0.5 µm | 1:1 with the bias reference `MB`: the 20 µA test current, and no more steady current than that |
 | `MPL1`, `MPL2` | 1.5 µm / 1 µm, gate at `vss` | about 0.1 V drop at tt/27 °C/1.20 V, so the load stays in triode at the weak-PMOS corner |
 
+The tail was first drawn at 20 µm (40 µA). An exploratory run, not committed,
+showed the load leaving triode at the weak-PMOS corner, and the tail was set
+to the 1:1 value above before any recorded run. No other width was tried.
+
 The load rule sets the gain: `gm·R = (gm/Id)·(I·R)`. A triode PMOS weakens
 when it is slow, hot and at low supply, so the drop is largest there:
 0.149 V at ss/125 °C/1.08 V, with the load still in triode

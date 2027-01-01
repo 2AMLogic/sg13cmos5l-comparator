@@ -159,3 +159,23 @@ python3 sim/kltsim/topology_report.py <campaign>
 
 The headroom requests are single points with `backend: local`. Everything else
 goes to the batch fleet.
+
+### A noise run collected before every shard finished
+
+The 45-point noise run is six fleet jobs (`--hosts 6`). When a record lists
+shards as not collected, the run's shard map is committed next to the request
+as `noise.batch-shards.json.gz`. Re-attaching it is meant to launch what never
+launched and collect the rest; this has not been tried from a fresh checkout:
+
+```sh
+cd sim/topology-comparison/campaigns/<id>/<circuit>
+mkdir -p artifacts/noise
+gunzip -c noise.batch-shards.json.gz > artifacts/noise/batch-shards.json
+klt sim noise.request.json --backend batch --attach artifacts/noise/batch-shards.json \
+    --hosts 6 --timeout-s 300 --require-pdk-match --wait-for-capacity 600 \
+    -o artifacts/noise --report-out noise.envelope.json
+```
+
+The partly collected envelope stays as evidence. Keep it under another name,
+and give the finished run its own record:
+`python3 sim/kltsim/topology_report.py <campaign> <record-name>`.
