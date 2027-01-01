@@ -29,7 +29,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "sim"))
 
-from harness import dut as dut_mod  # noqa: E402
+from harness import dut as dut_mod
+
+from kltsim.build import batch_settings
 
 EXPERIMENT = REPO / "sim" / "array-source-kickback"
 BENCH = HERE / "benches" / "array_kickback.circuit.spice"
@@ -229,8 +231,8 @@ def body_for(name: str, control: bool, dut: dut_mod.Dut) -> str:
         "", *dut.param_lines(), "", dut.netlist_bytes.decode(), circuit])
 
 
-def request_for(name: str, control: bool, tran: str, *, settling: bool = True) -> dict:
-    pin = json.loads((REPO / "sim" / "pdk.json").read_text())
+def request_for(name: str, control: bool, tran: str) -> dict:
+    models, options = batch_settings(timeout_s=300)
     corners = {
         "process": ["mos_tt"] if control else [f"mos_{p}" for p in PROCESSES],
         "supply_v": {"vsup": SUPPLIES},
@@ -243,15 +245,11 @@ def request_for(name: str, control: bool, tran: str, *, settling: bool = True) -
         "netlist": f"{name}.body.spice",
         "netlist_source": "schematic",
         "backend": "batch",
-        "models": {"pdk": pin["pdk"], "lib": pin["model_lib"]},
+        "models": models,
         "corners": corners,
         "analysis": {"kind": "tran", "args": tran},
-        "measurements": measurement_cards(control, settling=settling),
-        "options": {
-            "timeout_s": 300,
-            "keep_artifacts": True,
-            "osdi_preload": [{"pdk_relative": rel} for rel in pin["osdi_preload"]],
-        },
+        "measurements": measurement_cards(control),
+        "options": options,
     }
     if not control:
         # 270 units of 20 to 60 s each: three jobs keep each well inside the

@@ -560,6 +560,9 @@ def requested_corners(request: dict) -> dict[str, dict]:
             "corner_id": f"{proc}/{vdd:.3f}V/{temp:g}C/params:cs={cs},dut_vcm={vcm}",
             "process": proc, "temperature_c": temp, "supply_v": {"vsup": vdd},
             "params": {"cs": cs, "dut_vcm": vcm},
+            # These requests name bare MOS sections. A klt bundle can keep
+            # the same process name and ID while loading different sections.
+            "process_sections": None, "process_section_lib_sha256": None,
         }
         expected[unit_key(corner)] = corner
     return expected
@@ -580,9 +583,33 @@ def campaign_dut(campaign: Path) -> ak.dut_mod.Dut:
         netlist_sha256=found["sha256"])
 
 
+def validate_request(run: str, request: dict) -> dict:
+    """Check the request against the builder and return the required worker stamp."""
+    control, tran = ak.RUNS[run]
+    expected = ak.request_for(run, control, tran)
+    digest = expected["models"]["pdk_expect"]["stamp_sha256"]
+    if (request.get("options") or {}).get("require_pdk_match") is not True:
+        # The original campaign predates both the explicit worker pin and
+        # the R9 settling probes. Replay that exact request shape only.
+        del expected["models"]["pdk_expect"]
+        del expected["options"]["require_pdk_match"]
+        expected["measurements"] = ak.measurement_cards(control, settling=False)
+    if request != expected:
+        raise SystemExit(f"{run}: request does not match the bench")
+
+    pin = json.loads((ak.REPO / "sim" / "pdk.json").read_text())["revision"]
+    return {
+        "variant": expected["models"]["pdk"],
+        "stamp_text": f"store:{pin}",
+        "stamp_sha256": digest,
+        "stamp_scheme": "store-version-sha256",
+        "stamp_scope": "executed",
+    }
+
+
 def provenance(campaign: Path, run: str, envelope: dict) -> dict:
     env = envelope.get("environment", {})
-    control, tran = ak.RUNS[run]
+    control, _ = ak.RUNS[run]
     body = (campaign / f"{run}.body.spice").read_bytes()
     body_hash = hashlib.sha256(body).hexdigest()
     if body_hash != env.get("netlist_sha256"):
@@ -594,16 +621,11 @@ def provenance(campaign: Path, run: str, envelope: dict) -> dict:
 
     raw_request = (campaign / f"{run}.request.json").read_bytes()
     request = json.loads(raw_request)
-    # The only older request supported lacks the settling probes. Missing
-    # probes withhold R9 and still allow the original R5 and R6 to be checked.
-    if not any(request == ak.request_for(run, control, tran, settling=settling)
-               for settling in (True, False)):
-        raise SystemExit(f"{run}: request does not match the bench")
+    required_pdk = validate_request(run, request)
     if request_identity(request) != env.get("request_identity"):
         raise SystemExit(f"{run}: request identity does not match the envelope")
 
     remote = env.get("remote") or {}
-    pin = json.loads((ak.REPO / "sim" / "pdk.json").read_text())["revision"]
     blocks = []
     jobs = {}
     stamps = set()
@@ -619,13 +641,15 @@ def provenance(campaign: Path, run: str, envelope: dict) -> dict:
         if not job_id or job_id in jobs:
             raise SystemExit(f"{run}: missing or duplicate worker job ID")
         worker = job.get("worker_environment") or {}
-        stamp = (worker.get("pdk") or {}).get("stamp_text")
-        if stamp != f"store:{pin}":
-            raise SystemExit(f"{run}: {job_id} worker PDK stamp {stamp!r} does not match {pin}")
+        pdk = worker.get("pdk") or {}
+        for field, value in required_pdk.items():
+            if pdk.get(field) != value:
+                raise SystemExit(f"{run}: {job_id} worker PDK {field}={pdk.get(field)!r}, "
+                                 f"expected {value!r}")
         if job.get("runner_netlist_closure") != [{"sha256": body_hash}]:
             raise SystemExit(f"{run}: {job_id} worker netlist does not match the body")
         jobs[job_id] = set(job.get("corner_ids", []))
-        stamps.add(stamp)
+        stamps.add(pdk["stamp_text"])
         blocks.append(job)
 
     remaining = requested_corners(request)

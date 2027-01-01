@@ -554,6 +554,19 @@ class CampaignTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "corner ID"):
             g.provenance(ARCHIVE, "array", envelope)
 
+    def test_process_bundle_cannot_hide_behind_the_assigned_id(self):
+        envelope = json.loads(g.envelope_bytes(ARCHIVE, "array"))
+        key = "tt/-40/1.08/12.00/0.500"
+        corner = next(c for c in envelope["corners"] if g.unit_key(c) == key)
+        # A bundle can use the same library, process label and ID as a bare
+        # mos_tt corner while selecting the mos_ss section of that library.
+        digest = envelope["environment"]["models_lib_sha256"]
+        for fields in ({"process_sections": ["mos_ss"], "process_section_lib_sha256": [digest]},
+                       {"process_sections": ["mos_ss"]}, {"process_section_lib_sha256": [digest]}):
+            with self.subTest(fields=fields), mock.patch.dict(corner, fields):
+                self.assertRaisesRegex(SystemExit, "process_section",
+                                       g.provenance, ARCHIVE, "array", envelope)
+
     def test_rounded_key_does_not_establish_corner_identity(self):
         envelope = json.loads(g.envelope_bytes(ARCHIVE, "array_control"))
         corner = next(c for c in envelope["corners"] if g.unit_key(c) == KEY)
@@ -573,6 +586,34 @@ class CampaignTest(unittest.TestCase):
         bound = ak.dut_mod.load()
         for field in ("dut_id", "netlist_sha256", "netlist_bytes", "params"):
             self.assertEqual(getattr(dut, field), getattr(bound, field))
+
+    def test_batch_requests_pin_the_worker_without_a_local_store_marker(self):
+        pin = json.loads((REPO / "sim/pdk.json").read_text())
+        digest = hashlib.sha256(pin["revision"].encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict("os.environ", PDK_ROOT=tmp):
+            campaign = Path(tmp) / "campaign"
+            ak.build(campaign)
+            for run in ak.RUNS:
+                with self.subTest(run=run):
+                    request = json.loads((campaign / f"{run}.request.json").read_bytes())
+                    self.assertEqual(request["models"].get("pdk_expect"), {"stamp_sha256": digest})
+                    self.assertIs(request["options"].get("require_pdk_match"), True)
+
+    def test_only_the_original_measurements_allow_an_unpinned_request(self):
+        run = "array_control"
+        original = json.loads((ARCHIVE / f"{run}.request.json").read_bytes())
+        current = ak.request_for(run, *ak.RUNS[run])
+        self.assertEqual(g.validate_request(run, original), g.validate_request(run, current))
+        for fields in (("models",), ("options",), ("models", "options")):
+            # Drop the expected digest, the match flag or both, keeping
+            # the new settling probes. None is the original request.
+            altered = dict(current, **{field: original[field] for field in fields})
+            with self.subTest(fields=fields), self.assertRaisesRegex(SystemExit, "request"):
+                g.validate_request(run, altered)
+        for invalid in (False, 1):
+            current["options"]["require_pdk_match"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(SystemExit, "request"):
+                g.validate_request(run, current)
 
     def test_all_decks_must_hold_the_graded_dut(self):
         """Each deck below matches its envelope's hash and is still refused."""
@@ -602,9 +643,12 @@ class CampaignTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "worker PDK"):
             g.provenance(ARCHIVE, "array_halfstep", envelope)
         resumed["worker_environment"] = worker
-        worker["pdk"]["stamp_text"] = "wrong"
-        with self.assertRaisesRegex(SystemExit, "worker PDK"):
-            g.provenance(ARCHIVE, "array_halfstep", envelope)
+        for field, value in (("stamp_sha256", "0" * 64), ("stamp_text", "wrong"),
+                             ("stamp_scheme", "sources-sha256"), ("stamp_scope", "image"),
+                             ("variant", "ihp-sg13g2")):
+            with self.subTest(field=field), mock.patch.dict(worker["pdk"], {field: value}):
+                self.assertRaisesRegex(SystemExit, f"worker PDK {field}",
+                                       g.provenance, ARCHIVE, "array_halfstep", envelope)
         fleet.remove(resumed)
         with self.assertRaisesRegex(SystemExit, "no matching stamped worker"):
             g.provenance(ARCHIVE, "array_halfstep", envelope)

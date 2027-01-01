@@ -131,6 +131,12 @@ A campaign is 270 units (45 points, two source sizes, three common modes),
 the same again at half the maximum time step, and an 18-unit control in which
 a stand-in with a known charge and a known capacitance replaces the DUT.
 
+All three requests require a matching worker PDK. The builder sets
+`models.pdk_expect.stamp_sha256` to the SHA-256 of the revision string in
+`sim/pdk.json`, so a Git checkout on the submitting host needs no PDK store
+marker. To check a request without launching jobs or writing a report,
+run `klt sim array.request.json --dry-run` from the campaign directory.
+
 ```sh
 source sim/env.sh
 C=sim/array-source-kickback/campaigns/$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)
@@ -166,9 +172,12 @@ R6 values that the R8 sum (#26) needs.
 Before grading, the requests and bodies must match the builder and the
 identities in the simulation envelopes. For every contributing corner, the
 worker's assigned ID and the reported process, temperature, supply, source
-size and common mode must match the same requested point. Each job must have
-the matching body and pinned PDK stamp, including jobs kept by `--resume`.
-A shard that never launched contributes no values.
+size and common mode must match the same requested point. These requests
+use the process name as the MOS section. The grader rejects per-corner
+section or library overrides even when the corner ID matches. Each job
+must have the matching body and pinned PDK stamp for the models it executed,
+including jobs kept by `--resume`. A shard that never launched contributes
+no values.
 
 The DUT is read from the graded run's deck, whatever `dut.json` binds today,
 and the half-step and control decks must be built from the same one. The
