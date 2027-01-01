@@ -95,6 +95,14 @@ outside the probe coverage. `probe_tail.py` tests whether the charge range
 across forced tail voltages and the unforced run brackets the sibling value.
 This tests sensitivity and leaves the cause open.
 
+`compare.py` takes the DUT id, hash and core geometry from the campaign's own
+decks, whatever `dut.json` binds today. It writes nothing unless every deck
+matches its envelope's hash, all five hold the same DUT and parameters, and
+the tail probe ran the same kickback deck. Probes made before the probe
+recorded its deck are reported as such. The sibling reference has `ng=1` and
+no junction geometry, so on the per-finger DUT the differences include the
+cost of drawing the core.
+
 The charge grade requires the 1 kΩ output to reach 0.9 VDD at 55 ns. The
 residue grade requires both floating-input outputs to reach that level.
 The comparison excludes invalid readings from the ranges and pass counts.

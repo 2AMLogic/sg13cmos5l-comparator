@@ -22,6 +22,7 @@ worker to the same PDK stamp):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -73,6 +74,23 @@ def body_for(name: str, bench: str, reversed_: bool, dut: dut_mod.Dut) -> str:
         dut.netlist_bytes.decode(),
         circuit,
     ])
+
+
+def embedded_dut(name: str, body: str) -> dict:
+    """Read back the DUT from a ``body_for`` deck. Its netlist must have the named hash."""
+    head, _, rest = body.partition("\n\n")
+    params, _, rest = rest.partition("\n\n")
+    named = re.fullmatch(rf"\* {re.escape(name)} -- .*\n\* DUT \S+ id=(.+) sha256=([0-9a-f]{{64}})", head)
+    if named is None:
+        raise ValueError(f"{name}: the deck does not name this run and its DUT")
+    digest = hashlib.sha256()
+    netlist = ""
+    for line in rest.splitlines(keepends=True):
+        digest.update(line.encode())
+        netlist += line
+        if digest.hexdigest() == named[2]:
+            return {"id": named[1], "sha256": named[2], "params": params, "netlist": netlist}
+    raise ValueError(f"{name}: the deck does not contain the DUT netlist it names ({named[2]})")
 
 
 def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:

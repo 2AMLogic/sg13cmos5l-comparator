@@ -15,6 +15,7 @@ off the batch fleet.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -72,6 +73,7 @@ def main(argv: list[str]) -> int:
                     "point": f"{process}/{temp}/{supply:.2f}", "tail_ic_v": v,
                     "qkick_fc": m["qkick_fc"],
                     **{g: m.get(g) for g in GATES},
+                    "deck_sha256": hashlib.sha256(body.encode()).hexdigest(),
                     "engine_version": envelope["environment"]["engine_version"],
                 })
                 print(points[-1])

@@ -36,6 +36,13 @@ and summed `as/ad/ps/pd`. The [report](core/extracted_check.json) gives
 40 fingers, 12 devices and zero mismatches. The p-tap bars tie the substrate
 to `vss`, so the stitched network maps the extractor's `vsubs` to `vss`.
 
+The R/C network must be a complete star. Each device terminal needs its own
+resistor to its net, each net needs one substrate capacitor, and the overlap
+couplings must be present between core nets. An extraction made without
+`--parasitics` therefore fails. On any failure `stitch.py` exits 1 and writes
+nothing. `bench.py` repeats the checks on the current extraction and DUT, and
+refuses to write a request if a stitched file is missing or stale.
+
 The first-order extraction used klt 0.10.19.dev113+g1c500df0554f and KLayout
 0.30.14. The `sg13cmos5l` deck's `PARASITICS` coefficients for the metals
 present in the core are below.

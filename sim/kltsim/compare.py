@@ -8,6 +8,10 @@ Reads the campaign's five ``klt sim`` envelopes and
 record ``sim/klt-corner-verification/records/<id>.md``. Refuses to overwrite a
 record.
 
+The DUT named in the record is the one in the campaign's decks, whatever
+``sim/dut.json`` binds today. Each deck must match its envelope's hash and
+all five must hold the same DUT, or nothing is written.
+
 For kickback charge differences above tolerance, ``tail_probe.json`` shows
 whether the sibling's value lies within the range measured across the unforced
 run and forced starts of the latch's ``tail`` node. Bracketing shows sensitivity, leaving
@@ -29,6 +33,12 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
+
+from design import geometry as geo
+from kltsim import build
+
 VERIF = REPO / "sim" / "klt-corner-verification"
 REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
@@ -36,8 +46,7 @@ TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
 POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES]
 F_CLK_HZ = 1.0 / 30e-9
-RUNS = ["regeneration", "kickback", "regeneration_reversed",
-        "regeneration_halfstep", "kickback_halfstep"]
+RUNS = list(build.RUNS)
 KICKBACK_GATES = {
     "qkick_fc": ("dout_1k_end",),
     "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
@@ -69,6 +78,45 @@ def values(envelope: dict) -> dict[str, dict]:
             m["p_derived_uw"] = None if None in parts else (
                 parts[0] * vdd + parts[1] * 1e-15 * F_CLK_HZ * 1e6)
     return out
+
+
+def campaign_dut(campaign: Path, env: dict) -> dict:
+    """The one DUT in all five simulated decks."""
+    duts = {}
+    for run in RUNS:
+        deck = (campaign / f"{run}.body.spice").read_bytes()
+        ran = env[run]["environment"].get("netlist_sha256")
+        if hashlib.sha256(deck).hexdigest() != ran:
+            raise SystemExit(f"{run}: the envelope ran deck {ran}, not {run}.body.spice")
+        try:
+            duts[run] = build.embedded_dut(run, deck.decode())
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+    first = duts[RUNS[0]]
+    other = [run for run, dut in duts.items() if dut != first]
+    if other:
+        raise SystemExit(f"{', '.join(other)}: different DUT or parameters from {RUNS[0]}")
+    return first
+
+
+def describe_core(netlist: str) -> str:
+    """State the core geometry the netlist carries."""
+    lines = [s for s in netlist.splitlines() if (c := geo.parse(s)) and c.in_core]
+    cards = [geo.parse(s) for s in lines]
+    devices = {c.name.partition("_F")[0] for c in cards}
+    counts = "/".join(str(n) for n in sorted({c.ng for c in cards}))
+    drawn = sum(all(f" {k}=" in s for k in ("as", "ad", "ps", "pd")) for s in lines)
+    junctions = {0: "no junction geometry", len(cards): "drawn junction geometry"}.get(
+        drawn, f"junction geometry on {drawn} cards only")
+    return f"{len(cards)} cards for {len(devices)} core devices, `ng={counts}`, {junctions}"
+
+
+def probe_deck(probe: list, env: dict) -> str | None:
+    """The kickback deck the tail probe ran. Probes before issue #4 did not record it."""
+    decks = {p.get("deck_sha256") for p in probe}
+    if decks - {None, env["kickback"]["environment"]["netlist_sha256"]} or len(decks) > 1:
+        raise SystemExit("tail_probe.json was measured on a different kickback deck")
+    return next(iter(decks), None)
 
 
 def check_applied(run: str, data: dict) -> None:
@@ -206,6 +254,9 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"{record} exists; records are append-only")
 
     env = {r: json.loads((campaign / f"{r}.envelope.json").read_text()) for r in RUNS}
+    dut = campaign_dut(campaign, env)
+    probe = json.loads((campaign / "tail_probe.json").read_text())
+    probed = probe_deck(probe, env)
     data = {r: values(env[r]) for r in RUNS}
     for r in RUNS:
         check_applied(r, data[r])
@@ -275,15 +326,16 @@ def main(argv: list[str]) -> int:
     # The committed table being graded against, not the working copy.
     readme = subprocess.check_output(
         ["git", "-C", str(REPO), "show", f"{readme_commit}:README.md"])
-    probe = json.loads((campaign / "tail_probe.json").read_text())
     bracketed, unbracketed = bracket_differences(table, data, sib, probe)
     bound_flips = [k for k in POINTS
                    if kick[k].get("qkick_fc") is not None
                    and (kick[k]["qkick_fc"] > 25.0) != (sib[k]["qkick_fc"] > 25.0)]
     result = {
         "campaign": campaign.name,
-        "dut_netlist_sha256": hashlib.sha256(
-            (REPO / "design" / "comparator.spice").read_bytes()).hexdigest(),
+        "dut_id": dut["id"],
+        "dut_netlist_sha256": dut["sha256"],
+        "dut_core": describe_core(dut["netlist"]),
+        "tail_probe_deck_sha256": probed,
         "readme_sha256": hashlib.sha256(readme).hexdigest(),
         "readme_commit": readme_commit,
         "sibling_commit": ref["commit"],
@@ -301,9 +353,11 @@ def main(argv: list[str]) -> int:
 
     out = [f"# Latch schematic baseline, campaign `{campaign.name}`", "",
            "GENERATED by `sim/kltsim/compare.py`; append-only. Schematic only, "
-           "mismatch off, `ng=1`, no junction geometry: not evidence for a row "
+           f"mismatch off, {result['dut_core']}: not evidence for a row "
            "of a laid-out circuit.", "",
-           f"- DUT `design/comparator.spice` sha256 `{result['dut_netlist_sha256']}`",
+           f"- DUT `{dut['id']}` netlist sha256 `{dut['sha256']}`, read from the "
+           "five simulated decks",
+           "- Tail probe deck: " + (f"`{probed}`" if probed else "not recorded by the probe"),
            f"- Sibling `sg13g2-comparator` `{ref['commit']}`",
            f"- Targets: the DRAFT table in `README.md` as last changed in "
            f"`{result['readme_commit']}`",
@@ -386,7 +440,8 @@ def main(argv: list[str]) -> int:
             "- Kickback bench output gates failed at "
             + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
             + ". `tail_probe.json` shows the gates at each starting voltage. "
-            "The regeneration bench decides correctly at all 45 points."]
+            + ("The regeneration bench decides correctly at all 45 points." if not main_bad
+               else f"The regeneration bench fails its output gates at {', '.join(main_bad)}.")]
 
     out += ["", "## Point by point", "",
             "Each cell is `here / here - sibling`. Point = corner/temperature/supply.",

@@ -159,7 +159,7 @@ class Builder:
             self._layers[(layer, datatype)] = self.layout.layer(info)
 
     def _u(self, value_um: float) -> int:
-        return int(round(snap(value_um) / self.layout.dbu))
+        return round(snap(value_um) / self.layout.dbu)
 
     def box(
         self, layer: tuple[int, int], x0: float, y0: float, x1: float, y1: float

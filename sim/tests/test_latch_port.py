@@ -1,10 +1,16 @@
 """The ported latch netlist against the pinned source. No PDK needed."""
 
+import contextlib
+import hashlib
+import io
 import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
@@ -162,6 +168,113 @@ class LatchPortTest(unittest.TestCase):
         self.assertEqual(bracketed[0]["probe_max"], 5.0)
         self.assertIsNone(bracketed[0]["max_tail_ic_v"])
         self.assertEqual(unbracketed, ["qkick_fc b", "qkick_fc c", "tau_ps a"])
+
+
+class CampaignIdentityTest(unittest.TestCase):
+    """The record names the DUT in the simulated decks, whatever is bound today."""
+
+    OLD = compare.VERIF / "campaigns" / "20261229-010234-6a87be4"
+    OLD_DUT = "c1975a0bd32551c61ac7b7a188366dc3729d7f20a51e52fb7eef817c273b6b4a"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.verif = Path(tmp.name)
+        self.campaign = self.verif / "campaigns" / "scratch"
+        self.campaign.mkdir(parents=True)
+        for path in self.OLD.iterdir():
+            if path.is_file() and path.name != "comparison.json":
+                shutil.copy(path, self.campaign)
+
+    def rebuild(self, runs=compare.RUNS):
+        """Bind the archived numbers to decks of today's DUT. A reporter fixture,
+        not a result for that DUT."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.main([str(self.campaign / "fresh")])
+        for run in runs:
+            shutil.copy(self.campaign / "fresh" / f"{run}.body.spice", self.campaign)
+            self.rehash(run)
+
+    def rehash(self, run):
+        path = self.campaign / f"{run}.envelope.json"
+        envelope = json.loads(path.read_text())
+        deck = (self.campaign / f"{run}.body.spice").read_bytes()
+        envelope["environment"]["netlist_sha256"] = hashlib.sha256(deck).hexdigest()
+        path.write_text(json.dumps(envelope))
+
+    def report(self):
+        with mock.patch.object(compare, "VERIF", self.verif), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(compare.main([str(self.campaign)]), 0)
+        return ((self.verif / "records/scratch.md").read_text(),
+                json.loads((self.campaign / "comparison.json").read_text()))
+
+    def refuse(self, reason):
+        with mock.patch.object(compare, "VERIF", self.verif), \
+                self.assertRaisesRegex(SystemExit, reason):
+            compare.main([str(self.campaign)])
+        self.assertFalse((self.verif / "records").exists())
+        self.assertFalse((self.campaign / "comparison.json").exists())
+
+    def test_old_campaign_keeps_its_own_dut(self):
+        record, result = self.report()
+        self.assertEqual(result["dut_netlist_sha256"], self.OLD_DUT)
+        self.assertIn(f"DUT `comparator-sg13g2-d0e54c9-port` netlist sha256 `{self.OLD_DUT}`", record)
+        self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
+        self.assertIn("Tail probe deck: not recorded by the probe", record)
+        # Everything graded or compared is unchanged from the committed record.
+        committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
+        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+
+    def test_fresh_campaign_reports_the_bound_fingers(self):
+        self.rebuild()
+        record, result = self.report()
+        bound = dut.load()
+        self.assertEqual(result["dut_netlist_sha256"], bound.netlist_sha256)
+        self.assertIn(f"DUT `{bound.dut_id}` netlist sha256 `{bound.netlist_sha256}`", record)
+        self.assertIn("40 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
+        self.assertNotIn("no junction geometry", record)
+
+    def test_grouped_geometry_is_described(self):
+        self.assertEqual(compare.describe_core(PORTED.read_text()),
+                         "12 cards for 12 core devices, `ng=2/4`, drawn junction geometry")
+
+    def test_deck_that_was_not_simulated_is_refused(self):
+        with (self.campaign / "kickback.body.spice").open("a") as f:
+            f.write("* edited\n")
+        self.refuse("kickback: the envelope ran deck")
+
+    def test_mixed_duts_are_refused(self):
+        self.rebuild(["kickback"])
+        self.refuse("kickback: different DUT")
+
+    def test_mixed_parameters_are_refused(self):
+        path = self.campaign / "kickback.body.spice"
+        path.write_text(path.read_text().replace("dut_ib=2e-05", "dut_ib=1e-05"))
+        self.rehash("kickback")
+        self.refuse("kickback: different DUT or parameters")
+
+    def test_mislabelled_netlist_is_refused(self):
+        path = self.campaign / "regeneration.body.spice"
+        path.write_text(path.read_text().replace(self.OLD_DUT, dut.load().netlist_sha256))
+        self.rehash("regeneration")
+        self.refuse("does not contain the DUT netlist it names")
+
+    def test_swapped_run_is_refused(self):
+        shutil.copy(self.campaign / "kickback_halfstep.body.spice", self.campaign / "kickback.body.spice")
+        self.rehash("kickback")
+        self.refuse("kickback: the deck does not name this run")
+
+    def test_tail_probe_of_another_deck_is_refused(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        deck = hashlib.sha256((self.campaign / "kickback.body.spice").read_bytes()).hexdigest()
+        path.write_text(json.dumps([{**p, "deck_sha256": deck} for p in points]))
+        self.assertIn(f"Tail probe deck: `{deck}`", self.report()[0])
+        shutil.rmtree(self.verif / "records")
+        (self.campaign / "comparison.json").unlink()
+        path.write_text(json.dumps([{**p, "deck_sha256": "0" * 64} for p in points]))
+        self.refuse("tail_probe.json was measured on a different kickback deck")
 
 
 if __name__ == "__main__":

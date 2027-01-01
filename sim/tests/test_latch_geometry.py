@@ -1,8 +1,12 @@
 """Guard the bias controls, extraction equivalence and decision grading."""
 
+import contextlib
 import hashlib
+import io
 import json
 import math
+import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -16,7 +20,7 @@ from harness import dut
 from latchgeom import record, separate, timing
 
 from design import geometry as geo
-from layout.core import bench
+from layout.core import bench, stitch
 
 CAMPAIGNS = REPO / "sim/latchgeom/campaigns"
 CORE = REPO / "layout/core"
@@ -105,6 +109,88 @@ class GeometryBenchTest(unittest.TestCase):
                 delay = m[f"graded_{edge}_{od}_td"]
                 self.assertGreater(delay, 0)
                 self.assertAlmostEqual(delay, m[f"devonly_{edge}_{od}_td"], delta=1e-13)
+
+
+class ExtractionGateTest(unittest.TestCase):
+    """No simulation leg may come from an extraction that fails its checks."""
+
+    PUBLISHED = ("core.pex.spice", "core.devonly.spice", "extracted_check.json")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.core = Path(tmp.name) / "core"
+        self.core.mkdir()
+        for name in (*self.PUBLISHED, "comparator_core.pex.spice"):
+            shutil.copy(CORE / name, self.core)
+        self.pex = self.core / "comparator_core.pex.spice"
+        self.raw = self.pex.read_text()
+        self.out = Path(tmp.name) / "campaign"
+
+    def published(self):
+        return {name: (self.core / name).read_text() for name in self.PUBLISHED}
+
+    def stitch(self):
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            code = stitch.main(self.core)
+        return code, log.getvalue()
+
+    def refuse_bench(self, reason):
+        with self.assertRaisesRegex(SystemExit, reason):
+            bench.main([str(self.out)], self.core)
+        self.assertFalse(self.out.exists())
+
+    def refuse_extraction(self, text, reason):
+        self.assertNotEqual(text, self.raw)
+        self.pex.write_text(text)
+        before = self.published()
+        code, log = self.stitch()
+        self.assertEqual(code, 1)
+        self.assertRegex(log, reason)
+        self.assertEqual(self.published(), before)
+        self.refuse_bench(reason)
+
+    def test_committed_extraction_reproduces_the_committed_legs(self):
+        before = self.published()
+        self.assertEqual(self.stitch()[0], 0)
+        self.assertEqual(self.published(), before)
+        bench.main([str(self.out), "--probe"], self.core)
+        recorded = CORE / "campaigns/20270101-balanced"
+        for name in ("core.body.spice", "legs.json"):
+            self.assertEqual((self.out / name).read_text(), (recorded / name).read_text())
+
+    def test_device_only_extraction_is_refused(self):
+        # klt extract without --parasitics: same devices on bare nets, no R or C.
+        lines = [s for s in self.raw.splitlines() if not s.startswith(("R", "C"))]
+        self.refuse_extraction(re.sub(r"__t\d+", "", "\n".join(lines)) + "\n",
+                               "clk: 16 of 16 device terminals lack")
+
+    def test_changed_finger_is_refused(self):
+        self.refuse_extraction(self.raw.replace("W=10U", "W=9U", 1), "unexpected finger: .* w=9u")
+
+    def test_incomplete_star_is_refused(self):
+        for pattern, new, reason in (
+                (r"^Rnp_t3 .*\n", "", "np: 1 of 8 device terminals lack"),
+                (r"^Rnp_t3 np__t3 np ", "Rnp_t3 np__t3 nn ", "unexpected parasitic connection"),
+                (r"^(Rnp_t3 np__t3 np) .*", r"\1 0", "unusable parasitic element"),
+                (r"^(Cnp np vsubs) .*", r"\1 nan", "unusable parasitic element"),
+                (r"^Cnp .*\n", "", "np: 0 substrate capacitors"),
+                (r"^Ccc_.*\n", "", "no coupling capacitors"),
+                (r"^(Ccc_ln_np) ln np ", r"\1 ln other ", "unexpected parasitic connection"),
+                (r"^(Ccc_ln_np .*\n)", r"\1\1", "repeated coupling: ln np"),
+                (r"^(Rnp_t3) np__t3 ", r"\1 np__t99 ", "resistor to no device terminal: np__t99"),
+                (r"^(Rnp_t3 .*\n)", r"\1Lnp np 0 1n\n", "unrecognized extracted line")):
+            with self.subTest(reason=reason, pattern=pattern):
+                self.refuse_extraction(re.sub(pattern, new, self.raw, flags=re.MULTILINE), reason)
+
+    def test_stale_leg_is_refused_until_restitched(self):
+        for name in self.PUBLISHED:
+            with self.subTest(name=name):
+                (self.core / name).write_text((self.core / "core.devonly.spice").read_text() + "* old\n")
+                self.refuse_bench(f"stale {name}")
+                self.assertEqual(self.stitch()[0], 0)
+        (self.core / "core.pex.spice").unlink()
+        self.refuse_bench("stale core.pex.spice")
 
 
 class GeometryRecordTest(unittest.TestCase):
