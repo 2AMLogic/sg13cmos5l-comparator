@@ -186,3 +186,12 @@ klt sim noise.request.json --backend batch --attach artifacts/noise/batch-shards
 The partly collected envelope stays as evidence. Keep it under another name,
 and give the finished run its own record:
 `python3 sim/kltsim/topology_report.py <campaign> <record-name>`.
+
+`campaigns/20270101-grid/preamp/` holds two collections of one run:
+
+| File | Jobs collected | Record |
+|---|---|---|
+| `noise.collected-2of6.envelope.json.gz` | 2 of 6 | `records/20270101-grid.md` (names it by sha256) |
+| `noise.envelope.json.gz` | 4 of 6 | `records/20270101-grid-4of6.md` |
+
+The shard map there is the state at the second collection. Two jobs remain.

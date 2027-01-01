@@ -33,8 +33,9 @@ graded against `spec/target-spec.md` as it stands. Issue
    against the baseline's 28 to 39 µW. Row 11 has no target; its 20 µW
    stretch is missed by all three circuits.
 6. **Open before ratification.** The 45-point noise run of the preamplifier
-   has 30 points outstanding. They were submitted and the fleet did not run
-   them in the time this step had.
+   has 30 points outstanding in the first collection and 16 in the later one
+   (addendum). They were submitted and the fleet did not run them in the time
+   this step had.
 
 ## What was compared
 
@@ -294,6 +295,26 @@ yet a row 5 pass, for the reasons in the section above.
 | 45-point requests, envelopes, record | `sim/topology-comparison/campaigns/20270101-grid/`, `sim/topology-comparison/records/20270101-grid.md` |
 | Tests | `sim/tests/test_topology.py` |
 
+## Addendum: a later collection of the 45-point noise run
+
+A later collection of the same run, with four of the six jobs finished, is
+recorded in [`sim/topology-comparison/records/20270101-grid-4of6.md`][later].
+29 of 45 points are valid. σ is 0.235 to 0.594 mV, the largest being 0.594 ±
+0.036 mV at ss / 125 °C / 1.32 V. `U` is 0.287 to 0.617 mV: inside the 1.0 mV
+target at 29 of 29, and above the 0.6 mV stretch at 1 (`ss/125/1.32`). The
+other 16 points still have no noise value: `ff/-40/1.08`, `ff/-40/1.20`,
+`ff/-40/1.32`, `ff/27/1.08`, `ff/27/1.20`, `ff/27/1.32`, `sf/-40/1.20`,
+`sf/-40/1.32`, `sf/125/1.08`, `sf/125/1.20`, `sf/125/1.32`, `sf/27/1.08`,
+`sf/27/1.20`, `sf/27/1.32`, `tt/125/1.20`, `tt/125/1.32`. Their jobs had not
+been run by the fleet when this step ended. Decision item 6 stands, with 16
+points outstanding instead of 30.
+
+The first collection stays as evidence: its envelope is
+`campaigns/20270101-grid/preamp/noise.collected-2of6.envelope.json.gz`, the
+one the record `20270101-grid` names by sha256. The numbers in the sections
+above are that first collection's and are not rewritten here.
+
 [three]: ../../sim/topology-comparison/records/20270101-three.md
 [grid]: ../../sim/topology-comparison/records/20270101-grid.md
 [rule]: ../../sim/topology-comparison/README.md#rule-for-picking-the-option
+[later]: ../../sim/topology-comparison/records/20270101-grid-4of6.md
