@@ -13,6 +13,7 @@ import json
 import math
 import re
 import subprocess
+from itertools import product
 from pathlib import Path
 
 from kltsim import array_kickback as ak
@@ -517,10 +518,16 @@ def unit_errors(envelope: dict) -> dict[str, str]:
 def envelope_bytes(campaign: Path, run: str) -> bytes:
     """The envelope as ``klt sim`` wrote it. A 270-unit envelope is about
     28 MB of JSON, so campaigns keep them gzipped; hashes are of the JSON."""
+    plain = campaign / f"{run}.envelope.json"
     packed = campaign / f"{run}.envelope.json.gz"
-    if packed.exists():
-        return gzip.decompress(packed.read_bytes())
-    return (campaign / f"{run}.envelope.json").read_bytes()
+    if not packed.exists():
+        return plain.read_bytes()
+    raw = gzip.decompress(packed.read_bytes())
+    # --resume can write a new report beside a compressed partial run.
+    if plain.exists() and plain.read_bytes() != raw:
+        raise SystemExit(f"{run}: conflicting {plain.name} and {packed.name}. "
+                         "Keep only the final report before grading.")
+    return raw
 
 
 def request_identity(request: dict) -> str:
@@ -539,6 +546,23 @@ def request_identity(request: dict) -> str:
         {k: v for k, v in m.items() if k != "on_unreached"} for m in request["measurements"]]
     canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def requested_corners(request: dict) -> dict[str, dict]:
+    """Exact axes and klt worker ID for each (rounded) display key."""
+    grid = request["corners"]
+    cases = zip(grid["params"]["cs"], grid["params"]["dut_vcm"])
+    expected = {}
+    for proc, temp, vdd, (cs, vcm) in product(
+            grid["process"], grid["temperature_c"], grid["supply_v"]["vsup"], cases):
+        # klt uses three decimals for a single rail and round-trip parameter values.
+        corner = {
+            "corner_id": f"{proc}/{vdd:.3f}V/{temp:g}C/params:cs={cs},dut_vcm={vcm}",
+            "process": proc, "temperature_c": temp, "supply_v": {"vsup": vdd},
+            "params": {"cs": cs, "dut_vcm": vcm},
+        }
+        expected[unit_key(corner)] = corner
+    return expected
 
 
 def campaign_dut(campaign: Path) -> ak.dut_mod.Dut:
@@ -604,19 +628,23 @@ def provenance(campaign: Path, run: str, envelope: dict) -> dict:
         stamps.add(stamp)
         blocks.append(job)
 
-    remaining = set(grid_keys(control))
+    remaining = requested_corners(request)
     cards = {m["name"] for m in request["measurements"]}
     for corner in envelope.get("corners", []):
         key = unit_key(corner)
-        if key not in remaining:
+        expected = remaining.pop(key, None)
+        if expected is None:
             raise SystemExit(f"{run}: duplicate or unexpected corner {key}")
-        remaining.remove(key)
         if corner.get("status") != "pass":
             continue   # unit_errors withholds these, including unlaunched units
         assigned = jobs.get(corner.get("job_id"), set())
         corner_id = corner.get("corner_id")
         if not corner_id or corner_id not in assigned:
             raise SystemExit(f"{run}: {key} has no matching stamped worker job")
+        for field, value in expected.items():
+            if corner.get(field) != value:
+                raise SystemExit(f"{run}: {key} corner ID or axes mismatch. "
+                                 f"Expected {field}={value!r}, got {corner.get(field)!r}")
         assigned.remove(corner_id)  # a worker result can only be credited once
         names = [m["name"] for m in corner.get("measurements", [])]
         if len(set(names)) != len(names) or not set(names) <= cards:

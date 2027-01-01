@@ -2,6 +2,7 @@
 
 import copy
 import dataclasses
+import gzip
 import hashlib
 import json
 import re
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
@@ -500,6 +502,69 @@ class CampaignTest(unittest.TestCase):
         envelope["environment"]["request_identity"] = "wrong"
         with self.assertRaisesRegex(SystemExit, "request identity"):
             g.provenance(ARCHIVE, "array", envelope)
+
+    def test_stale_gzip_cannot_hide_a_resumed_half_step(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ak, "EXPERIMENT", Path(tmp)):
+            campaign = Path(tmp) / "resumed"
+            campaign.mkdir()
+            for run in ak.RUNS:
+                for suffix in ("body.spice", "request.json", "envelope.json.gz"):
+                    shutil.copy(ARCHIVE / f"{run}.{suffix}", campaign)
+
+            # A newly completed half-step unit changes the main R5 verdict.
+            run = "array_halfstep"
+            raw = g.envelope_bytes(campaign, run)
+            plain = campaign / f"{run}.envelope.json"
+            plain.write_bytes(raw)
+            self.assertEqual(g.envelope_bytes(campaign, run), raw)
+            envelope = json.loads(raw)
+            key = "tt/-40/1.08/10.15/0.500"
+            unit = next(c for c in envelope["corners"] if g.unit_key(c) == key)
+            next(m for m in unit["measurements"] if m["name"] == "a_dout_end")["value"] = 0
+            plain.write_text(json.dumps(envelope))
+
+            # The stale gzip predates the launch of that unit's entire shard.
+            remote = envelope["environment"]["remote"]
+            fleet = remote["fleet"]
+            job = next(j for j in fleet if j["job_id"] == unit["job_id"])
+            fleet[fleet.index(job)] = None
+            remote["unlaunched_shards"] = 1
+            for corner in envelope["corners"]:
+                if corner["job_id"] == job["job_id"]:
+                    corner.update(status="error", measurements=[], job_id=None)
+            envelope.update(errored=60, passed=210)
+            packed = campaign / f"{run}.envelope.json.gz"
+            packed.write_bytes(gzip.compress(json.dumps(envelope).encode(), compresslevel=1))
+            with self.assertRaisesRegex(SystemExit, "array_halfstep.*conflicting"):
+                g.grade(campaign)
+            self.assertFalse((campaign / "results.json").exists())
+            self.assertFalse((ak.EXPERIMENT / "records" / "resumed.md").exists())
+            packed.rename(campaign / "partial.gz")
+            result = g.evaluate(campaign)
+            self.assertEqual(result["step_check"]["units_compared"], 270)
+            self.assertEqual(result["points"][key]["r5"]["a"]["verdict"], "no verdict")
+
+    def test_process_swap_on_a_complete_grid_is_refused(self):
+        envelope = json.loads(g.envelope_bytes(ARCHIVE, "array"))
+        points = {g.unit_key(c): c for c in envelope["corners"]}
+        ss = points["ss/-40/1.08/12.00/0.500"]
+        tt = points["tt/-40/1.08/12.00/0.500"]
+        ss["process"], tt["process"] = tt["process"], ss["process"]
+        self.assertCountEqual((g.unit_key(c) for c in envelope["corners"]), g.grid_keys())
+        with self.assertRaisesRegex(SystemExit, "corner ID"):
+            g.provenance(ARCHIVE, "array", envelope)
+
+    def test_rounded_key_does_not_establish_corner_identity(self):
+        envelope = json.loads(g.envelope_bytes(ARCHIVE, "array_control"))
+        corner = next(c for c in envelope["corners"] if g.unit_key(c) == KEY)
+        for field, value in (("process", "tt"), ("temperature_c", 27.01),
+                             ("supply_v", {"vsup": 1.2001}),
+                             ("params", {**corner["params"], "cs": 10.151e-12}),
+                             ("params", {**corner["params"], "dut_vcm": 0.6001})):
+            with self.subTest(field=field, value=value), mock.patch.dict(corner, {field: value}):
+                self.assertEqual(g.unit_key(corner), KEY)
+                with self.assertRaisesRegex(SystemExit, "corner ID"):
+                    g.provenance(ARCHIVE, "array_control", envelope)
 
     def test_new_campaign_names_the_bound_dut(self):
         with tempfile.TemporaryDirectory() as tmp:

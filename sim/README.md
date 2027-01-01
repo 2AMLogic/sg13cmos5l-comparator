@@ -133,13 +133,28 @@ a stand-in with a known charge and a known capacitance replaces the DUT.
 
 ```sh
 source sim/env.sh
-C=sim/array-source-kickback/campaigns/<id>
-python3 sim/kltsim/array_kickback.py build $C
-(cd $C && for n in array_control array array_halfstep; do
-  klt sim $n.request.json --backend batch --require-pdk-match \
-    --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
-done; gzip -9n *.envelope.json)   # a 270-unit envelope is about 28 MB of JSON
-python3 sim/kltsim/array_kickback.py grade $C   # results.json, records/<id>.md
+C=sim/array-source-kickback/campaigns/$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)
+python3 sim/kltsim/array_kickback.py build "$C" &&
+(cd "$C" && for n in array_control array array_halfstep; do
+  klt sim "$n.request.json" --backend batch --require-pdk-match \
+    --wait-for-capacity 600 -o "artifacts/$n" --report-out "$n.envelope.json" || exit 1
+done)
+```
+
+Keep the reports uncompressed through any retries. If the fleet runs out of
+capacity, rerun the interrupted `klt sim` command with `--resume` and the same
+`-o` and `--report-out` paths. This keeps completed units. Then run any
+remaining requests. Half-step units that never ran are listed in the record
+and their verdicts stand unchecked.
+
+Once the reports are final, describe the run in `$C/notes.md`. The record
+quotes it. Grade before compressing the reports (about 28 MB per 270 units).
+If both `.envelope.json` and `.envelope.json.gz` exist for a run, `grade`
+stops unless the JSON bytes match. Move the stale copy aside before retrying.
+
+```sh
+python3 sim/kltsim/array_kickback.py grade "$C" &&
+  (cd "$C" && gzip -9n array*.envelope.json)
 ```
 
 `grade` checks the control first. A failed control invalidates the row it
@@ -149,9 +164,11 @@ it measured. `results.json` holds every per-point value, including the signed
 R6 values that the R8 sum (#26) needs.
 
 Before grading, the requests and bodies must match the builder and the
-identities in the simulation envelopes. Every contributing corner must belong
-to a worker job with the matching body and pinned PDK stamp, including jobs
-kept by `--resume`. A shard that never launched contributes no values.
+identities in the simulation envelopes. For every contributing corner, the
+worker's assigned ID and the reported process, temperature, supply, source
+size and common mode must match the same requested point. Each job must have
+the matching body and pinned PDK stamp, including jobs kept by `--resume`.
+A shard that never launched contributes no values.
 
 The DUT is read from the graded run's deck, whatever `dut.json` binds today,
 and the half-step and control decks must be built from the same one. The
@@ -167,13 +184,8 @@ All 270 R9 verdicts are withdrawn**, including the 90 at 0.600 V. See the
 for the read-only replay and corrections to the two original records.
 Use a new campaign ID when building requests.
 
-The requests set no limits, so `klt sim` reports every unit as passed and
-exits zero. The verdicts are in the record.
-
-If the fleet has no capacity, rerun the same `klt sim` command with `--resume`;
-finished units are kept. Half-step units that never ran are listed in the
-record and their verdicts stand unchecked. Write what happened in
-`$C/notes.md` before grading; the record quotes it.
+The requests set no limits, so `klt sim` reports successfully executed units
+as passed. The verdicts are in `records/<id>.md` and `$C/results.json`.
 
 `kltsim/array_against_note.py $C` writes a second record: how the campaign
 stands against the consumer's bench note, from the same values.
