@@ -57,8 +57,8 @@ Not here, and what each item waits on:
   device set.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
   The target table states one common-mode voltage only. The SAR ADC profile
-  asks for 0.50 to 0.70 V. Only its kickback and capacitance rows are measured
-  there, at 0.500, 0.600 and 0.700 V on the schematic.
+  asks for 0.50 to 0.70 V. The schematic kickback measurements sample
+  0.500, 0.600 and 0.700 V.
 
 ## Built agent-native
 
@@ -82,15 +82,17 @@ The same file holds a second set of rows, the SAR ADC use profile. It states
 what [sg13cmos5l-sar-adc](https://github.com/2AMLogic/sg13cmos5l-sar-adc), a
 10-bit converter that plans to use this block, needs at the comparator pins.
 [DR-0003](spec/decision-records/0003-sar-adc-requirement-disposition.md) gives
-the disposition of each requested row. The profile is proposed. Three of its
-rows have a first measurement, on the schematic in the converter's array
-source ([record](sim/array-source-kickback/records/20270101-182110-83d5164.md),
+the disposition of each requested row. The profile is proposed. The first
+campaign used the schematic in the converter's array source
+([record](sim/array-source-kickback/records/20270101-182110-83d5164.md),
+[corrections](sim/array-source-kickback/records/20270101-182110-83d5164-clarification.md),
 definitions proposed in
-[DR-0004](spec/decision-records/0004-array-source-kickback-definitions.md)):
+[DR-0004](spec/decision-records/0004-array-source-kickback-definitions.md)).
 
-- **Peak pin disturbance (R5) misses at every point**: 6.8 to 15.3 mV against
-  2.4 mV.
-- **Input capacitance (R9)** is 17.6 to 18.7 fF against 100 fF, clock low.
+- **Peak pin disturbance (R5) misses at every point.** Peaks range from
+  6.80 to 15.35 mV against a 2.4 mV limit.
+- **Input capacitance (R9) has no verdict at any point.** The 17.6 to
+  18.7 fF readings lack evidence that the pins had settled.
 - **Residue at the next decision (R6)** is reported for each point. It has no
   limit of its own.
 

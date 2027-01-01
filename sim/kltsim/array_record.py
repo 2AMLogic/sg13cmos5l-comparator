@@ -25,8 +25,9 @@ def tally(points: dict, keys: list[str], verdict, value) -> dict:
     counts = {"pass": 0, "miss": 0, "no verdict": 0}
     vals = []
     for k in keys:
-        counts[verdict(points[k])] += 1
-        if value(points[k]) is not None:
+        outcome = verdict(points[k])
+        counts[outcome] += 1
+        if outcome != "no verdict" and value(points[k]) is not None:
             vals.append((value(points[k]), k))
     lo, hi = min(vals, default=(None, None)), max(vals, default=(None, None))
     return {**counts, "min": lo[0], "max": hi[0], "max_at": hi[1], "n": len(vals)}
@@ -55,6 +56,9 @@ def r5_both_value(unit: dict):
 
 def render(result: dict) -> str:
     points = result["points"]
+    if any("settling_ff" not in p["r9"] for p in points.values()):
+        raise ValueError("Results predate R9 settling checks. Recheck the envelopes with "
+                         "array_grade.evaluate before rendering.")
     prov = result["provenance"]
     out = [
         f"# Kickback into the SAR ADC array source (R5, R6, R9), campaign `{result['campaign']}`",
@@ -127,27 +131,24 @@ def render(result: dict) -> str:
         "c n common_ff": ("R9 `vinn`, common (fF)", 1),
     }
     control = result["control"]
-    all_ok = True
     for cs in ak.SOURCES_PF:
         units = {k: v for k, v in control.items() if g.split_key(k)[3] == cs}
         for what, (label, scale) in labels.items():
             lines = [ln for v in units.values() for ln in v if ln["what"] == what]
             got = [ln["measured"] for ln in lines if ln["measured"] is not None]
-            if not lines or len(got) != len(lines):
+            if len(got) != 9:
                 out.append(f"| {cs:g} pF | {label} | | no value | | **FAILED** |")
-                all_ok = False
                 continue
             exp = lines[0]["expected"]
             err = max(abs(v - exp) / abs(exp) for v in got)
             ok = all(ln["ok"] for ln in lines)
-            all_ok &= ok
             out.append(f"| {cs:g} pF | {label} | {exp * scale:.4f} | "
                        f"{min(got) * scale:.4f} to {max(got) * scale:.4f} | {err:.3%} | "
                        f"{'ok' if ok else '**FAILED**'} |")
     checks = [ln for v in control.values() for ln in v]
     failed = [(k, ln) for k, v in control.items() for ln in v if not ln["ok"]]
-    all_ok &= not failed and len(control) == 18
     refused = sum(ln["ok"] for ln in checks if ln["what"].startswith("ws is flagged"))
+    accepted = sum(ln["ok"] for ln in checks if ln["what"] == "wb within 2 %")
     out += ["",
             f"{len(checks)} checks over {len(control)} of 18 units; {len(failed)} failed. "
             "The rows above show the `a` arm; the `b` arm and the values at `t0` are "
@@ -157,11 +158,10 @@ def render(result: dict) -> str:
             "4.000 mV of the `vinn` figure are `I·R_s`, and the rest is charge on "
             "`C_s`. A reading from charge alone would be 2.955 / 1.970 mV at 10.15 pF.",
             "",
-            f"Negative control: the residue left on the 0.1 mV \"with\" arm is 4 to 5 "
-            f"times its programmed input, and the ±2 % check flagged it, for the pin "
-            f"differential alone, in {refused} of {len(control)} units. The 100 mV "
-            "\"with\" arm, with the same residue, was not flagged. So the check sees a "
-            "pin that is off its programme. On the DUT the profile applies it to every "
+            f"The ±2 % check flagged the 0.1 mV \"with\" arm for its pin differential "
+            f"alone in {refused} of {len(control)} units. The 100 mV \"with\" arm "
+            f"qualified in {accepted} of {len(control)} units. On the DUT the profile "
+            "applies the check to every "
             "run except the R6 run with the preceding strobe, whose departure is "
             "reported and does not remove the point.",
             ""]
@@ -232,15 +232,17 @@ def render(result: dict) -> str:
 
     out += ["", "## R9: input capacitance of each pin, limit 100 fF", "",
             "Clock low, after three strobes. Each pin moves between V_CM − 50 mV and "
-            "V_CM + 50 mV. The largest of the two pins and the two movements is graded, "
-            "with the drift bound added.", "",
-            "| C_s | V_CM | Min (fF) | Max (fF) | Largest drift bound (fF) | Worst point | Result |",
+            "V_CM + 50 mV. Each direction must pass the endpoint current and dwell "
+            f"checks within {g.R9_SETTLING_FF:g} fF. The margin adds the largest of "
+            "these checks to the idle drift allowance. Only points with verdicts "
+            "enter the ranges.", "",
+            "| C_s | V_CM | Min (fF) | Max (fF) | Largest margin (fF) | Worst point | Result |",
             "|---|---|---|---|---|---|---|"]
     for cs, vcm in ak.CASES:
         keys = case_points(cs, vcm)
         t = tally(points, keys, lambda u: u["r9"]["verdict"], lambda u: u["r9"]["graded_ff"])
-        bounds = [points[k]["r9"]["drift_bound_ff"] for k in keys
-                  if points[k]["r9"]["drift_bound_ff"] is not None]
+        bounds = [points[k]["r9"]["drift_bound_ff"] + points[k]["r9"]["settling_ff"]
+                  for k in keys if points[k]["r9"]["verdict"] != "no verdict"]
         out.append(f"| {cs:g} pF | {vcm:.3f} V | {f(t['min'])} | {f(t['max'])} | "
                    f"{f(max(bounds, default=None), 3)} | {at(t['max_at'])} | {row_result(t)} |")
     out += ["", "Capacitance while the clock is high is not measured. The pin span "
@@ -305,14 +307,16 @@ def render(result: dict) -> str:
     for pair, (_, _, label) in ak.R6_PAIRS.items():
         gaps = [(points[k]["r6"][pair]["decision_without_ns"]
                  - points[k]["r6"][pair]["decision_with_ns"]) * 1e3 for k in every
-                if points[k]["r6"][pair].get("decision_with_ns") is not None
+                if not points[k]["r6"][pair]["unqualified"]
+                and points[k]["r6"][pair].get("decision_with_ns") is not None
                 and points[k]["r6"][pair].get("decision_without_ns") is not None]
         if gaps:
             out += ["", f"At {label} the arm without the preceding strobe decides "
                     f"{min(gaps):.0f} to {max(gaps):.0f} ps after the arm with it "
                     f"({len(gaps)} points; a negative figure means before)."]
     early = [k for k in every for pair in ak.R6_PAIRS
-             if points[k]["r6"][pair].get("read_before_decision")]
+             if not points[k]["r6"][pair]["unqualified"]
+             and points[k]["r6"][pair].get("read_before_decision")]
     out += ["",
             f"At {len(set(early))} points the reading of a 0.1 mV or 100 mV pair is taken "
             "before the later arm has decided (its decision comes more than 2.0 ns after "
@@ -392,15 +396,17 @@ def render(result: dict) -> str:
         cells.append("none" if term is None else f"{term:.3f}")
         out.append(f"| `{k}` | " + " | ".join(cells) + " |")
     out += ["", "## Point by point: R9", "",
-            "ΔQ/ΔV in fF, antiphase / common, and the drift bound.", "",
-            "| Point | `vinp` | `vinn` | Drift bound | Graded | Verdict |",
-            "|---|---|---|---|---|---|"]
+            "ΔQ/ΔV in fF, antiphase / common. Readings without a verdict are "
+            "diagnostic only.", "",
+            "| Point | `vinp` | `vinn` | Drift | Settling | Largest reading | Verdict |",
+            "|---|---|---|---|---|---|---|"]
     for k in every:
         b = points[k]["r9"]
         if "p" in b and "n" in b:
             out.append(f"| `{k}` | {b['p']['antiphase_ff']:.2f} / {b['p']['common_ff']:.2f} | "
                        f"{b['n']['antiphase_ff']:.2f} / {b['n']['common_ff']:.2f} | "
-                       f"{b['drift_bound_ff']:.2f} | {b['graded_ff']:.2f} | {b['verdict']} |")
+                       f"{b['drift_bound_ff']:.2f} | {f(b['settling_ff'], 3)} | "
+                       f"{b['graded_ff']:.2f} | {b['verdict']} |")
         else:
-            out.append(f"| `{k}` | no value | no value | | | {b['verdict']} |")
+            out.append(f"| `{k}` | no value | no value | | | | {b['verdict']} |")
     return "\n".join(out) + "\n"

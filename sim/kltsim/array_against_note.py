@@ -26,120 +26,119 @@ NOTE = ("https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/"
         "041685ba72e512307b0f416adcf9e4e83426d60f/spec/comparator-requirement-interpretation.md")
 
 
-def facts(points: dict) -> dict:
-    """The figures of the record, from the per-point values."""
-    small = {k: abs(p["r6"]["s"]["diff_uv"]) for k, p in points.items()}
-    big = {k: abs(p["r6"]["b"]["diff_uv"]) for k, p in points.items()}
-    over = sorted(k for k in points if small[k] > ak.LIMIT_R8_UV[g.split_key(k)[3]])
-    shift, lo, hi, passes, start = 0.0, {}, {}, 0, 0.0
-    for p in points.values():
-        for arm in ak.R5_ARMS:
-            peaks = []
+def span(values: list[float], unit: str) -> str:
+    if not values:
+        return "no eligible readings"
+    return f"{min(values):.2f} to {max(values):.2f} {unit}"
+
+
+def r5_summary(points: dict) -> list[str]:
+    lines = ["## R5 peak disturbance", "",
+             "The window runs from the start of the ramp to the later output crossing "
+             "and includes the drop across the series resistor. The note measures from "
+             "each pin’s own starting level. DR-0004 uses the programmed level.", "",
+             "| Input | Larger peak from own start | Pass | Miss | Withheld |",
+             "|---|---|---|---|---|"]
+    shifts, changed = [], 0
+    for arm, label in ak.R5_ARMS.items():
+        peaks = []
+        for point in points.values():
+            block = point["r5"][arm]
+            if (block["unqualified"] or block["verdict"] not in ("pass", "miss")
+                    or not all(g.have(block.get(pin, {}), "at_t0_uv", "pos_mv", "neg_mv",
+                                      "peak_mv") for pin in "pn")):
+                continue
+            own = []
             for pin in "pn":
-                q = p["r5"][arm][pin]
-                d0 = q["at_t0_uv"] / 1e3                       # mV
-                start = max(start, abs(q["at_t0_uv"]))
-                own = max(q["pos_mv"] - d0, d0 - q["neg_mv"])  # from the pin's own start
-                shift = max(shift, abs(own - q["peak_mv"]))
-                peaks.append(own)
-            lo[arm] = min(lo.get(arm, 1e9), max(peaks))
-            hi[arm] = max(hi.get(arm, 0.0), max(peaks))
-            passes += max(peaks) <= ak.LIMIT_R5_MV
-    anti = [max(p["r9"][pin]["antiphase_ff"] for pin in "pn") for p in points.values()]
-    same = {}
-    for k, p in points.items():
-        same.setdefault(g.split_key(k)[4], []).append(
-            max(p["r9"][pin]["common_ff"] for pin in "pn"))
-    return {
-        "r6_small": (min(small.values()), max(small.values())), "r6_over": over,
-        "r6_big_larger": sum(big[k] > small[k] for k in points), "r6_big_max": max(big.values()),
-        "r5_start_uv": start, "r5_shift_mv": shift, "r5_lo": lo, "r5_hi": hi,
-        "r5_passes": passes,
-        "r9_anti": (min(anti), max(anti)),
-        "r9_anti_larger": sum(a >= max(p["r9"][pin]["common_ff"] for pin in "pn")
-                              for a, p in zip(anti, points.values())),
-        "r9_same": {vcm: (min(v), max(v)) for vcm, v in sorted(same.items())},
-    }
+                p = block[pin]
+                start = p["at_t0_uv"] / 1e3
+                peak = max(abs(p["pos_mv"] - start), abs(p["neg_mv"] - start))
+                shifts.append(abs(peak - p["peak_mv"]) * 1e3)
+                own.append(peak)
+            larger = max(own)
+            peaks.append(larger)
+            changed += (larger <= ak.LIMIT_R5_MV) != (block["verdict"] == "pass")
+        passes = sum(v <= ak.LIMIT_R5_MV for v in peaks)
+        lines.append(f"| {label} | {span(peaks, 'mV')} | {passes} | {len(peaks) - passes} | "
+                     f"{len(g.grid_keys()) - len(peaks)} |")
+    if shifts:
+        verdicts = ("The R5 verdicts are unchanged." if not changed
+                    else f"The reference changes {changed} R5 verdict{'s' if changed != 1 else ''}.")
+        lines += ["", f"Across eligible runs the pin peaks shift by up to "
+                  f"{max(shifts):.2f} µV. {verdicts}"]
+    return lines
+
+
+def r6_summary(points: dict) -> list[str]:
+    def magnitudes(pair: str) -> dict[str, float]:
+        blocks = {k: p["r6"][pair] for k, p in points.items()}
+        return {k: abs(b["diff_uv"]) for k, b in blocks.items()
+                if not b["unqualified"] and g.have(b, "diff_uv", "diff_t0_uv",
+                                                   "with_v", "without_v")}
+
+    small, big = magnitudes("s"), magnitudes("b")
+    over = sorted(k for k, v in small.items() if v > ak.LIMIT_R8_UV[g.split_key(k)[3]])
+    both = small.keys() & big.keys()
+    n = len(g.grid_keys())
+    return ["## R6 residue at the next decision", "",
+            "Only the positive next trial after a negative decision was run. The note "
+            "asks for both signs. The reading is at 2.0 ns after the 50 % crossing. "
+            "The departure on the arm with the preceding strobe is reported at `t0`.",
+            "",
+            f"- The note uses only the 0.1 mV pair in R8 (`r6.s.diff_uv`). "
+            f"{len(small)}/{n} pairs qualify ({span(list(small.values()), 'µV')}). "
+            f"This term alone exceeds the R8 limit at {len(over)} points"
+            + (" (" + ", ".join(f"`{k}`" for k in over) + ")" if over else "") + ".",
+            f"- At 100 mV (`r6.b.diff_uv`), {len(big)}/{n} pairs qualify "
+            f"({span(list(big.values()), 'µV')}). This magnitude is larger "
+            f"at {sum(big[k] > small[k] for k in both)} of {len(both)} comparable points. "
+            "DR-0004 proposed using the larger magnitude."]
+
+
+def r9_summary(points: dict) -> list[str]:
+    # The first campaign's results predate the settling check. Even a stored
+    # pass cannot establish settled capacitance without those measurements.
+    rows = {k: p["r9"] for k, p in points.items()}
+    eligible = {k: b for k, b in rows.items()
+                if not b["unqualified"] and b["verdict"] in ("pass", "miss")
+                and g.have(b, "settling_ff", "graded_ff", "drift_bound_ff")
+                and all(g.have(b.get(pin, {}), "antiphase_ff", "common_ff") for pin in "pn")}
+    middle = [k for k in g.grid_keys() if g.split_key(k)[4] == 0.6]
+    verdicts = [eligible[k]["verdict"] for k in middle if k in eligible]
+    lines = ["## R9 input capacitance", "",
+             "The clock is low after three strobes. Both motions use the measured pin span. "
+             "Only qualified results with settling evidence enter these ranges.", "",
+             "| Common mode | Eligible whole sweeps | Larger pin, antiphase | Larger pin, common |",
+             "|---|---|---|---|"]
+    for vcm in ak.COMMON_MODES:
+        sweeps = [b for k, b in eligible.items() if g.split_key(k)[4] == vcm]
+        ranges = [span([max(b[pin][move] for pin in "pn") for b in sweeps], "fF")
+                  for move in ("antiphase_ff", "common_ff")]
+        lines.append(f"| {vcm:.3f} V | {len(sweeps)} | {ranges[0]} | {ranges[1]} |")
+    return lines + ["",
+                    f"At 0.600 V the note covers the whole sweep. Of {len(middle)} points, "
+                    f"{verdicts.count('pass')} pass, {verdicts.count('miss')} miss and "
+                    f"{len(middle) - len(verdicts)} have no verdict.",
+                    "",
+                    "At 0.500 and 0.700 V the note grades only the inner half of the "
+                    "same-direction sweep. That half was not measured separately, so "
+                    "neither common mode has an R9 verdict under the note."]
 
 
 def render(result: dict) -> str:
-    f = facts(result["points"])
-    n = len(result["points"])
+    points = result["points"]
     cid = result["campaign"]
-    same = "; ".join(f"{vcm:.3f} V: {lo:.2f} to {hi:.2f} fF" for vcm, (lo, hi) in f["r9_same"].items())
     return "\n".join([
         f"# Campaign `{cid}` against the consumer's bench note",
         "",
-        "GENERATED by `sim/kltsim/array_against_note.py`; append-only. It adds to "
-        f"[the campaign record]({cid}.md) and replaces none of it.",
+        "GENERATED by `sim/kltsim/array_against_note.py`. This adds to "
+        f"[the campaign record]({cid}.md) using its per-point results.",
         "",
-        f"**Why.** The consumer answered sg13cmos5l-sar-adc#32 in [a note]({NOTE}) "
-        "(`041685b`, `Status: proposed`, \"not a decision record\"). It merged at 18:56 UTC "
-        "on 2027-01-01, while this campaign was on the fleet, and was read after the "
-        "campaign record was written. It confirms the five readings put to it, adds to "
-        "them and corrects one. Nothing was rerun and nothing is regraded here. "
-        f"Every figure below comes from the {n} points of `results.json`.",
+        f"The [consumer’s proposed note]({NOTE}) agrees on full overdrive "
+        "(`min(a·VDD, 2c, 2(VDD − c))`, `a` = 0.851827). It also asks for history "
+        "at the first DAC step where a row misses. This campaign lacks that history.",
         "",
-        "| Point of the note | This campaign | Standing |",
-        "|---|---|---|",
-        "| Full overdrive `min(a·VDD, 2c, 2(VDD − c))`, `a` = 0.851827 | The same formula "
-        "and the same nine values | Agrees |",
-        "| R5 window: start of the rising ramp to the later output crossing | The same "
-        "| Agrees |",
-        "| R5 counts the drop across `R_s` | The pin node is read, nothing subtracted "
-        "| Agrees |",
-        "| R5 reference: each pin's own level at the start of the ramp | The programmed "
-        f"level. The pins are within {f['r5_start_uv']:.2f} µV of it at the start of the "
-        f"ramp, so no pin peak moves by more than {f['r5_shift_mv'] * 1e3:.2f} µV. From the "
-        f"pin's own start R5 is {f['r5_lo']['a']:.2f} to {f['r5_hi']['a']:.2f} mV at 0.1 mV "
-        f"and {f['r5_lo']['b']:.2f} to {f['r5_hi']['b']:.2f} mV at 100 mV; "
-        f"{f['r5_passes']} of {2 * n} runs pass | Differs; no value or verdict changes |",
-        "| R6 at 2.0 ns from the 50 % point; runs differ only in the earlier pulse; step "
-        "calibrated on the run without it; pin level of the run with it is not a "
-        "qualification | The same | Agrees |",
-        "| R6 for **both signs** of the next trial, each after full overdrive of the "
-        "other sign | Positive next trial after a negative decision only | **Half not "
-        "measured.** The netlist is run with mismatch off; that the other sign mirrors "
-        "this one is not shown |",
-        "| Only the 0.1 mV readings enter R8; 100 mV is reported beside them | DR-0004 "
-        "proposes the larger of the two. From the 0.1 mV pair alone the magnitude is "
-        f"{f['r6_small'][0]:.2f} to {f['r6_small'][1]:.0f} µV and is above the R8 limit on "
-        f"its own at {len(f['r6_over'])} points. The 100 mV reading is the larger at "
-        f"{f['r6_big_larger']} points, at most {f['r6_big_max']:.2f} µV | Differs. Both "
-        "values are in `results.json` (`r6.s.diff_uv`, `r6.b.diff_uv`); #26 takes the "
-        "first |",
-        "| The reading at the start of the next ramp is reported, not graded | Reported "
-        "(`diff_t0_uv`) | Agrees |",
-        "| R9: clock low, after strobes, ±50 mV about each common mode, `ΔV` the pin's "
-        "own change, both motions, larger graded | The same. The opposite-direction "
-        f"motion is the larger at {f['r9_anti_larger']} of {n} points: "
-        f"{f['r9_anti'][0]:.2f} to {f['r9_anti'][1]:.2f} fF | Agrees |",
-        "| R9 same-direction sweep at 0.50 and 0.70 V: grade only the half inside 0.50 "
-        "to 0.70 V, report the other half | The whole sweep is one number, "
-        f"{same}. The halves were not read separately | **Not measured** at 0.500 and "
-        "0.700 V. At 0.600 V the sweep stays inside and stands |",
-        "| Where a row misses, also run the history at the first DAC step `a·VDD/2`, "
-        "without a verdict | Not run. R5 misses at every point | **Not measured** |",
-        "",
-        "## What follows for each row",
-        "",
-        "- **R5.** Missed at every point under either reference.",
-        "- **R9.** Under the note the verdict is complete at 0.600 V "
-        f"({sum(g.split_key(k)[4] == 0.6 for k in result['points'])} points, all pass). At "
-        "0.500 and 0.700 V the opposite-direction motion passes and the graded half of "
-        "the same-direction sweep is missing, so the row is not complete there. The "
-        "whole-sweep figure above is not a substitute: the note's own example is a pin "
-        "that reads 90 fF over the whole sweep and 140 fF over the graded half.",
-        "- **R6.** One sign of two. The five points above the R8 limit are 0.1 mV "
-        "readings, so they stand under the note: "
-        + ", ".join(f"`{k}`" for k in f["r6_over"]) + ".",
-        "- The note's last section reasons that a reading at 2.0 ns can show when each "
-        "latch regenerates and not charge on the source. The two probes of this "
-        "campaign (`notes.md`) are a result for that at two points.",
-        "",
-        "The missing runs need a changed bench and a new campaign under a record that "
-        "takes the note in. This record does not stand in for them.",
-        "",
+        *r5_summary(points), "", *r6_summary(points), "", *r9_summary(points), "",
     ])
 
 

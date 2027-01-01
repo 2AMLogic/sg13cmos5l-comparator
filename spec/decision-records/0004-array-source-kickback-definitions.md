@@ -11,8 +11,9 @@
 - **Supersedes**: none
 
 This record was written before the first graded run of R5, R6 or R9, at commit
-`8523e3b`. One rule was changed after that run had been read. The change and
-its effect are in [Changed after the graded run](#changed-after-the-graded-run).
+`8523e3b`. The R6 qualification rule changed after the run, and review
+found that R9 lacked settling evidence. Both changes are described in
+[Changed after the graded run](#changed-after-the-graded-run).
 The campaign it governs is recorded under
 [`sim/array-source-kickback/`](../../sim/array-source-kickback/).
 
@@ -182,10 +183,24 @@ test reads it from the circuit file.
 - **Result.** For each pin and movement, charge into the pin divided by the
   measured change of pin voltage, averaged over the two directions. The
   ammeter sits between `C_s` and the pin, so no fixture capacitance is counted.
-- **Drift.** The charge that moves in 1 ns with no step is measured before and
-  after the steps. The larger, divided by the span, is the drift bound in fF.
-- **Verdict.** The largest of the four values against 100 fF: pass if value +
-  bound ≤ 100 fF, miss if value − bound > 100 fF, otherwise no verdict.
+- **Drift.** Measure the charge that moves in 1 ns with no step before and
+  after the steps. For each pin divide the larger magnitude by the smallest
+  absolute span of its four steps. Take the larger pin allowance in fF.
+- **Settling (proposed after review).** At each of the six endpoints from
+  21 through 26 ns, read the fixture ammeter and sample voltage and charge.
+  Sample voltage and charge again 0.4 ns earlier. On each pin, check the
+  two antiphase and two common steps separately before averaging. The change
+  in `ΔQ/ΔV` between the two sets of samples must be ≤ 1 fF. This compares
+  0.4 and 0.8 ns of dwell after each ramp. Also require
+  `max(|I_start|, |I_end|) × 1 ns / |ΔV|` ≤ 1 fF at the regular endpoints.
+  The 1 ns is the interval between readings. The proposed resolution is
+  1 % of the 100 fF limit. A missing check, zero span at either dwell, failed
+  decision or failed settling check leaves the point without a verdict.
+- **Verdict.** Add the largest of the settling checks to the drift allowance
+  for the margin. Compare the largest of the four averaged values to 100 fF.
+  Pass if value + margin ≤ 100 fF, miss if value − margin > 100 fF, otherwise
+  withhold the verdict. The checks test convergence over a finite interval.
+  They cannot rule out arbitrarily slow charge transfer.
 
 ### Control
 
@@ -225,6 +240,18 @@ A pass at the three common modes is not a pass for the range 0.50 to 0.70 V.
 
 ## Changed after the graded run
 
+### R9 settling
+
+The original campaign sampled each step 0.8 ns after its ramp and used
+only idle drift as the margin, with the first antiphase span as divisor.
+Idle current does not establish that a step response has settled. Neither
+the endpoint currents nor the shorter dwell readings were recorded.
+**All 270 R9 verdicts are withdrawn.** The proposed checks above apply to
+future runs. The [campaign clarification][correction] gives the evidence
+and explains how to replay the archived measurements.
+
+### R6 qualification
+
 The graded run's values had been read when this change was made. It is stated
 here so that a reader can judge it.
 
@@ -258,12 +285,12 @@ gives the figures.
 |---|---|---|---|
 | Full overdrive | The same formula and `a` | | None |
 | R5 window and the drop across `R_s` | The same | | None |
-| R5 reference | Each pin's own level at the start of the ramp | The programmed level | Pins are within 7 µV of the programme there. No value or verdict changes |
+| R5 reference | Each pin's own level at the start of the ramp | The programmed level | Pin peaks shift by up to 6.85 µV. The R5 verdicts are unchanged |
 | R6 pair, reading time, calibration, "with" arm | The same | | None |
 | R6 signs | Both signs of the next trial | Positive next trial only | The other sign is not measured |
 | R6 value for R8 | The 0.1 mV readings only | The larger of 0.1 mV and 100 mV | Both are recorded for each point. The two differ at 96 points, by at most 1.6 µV |
 | R9 state, span, motions | The same | | None |
-| R9 same-direction sweep at 0.50 and 0.70 V | Grade only the half inside 0.50 to 0.70 V | The whole sweep, 0.45 to 0.55 V and 0.65 to 0.75 V | The graded half is not measured. Under the note R9 is complete at 0.600 V only |
+| R9 same-direction sweep at 0.50 and 0.70 V | Grade only the half inside 0.50 to 0.70 V | The whole sweep, 0.45 to 0.55 V and 0.65 to 0.75 V | The graded half is missing. At 0.600 V the span matches, but all three common modes lack settling evidence |
 | History at the first DAC step | Run it beside full overdrive where a row misses, without a verdict | Not defined | Not measured |
 
 ## Alternatives considered
@@ -296,6 +323,7 @@ gives the figures.
 - Rows 9 and 10 keep their own fixtures, limits and records. Nothing here
   replaces them.
 
+[correction]: ../../sim/array-source-kickback/records/20270101-182110-83d5164-clarification.md
 [req]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/1d3a4500a5814abeda94577535379b8c8e37f38f/spec/comparator-requirement.md#L14-L57
 [adc-spec]: https://github.com/2AMLogic/sg13cmos5l-sar-adc/blob/1d3a4500a5814abeda94577535379b8c8e37f38f/spec/target-spec.md
 [pr28]: https://github.com/2AMLogic/sg13cmos5l-comparator/pull/28

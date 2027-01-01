@@ -10,6 +10,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import math
 import subprocess
 from pathlib import Path
 
@@ -42,12 +43,13 @@ def grid_keys(control: bool = False) -> list[str]:
 
 
 def values(envelope: dict) -> dict[str, dict]:
-    return {unit_key(c): {m["name"]: m.get("value") for m in c["measurements"]}
+    return {unit_key(c): {m["name"]: m.get("value") for m in c.get("measurements", [])
+                          if m.get("status") == "pass"}
             for c in envelope.get("corners", [])}
 
 
 def have(m: dict, *names: str) -> bool:
-    return all(m.get(n) is not None for n in names)
+    return all(m.get(n) is not None and math.isfinite(m[n]) for n in names)
 
 
 def moved(hi: float, lo: float) -> bool:
@@ -74,7 +76,7 @@ def applied(m: dict, key: str) -> list[str]:
         bad.append(f"common mode {m['vcm_meas']}")
     if abs(m["cs_pf"] - cs) > 1e-4:
         bad.append(f"C_s {m['cs_pf']} pF")
-    if m.get("vfs") is None or abs(m["vfs"] - ak.full_overdrive(vdd, vcm)) > 1e-5:
+    if not have(m, "vfs") or abs(m["vfs"] - ak.full_overdrive(vdd, vcm)) > 1e-5:
         bad.append(f"full overdrive {m.get('vfs')} V")
     return bad
 
@@ -89,7 +91,7 @@ def qualify(m: dict, arm: str, control: bool = False, pin_check: bool = True) ->
     bad = []
 
     def need(*names: str) -> bool:
-        missing = [n for n in names if m.get(n) is None]
+        missing = [n for n in names if not have(m, n)]
         if missing:
             bad.append("no value: " + ", ".join(missing))
         return not missing
@@ -157,7 +159,7 @@ def decision_ns(m: dict, arm: str) -> float | None:
 def peak(m: dict, stem: str) -> tuple[float, float, float] | None:
     """(largest magnitude, positive extreme, negative extreme) of a max/min pair."""
     hi, lo = m.get(f"{stem}_max"), m.get(f"{stem}_min")
-    if hi is None or lo is None:
+    if not have(m, f"{stem}_max", f"{stem}_min") or hi < lo:
         return None
     return max(abs(hi), abs(lo)), hi, lo
 
@@ -240,47 +242,82 @@ def r6_term(pairs: dict[str, dict]) -> float | None:
     return max((p["diff_uv"] for p in pairs.values()), key=abs)
 
 
+R9_MOVES = {"antiphase": (1, 2), "common": (4, 5)}
+R9_SETTLING_FF = 0.01 * ak.LIMIT_R9_FF   # proposed resolution, per direction
+
+
 def r9(m: dict) -> dict:
+    """Keep finite-time readings even when the settled load is unknown."""
+    bad = []
+    out: dict = {"unqualified": bad, "graded_ff": None, "drift_bound_ff": None,
+                 "settling_ff": None, "verdict": "no verdict"}
     names = [f"c_{q}{pin}_{k}" for q in "vq" for pin in "pn" for k in range(len(ak.T_R9))]
-    out: dict = {"unqualified": []}
     if not have(m, *names, "c_dout_end"):
-        out["unqualified"].append("no value")
-        out.update(graded_ff=None, drift_bound_ff=None, verdict="no verdict")
+        bad.append("no R9 reading or decision")
         return out
     if m["c_dout_end"] < 0.9:
-        out["unqualified"].append("the R9 arm did not decide at S3")
-    worst, bound = 0.0, 0.0
+        bad.append("the R9 arm did not decide at S3")
+    checks = [f"c_{probe}_{k}" for pin in "pn" for k in range(1, 7)
+              for probe in (f"v{pin}_early", f"q{pin}_early", f"i{pin}")]
+    evidence = have(m, *checks)
+    if not evidence:
+        bad.append("R9 settling unverified (missing endpoint current or shorter dwell)")
+
+    worst = drift_bound = settling = 0.0
     for pin in "pn":
         v = [m[f"c_v{pin}_{k}"] for k in range(8)]
-        q_in = [-m[f"c_q{pin}_{k}"] * 1e3 for k in range(8)]   # fC into the pin
+        q = [-m[f"c_q{pin}_{k}"] * 1e3 for k in range(8)]   # fC into the pin
+        idle = [q[1] - q[0], q[7] - q[6]]
+        readings = {"span_v": [min(v), max(v)], "drift_fc_per_ns": idle}
+        if evidence:
+            readings["endpoint_current_a"] = [m[f"c_i{pin}_{k}"] for k in range(1, 7)]
+        for move, steps in R9_MOVES.items():
+            caps, changes = [], []
+            for i in steps:
+                dv = v[i + 1] - v[i]
+                if not dv:
+                    bad.append(f"zero R9 span on {pin} {move} step {i}")
+                    return out
+                cap = (q[i + 1] - q[i]) / dv
+                caps.append(cap)
+                drift_bound = max(drift_bound, max(map(abs, idle)) / abs(dv))
+                if not evidence:
+                    continue
 
-        def cap(i: int) -> float:
-            return (q_in[i + 1] - q_in[i]) / (v[i + 1] - v[i])
-
-        # intervals: 0 none, 1 and 2 antiphase, 3 n alone, 4 and 5 common, 6 none
-        span = abs(v[2] - v[1])
-        drift = max(abs(q_in[1] - q_in[0]), abs(q_in[7] - q_in[6]))
-        out[pin] = {
-            "antiphase_ff": (cap(1) + cap(2)) / 2,
-            "common_ff": (cap(4) + cap(5)) / 2,
-            "antiphase_dq_fc": [q_in[2] - q_in[1], q_in[3] - q_in[2]],
-            "antiphase_dv_mv": [(v[2] - v[1]) * 1e3, (v[3] - v[2]) * 1e3],
-            "common_dq_fc": [q_in[5] - q_in[4], q_in[6] - q_in[5]],
-            "common_dv_mv": [(v[5] - v[4]) * 1e3, (v[6] - v[5]) * 1e3],
-            "span_v": [min(v), max(v)],
-            "drift_fc_per_ns": [q_in[1] - q_in[0], q_in[7] - q_in[6]],
-        }
-        worst = max(worst, out[pin]["antiphase_ff"], out[pin]["common_ff"])
-        bound = max(bound, drift / span)
-    out["graded_ff"], out["drift_bound_ff"] = worst, bound
-    if out["unqualified"]:
-        out["verdict"] = "no verdict"
-    elif worst + bound <= ak.LIMIT_R9_FF:
-        out["verdict"] = "pass"
-    elif worst - bound > ak.LIMIT_R9_FF:
-        out["verdict"] = "miss"
-    else:
-        out["verdict"] = "no verdict"
+                # Compare the individual directions before averaging. An idle
+                # interval on either side of the sweep cannot see a step tail.
+                early_dv = m[f"c_v{pin}_early_{i+1}"] - m[f"c_v{pin}_early_{i}"]
+                if not early_dv:
+                    bad.append(f"zero early R9 span on {pin} {move} step {i}")
+                    return out
+                early_dq = (m[f"c_q{pin}_early_{i}"] - m[f"c_q{pin}_early_{i+1}"]) * 1e3
+                change = abs(cap - early_dq / early_dv)
+                changes.append(change)
+                # Charge at the larger endpoint current for one step interval
+                # (1 ns), referred to this step's own span in fF.
+                current = max(abs(m[f"c_i{pin}_{k}"]) for k in (i, i + 1))
+                tail = current * 1e6 / abs(dv)
+                settling = max(settling, change, tail)
+                if max(change, tail) > R9_SETTLING_FF:
+                    bad.append(f"R9 settling failed on {pin} {move} step {i} "
+                               f"(dwell change {change:.3g} fF, endpoint {tail:.3g} fF)")
+            readings[f"{move}_ff"] = sum(caps) / 2
+            readings[f"{move}_dq_fc"] = [q[i + 1] - q[i] for i in steps]
+            readings[f"{move}_dv_mv"] = [(v[i + 1] - v[i]) * 1e3 for i in steps]
+            if evidence:
+                readings[f"{move}_dwell_change_ff"] = changes
+            worst = max(worst, readings[f"{move}_ff"])
+        out[pin] = readings
+    out.update(graded_ff=worst, drift_bound_ff=drift_bound,
+               settling_ff=settling if evidence else None)
+    if not bad:
+        margin = drift_bound + settling
+        if worst + margin <= ak.LIMIT_R9_FF:
+            out["verdict"] = "pass"
+        elif worst - margin > ak.LIMIT_R9_FF:
+            out["verdict"] = "miss"
+        else:
+            bad.append("R9 uncertainty overlaps the limit")
     return out
 
 
@@ -304,40 +341,59 @@ def control_expected(cs_pf: float) -> dict[str, float]:
     return exp
 
 
-#: which row each control quantity vouches for
-def control_row(name: str) -> str:
-    return "R6" if name.startswith("r6") else "R5"
-
-
 def check_control(m: dict, key: str) -> list[dict]:
-    """One line per control check of a unit: row, what, expected, measured, ok."""
+    """Exercise the same reductions and qualifications used on the DUT."""
     _, _, _, cs_pf, _ = split_key(key)
+    expected = control_expected(cs_pf)
     lines = []
-    for reason in applied(m, key):
-        lines.append({"row": "all", "what": "corner applied", "expected": None,
-                      "measured": reason, "ok": False})
-    for name, exp in control_expected(cs_pf).items():
-        got = m.get(name)
+
+    def compare(row: str, what: str, exp: float, got: float | None) -> None:
         ok = got is not None and abs(got - exp) <= ak.CTL_TOLERANCE * abs(exp)
-        lines.append({"row": control_row(name), "what": name, "expected": exp,
-                      "measured": got, "ok": ok})
-    for arm in ("a", "b", "ns", "nb", "wb"):
-        bad = qualify(m, arm, control=True)
-        lines.append({"row": "R5" if arm in ak.R5_ARMS else "R6",
-                      "what": f"{arm} qualifies", "expected": "qualified",
+        lines.append({"row": row, "what": what, "expected": exp, "measured": got, "ok": ok})
+
+    def check(row: str, what: str, bad: list[str]) -> None:
+        lines.append({"row": row, "what": what, "expected": "qualified",
                       "measured": "; ".join(bad) or "qualified", "ok": not bad})
+
+    check("all", "corner applied", applied(m, key))
+    for arm in ak.R5_ARMS:
+        block = r5(m, arm, control=True)
+        check("R5", f"{arm} qualifies", block["unqualified"])
+        for pin, extreme in (("p", "max"), ("n", "min")):
+            # The expected polarity names the card, but a larger opposite
+            # excursion must win just as it would on the DUT.
+            p = block.get(pin)
+            mv = max(p["pos_mv"], p["neg_mv"], key=abs) if p else None
+            for probe, value in (("gdep", mv), ("gq", p["signed_fc"] if p else None)):
+                name = f"{arm}_{probe}{pin}_{extreme}"
+                compare("R5", name, expected[name], None if value is None else value / 1e3)
+        name = f"{arm}_err_cap"
+        compare("R5", name, expected[name], m.get(name))
+
+    for pair, (with_arm, without_arm, _) in ak.R6_PAIRS.items():
+        block = r6(m, pair, control=True)
+        check("R6", f"{pair} pair qualifies", block["unqualified"])
+        for phase, field in (("t0", "diff_t0_uv"), ("cap", "diff_uv")):
+            name = f"r6{pair}_{phase}"
+            uv = block[field]
+            compare("R6", name, expected[name], None if uv is None else uv / 1e6)
+        for arm, scale in ((with_arm, 1 + ak.CTL_S2), (without_arm, 1)):
+            name = f"{arm}_err_cap"
+            compare("R6", name, scale * expected["a_err_cap"], m.get(name))
+
+    # Separately exercise the ±2 % rule even on the two exempt arms.
+    check("R6", "wb within 2 %", qualify(m, "wb", control=True))
     bad = qualify(m, "ws", control=True)
     refused = len(bad) == 1 and "pin differential off" in bad[0]
     lines.append({"row": "R6", "what": "ws is flagged for its pin differential only",
                   "expected": "flagged", "measured": "; ".join(bad) or "not flagged",
                   "ok": refused})
     cap = r9(m)
+    check("R9", "R9 qualifies", cap["unqualified"])
     for pin, exp in (("p", ak.CTL_CKP), ("n", ak.CTL_CKN)):
-        for move in ("antiphase_ff", "common_ff"):
-            got = cap.get(pin, {}).get(move)
-            ok = got is not None and abs(got - exp * 1e15) <= ak.CTL_TOLERANCE * exp * 1e15
-            lines.append({"row": "R9", "what": f"c {pin} {move}", "expected": exp * 1e15,
-                          "measured": got, "ok": ok})
+        for move in R9_MOVES:
+            name = f"{move}_ff"
+            compare("R9", f"c {pin} {name}", exp * 1e15, cap.get(pin, {}).get(name))
     return lines
 
 
@@ -386,7 +442,7 @@ def missing_unit(reason: str) -> dict:
     return {"r5": {arm: dict(none5) for arm in ak.R5_ARMS},
             "r6": {pair: dict(none6) for pair in ak.R6_PAIRS},
             "r9": {"unqualified": [reason], "graded_ff": None, "drift_bound_ff": None,
-                   "verdict": "no verdict"},
+                   "settling_ff": None, "verdict": "no verdict"},
             "r6_term_uv": None}
 
 
@@ -449,10 +505,10 @@ def unit_errors(envelope: dict) -> dict[str, str]:
     """Units that did not run to completion, with the first diagnostic."""
     out = {}
     for c in envelope.get("corners", []):
-        if c.get("status") in ("error", "inconclusive"):
+        if c.get("status") != "pass":
             codes = [d.get("code", "?") for d in c.get("diagnostics", [])
                      if d.get("severity") != "info"]
-            out[unit_key(c)] = ", ".join(codes) or c["status"]
+            out[unit_key(c)] = ", ".join(codes) or c.get("status") or "missing status"
     return out
 
 
@@ -465,45 +521,113 @@ def envelope_bytes(campaign: Path, run: str) -> bytes:
     return (campaign / f"{run}.envelope.json").read_bytes()
 
 
+def request_identity(request: dict) -> str:
+    """klt sim_netlist_identity.request_identity (e529ab2c), without a klt dependency.
+
+    The envelope identifies the measurement definition. The full request,
+    including the grid and execution options, is checked against the builder.
+    """
+    definition = {k: v for k, v in request.items()
+                  if k not in ("corners", "exclude", "backend", "remote", "batch")}
+    options = dict(definition.pop("options", {}))
+    options.pop("require_pdk_match", None)
+    if options:
+        definition["options"] = options
+    definition["measurements"] = [
+        {k: v for k, v in m.items() if k != "on_unreached"} for m in request["measurements"]]
+    canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
 def provenance(campaign: Path, run: str, envelope: dict) -> dict:
     env = envelope.get("environment", {})
+    control, tran = ak.RUNS[run]
+    body = (campaign / f"{run}.body.spice").read_bytes()
+    body_hash = hashlib.sha256(body).hexdigest()
+    if (body_hash != env.get("netlist_sha256")
+            or body != ak.body_for(run, control, ak.dut_mod.load()).encode()):
+        raise SystemExit(f"{run}: netlist does not match the bench and envelope")
+
+    raw_request = (campaign / f"{run}.request.json").read_bytes()
+    request = json.loads(raw_request)
+    # The only older request supported lacks the settling probes. Missing
+    # probes withhold R9 and still allow the original R5 and R6 to be checked.
+    if not any(request == ak.request_for(run, control, tran, settling=settling)
+               for settling in (True, False)):
+        raise SystemExit(f"{run}: request does not match the bench")
+    if request_identity(request) != env.get("request_identity"):
+        raise SystemExit(f"{run}: request identity does not match the envelope")
+
     remote = env.get("remote") or {}
-    blocks = [b for b in (remote.get("fleet") or [remote]) if b]
     pin = json.loads((ak.REPO / "sim" / "pdk.json").read_text())["revision"]
-    # A shard that never launched has no worker, so it carries no stamp; its
-    # units are reported as not run. Any worker that did run must be on the pin.
-    ran = [b for b in blocks if b.get("worker_environment")]
-    stamps = sorted({(b["worker_environment"].get("pdk") or {}).get("stamp_text") or "none"
-                     for b in ran})
-    if ran and stamps != [f"store:{pin}"]:
-        raise SystemExit(f"{run}: worker PDK stamp {stamps} is not the pinned revision {pin}")
-    blocks = ran
+    blocks = []
+    jobs = {}
+    stamps = set()
+    # klt leaves null fleet entries for refused launches. A resumed job
+    # can lack a launch timestamp, but must still carry its worker evidence.
+    fleet = remote.get("fleet")
+    if fleet is None:
+        fleet = [] if remote.get("unlaunched_shards") and not remote.get("job_id") else [remote]
+    for job in fleet:
+        if job is None or job.get("state") in ("unlaunched", "submitted"):
+            continue
+        job_id = job.get("job_id")
+        if not job_id or job_id in jobs:
+            raise SystemExit(f"{run}: missing or duplicate worker job ID")
+        worker = job.get("worker_environment") or {}
+        stamp = (worker.get("pdk") or {}).get("stamp_text")
+        if stamp != f"store:{pin}":
+            raise SystemExit(f"{run}: {job_id} worker PDK stamp {stamp!r} does not match {pin}")
+        if job.get("runner_netlist_closure") != [{"sha256": body_hash}]:
+            raise SystemExit(f"{run}: {job_id} worker netlist does not match the body")
+        jobs[job_id] = set(job.get("corner_ids", []))
+        stamps.add(stamp)
+        blocks.append(job)
+
+    remaining = set(grid_keys(control))
+    cards = {m["name"] for m in request["measurements"]}
+    for corner in envelope.get("corners", []):
+        key = unit_key(corner)
+        if key not in remaining:
+            raise SystemExit(f"{run}: duplicate or unexpected corner {key}")
+        remaining.remove(key)
+        if corner.get("status") != "pass":
+            continue   # unit_errors withholds these, including unlaunched units
+        assigned = jobs.get(corner.get("job_id"), set())
+        corner_id = corner.get("corner_id")
+        if not corner_id or corner_id not in assigned:
+            raise SystemExit(f"{run}: {key} has no matching stamped worker job")
+        assigned.remove(corner_id)  # a worker result can only be credited once
+        names = [m["name"] for m in corner.get("measurements", [])]
+        if len(set(names)) != len(names) or not set(names) <= cards:
+            raise SystemExit(f"{run}: duplicate or unexpected measurements at {key}")
     return {
-        "job_ids": [b.get("job_id") for b in blocks],
+        "job_ids": list(jobs),
         "unlaunched_shards": remote.get("unlaunched_shards", 0),
         "instance_types": sorted({str(b.get("instance_type")) for b in blocks}),
         "runner_klt_versions": sorted({str(b.get("runner_klt_version")) for b in blocks}),
         "client_klt_version": blocks[0].get("client_klt_version") if blocks else None,
-        "worker_pdk_stamps": stamps,
+        "worker_pdk_stamps": sorted(stamps),
         "engine_version": env.get("engine_version"),
         "models_lib_sha256": env.get("models_lib_sha256"),
         "netlist_sha256": env.get("netlist_sha256"),
-        "request_sha256": hashlib.sha256(
-            (campaign / f"{run}.request.json").read_bytes()).hexdigest(),
-        "envelope_sha256": hashlib.sha256(envelope_bytes(campaign, run)).hexdigest(),
+        "request_sha256": hashlib.sha256(raw_request).hexdigest(),
+        "request_identity": env["request_identity"],
         "units": envelope.get("corner_count"),
         "errored": envelope.get("errored"),
     }
 
 
-def grade(campaign: Path) -> int:
-    from kltsim import array_record
-    record = ak.EXPERIMENT / "records" / f"{campaign.name}.md"
-    if record.exists():
-        raise SystemExit(f"{record} exists; records are append-only")
-    env = {run: json.loads(envelope_bytes(campaign, run)) for run in ak.RUNS}
-    data = {run: values(env[run]) for run in ak.RUNS}
-    errors = {run: unit_errors(env[run]) for run in ak.RUNS}
+def evaluate(campaign: Path) -> dict:
+    """Recheck a campaign in memory without overwriting its original record."""
+    evidence, data, errors = {}, {}, {}
+    for run in ak.RUNS:
+        raw = envelope_bytes(campaign, run)
+        envelope = json.loads(raw)
+        evidence[run] = provenance(campaign, run, envelope)
+        evidence[run]["envelope_sha256"] = hashlib.sha256(raw).hexdigest()
+        data[run] = values(envelope)
+        errors[run] = unit_errors(envelope)
     for key in errors["array_control"]:
         data["array_control"].pop(key, None)
     invalid = control_failures(data["array_control"])
@@ -523,8 +647,9 @@ def grade(campaign: Path) -> int:
         "commit": subprocess.check_output(
             ["git", "-C", str(ak.REPO), "rev-parse", "HEAD"], text=True).strip(),
         "limits": {"r5_mv": ak.LIMIT_R5_MV, "r9_ff": ak.LIMIT_R9_FF,
+                   "r9_settling_ff": R9_SETTLING_FF,
                    "r8_sum_uv": {f"{k:.2f}": v for k, v in ak.LIMIT_R8_UV.items()}},
-        "provenance": {run: provenance(campaign, run, env[run]) for run in ak.RUNS},
+        "provenance": evidence,
         "control": {key: check_control(data["array_control"][key], key)
                     for key in grid_keys(control=True) if key in data["array_control"]},
         "control_invalidates": {f"{cs:.2f}/{vcm:.3f}": sorted(rows)
@@ -535,6 +660,15 @@ def grade(campaign: Path) -> int:
     notes = campaign / "notes.md"
     if notes.exists():
         result["notes"] = notes.read_text()
+    return result
+
+
+def grade(campaign: Path) -> int:
+    from kltsim import array_record
+    record = ak.EXPERIMENT / "records" / f"{campaign.name}.md"
+    if record.exists():
+        raise SystemExit(f"{record} exists; records are append-only")
+    result = evaluate(campaign)
     (campaign / "results.json").write_text(json.dumps(result, indent=1) + "\n")
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(array_record.render(result))

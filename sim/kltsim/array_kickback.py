@@ -20,10 +20,8 @@ record. Definitions and limits:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -102,7 +100,7 @@ def t(ns: float) -> str:
     return f"{ns:.6g}n"
 
 
-def measurement_cards(control: bool) -> list[dict]:
+def measurement_cards(control: bool, *, settling: bool = True) -> list[dict]:
     """The ``.meas`` cards. The control drops only the two that read latch
     nodes inside the DUT, which the stand-in does not have."""
     out: list[dict] = []
@@ -168,6 +166,13 @@ def measurement_cards(control: bool) -> list[dict]:
         for pin in "pn":
             add(f"c_v{pin}_{k}", f"find v(c{pin}) at={t(at)}", "V")
             add(f"c_q{pin}_{k}", f"find v(qc{pin}) at={t(at)}", "V")
+            # Endpoints 1..6 bracket the four graded motions. Read the same
+            # quantities 0.4 ns earlier and the fixture ammeter at the endpoint.
+            # The original campaign lacks these cards and cannot establish R9.
+            if settling and 1 <= k <= 6:
+                add(f"c_v{pin}_early_{k}", f"find v(c{pin}) at={t(at - 0.4)}", "V")
+                add(f"c_q{pin}_early_{k}", f"find v(qc{pin}) at={t(at - 0.4)}", "V")
+                add(f"c_i{pin}_{k}", f"find i(v.xfc{pin}.vk) at={t(at)}", "A")
     return out
 
 
@@ -224,7 +229,7 @@ def body_for(name: str, control: bool, dut: dut_mod.Dut) -> str:
         "", *dut.param_lines(), "", dut.netlist_bytes.decode(), circuit])
 
 
-def request_for(name: str, control: bool, tran: str) -> dict:
+def request_for(name: str, control: bool, tran: str, *, settling: bool = True) -> dict:
     pin = json.loads((REPO / "sim" / "pdk.json").read_text())
     corners = {
         "process": ["mos_tt"] if control else [f"mos_{p}" for p in PROCESSES],
@@ -241,7 +246,7 @@ def request_for(name: str, control: bool, tran: str) -> dict:
         "models": {"pdk": pin["pdk"], "lib": pin["model_lib"]},
         "corners": corners,
         "analysis": {"kind": "tran", "args": tran},
-        "measurements": measurement_cards(control),
+        "measurements": measurement_cards(control, settling=settling),
         "options": {
             "timeout_s": 300,
             "keep_artifacts": True,
@@ -263,6 +268,8 @@ RUNS = {
 
 
 def build(outdir: Path) -> int:
+    if (outdir / "results.json").exists():
+        raise SystemExit(f"{outdir} is already graded. Build in a new campaign directory.")
     outdir.mkdir(parents=True, exist_ok=True)
     dut = dut_mod.load()
     for name, (control, tran) in RUNS.items():

@@ -133,6 +133,18 @@ pins, output or sources fail a qualification check gets no verdict, whatever
 it measured. `results.json` holds every per-point value, including the signed
 R6 values that the R8 sum (#26) needs.
 
+Before grading, the requests and bodies must match the builder and the
+identities in the simulation envelopes. Every contributing corner must belong
+to a worker job with the matching body and pinned PDK stamp, including jobs
+kept by `--resume`. A shard that never launched contributes no values.
+
+For R9 the grader checks endpoint current and compares each direction at
+0.4 and 0.8 ns after the ramp. **The original campaign lacks these checks.
+All 270 R9 verdicts are withdrawn**, including the 90 at 0.600 V. See the
+[clarification](array-source-kickback/records/20270101-182110-83d5164-clarification.md)
+for the read-only replay and corrections to the two original records.
+Use a new campaign ID when building requests.
+
 The requests set no limits, so `klt sim` reports every unit as passed and
 exits zero. The verdicts are in the record.
 
