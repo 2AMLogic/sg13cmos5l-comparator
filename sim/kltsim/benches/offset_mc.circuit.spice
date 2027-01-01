@@ -1,0 +1,73 @@
+* ---- bench: offset_mc (whole-latch offset, one mismatch draw per sample) --
+*
+* TEMPLATE. sim/kltsim/offset.py fills the upper-case fields; the staircase, the
+* per-level reads and the sums below are generated from (span, step).
+*
+* Ported from sg13g2-comparator's klt sim offset_mc bench at d0e54c9
+* (sim/comparator-offset-cm-band/campaigns/20261009-5185f52/vcm-nom/
+* offset_cm.body.spice, itself a port of sim/comparator-offset-transient-mc).
+* Kept: one comparator_dut, the rising differential staircase with one
+* strobe per level (30 ns period, 10 ns high, 100 ps edges), the clock
+* scaled by the live supply node, one read of the held output per level,
+* the solver options. Changed for spec/target-spec.md row 4:
+*   - step and span are parameters (the sibling fixed 3 mV and +-48 mV);
+*   - 10 fF on doutb as well as dout;
+*   - vser, a source in series with vinp, for the known-offset control;
+*   - XPA/XPB, two equal transistors outside the DUT, for the control that
+*     two nominally equal devices draw different values;
+*   - transition and rail sums, so a draw with more than one transition or
+*     an undecided level is detected instead of being counted.
+*
+* The input seen by the DUT is v(ap) - v(an) = v(vd) + v_series. A draw
+* whose true offset is Vos flips at v(vd) = Vos - v_series, so a positive
+* v_series must LOWER the measured offset by the same amount.
+
+.options reltol=1e-4 vntol=1e-9 abstol=1e-13
+
+.param c_load=10f
+.param vcm_delta=@VCM_DELTA@
+.param v_series=@V_SERIES@
+
+vsup vdd 0 dc 1.2
+
+vcm cm 0 dc {dut_vcm+vcm_delta}
+vd   vd 0 pwl(
+@STAIRCASE@
++ )
+Eap  apx cm vd 0 0.5
+Ean  an  cm vd 0 -0.5
+vser ap  apx dc {v_series}
+
+vclku clku 0 pulse(0 1 10n 100p 100p 10n 30n)
+Bclk  clk  0 v = 'v(clku)*v(vdd)'
+
+ib   vdd ibn dc {dut_ib}
+Xa   ap an clk ibn dout doutb vdd 0 comparator_dut
+Cld  dout  0 {c_load}
+Cldb doutb 0 {c_load}
+
+Bdoutn doutn 0 v = 'v(dout)/v(vdd)'
+Bvdiff vdiff 0 v = 'v(ap)-v(an)'
+Btchk  tcheck 0 v = 'temper'
+
+* ---- pair probe: two equal devices, same terminals, separate ammeters ---
+vpg  pg  0 dc {dut_vcm}
+vpa  pda 0 dc {dut_vcm}
+vpb  pdb 0 dc {dut_vcm}
+XPA  pda pg 0 0 sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1
+XPB  pdb pg 0 0 sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1
+* current of XPB minus current of XPA, in amperes, read as a node voltage
+Bpair pdi 0 v = 'i(vpa)-i(vpb)'
+
+* The request sets options.save_mode "netlist": only these are kept. Every
+* measurement reads one of them directly (a par('...') expression would need
+* ngspice's internal node saved as well).
+.save v(doutn) v(vdiff) v(vdd) v(cm) v(tcheck) v(ibn) v(pdi)
+
+* ---- one read of the held output per level, 3 ns before the level ends --
+@LEVEL_READS@
+
+* ---- sums over the levels, in chunks ------------------------------------
+* hs: levels reading high. ts: |change| between neighbouring levels (1 for
+* one transition). rs: d*(1-d), zero when every level sits on a rail.
+@LEVEL_SUMS@

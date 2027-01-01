@@ -1,0 +1,190 @@
+# `sim/comparator-offset-transient-mc/`
+
+Input-referred offset of the whole latch (`comparator_dut`, real clock), by
+Monte Carlo over transistor mismatch. It measures
+[row 4](../../spec/target-spec.md#offset-row-4) of the target specification,
+as that row reads at commit `0f03937` (proposed, not ratified).
+
+Ported from `sg13g2-comparator` at `d0e54c9`: the staircase bench of its
+`sim/comparator-offset-transient-mc/`, in the `klt sim` form of its
+`sim/comparator-offset-cm-band/`. Builder and reducer:
+[`sim/kltsim/offset.py`](../kltsim/offset.py). Circuit template:
+[`sim/kltsim/benches/offset_mc.circuit.spice`](../kltsim/benches/offset_mc.circuit.spice).
+
+Everything under "Rules fixed before the first run" was committed before any
+campaign was submitted. A later change to one of them is a new section with a
+date and a reason; the old text stays.
+
+## Bench
+
+- One `comparator_dut` from `design/comparator.spice`, 20 µA into `ibias`,
+  10 fF on `dout` and on `doutb`.
+- Clock of row 2: 30 ns period, 10 ns high, 100 ps edges, swinging to the
+  supply.
+- Differential input `vinp − vinn`: a rising staircase, one level per clock
+  period, so one decision per level. The input settles 10 ns before each
+  strobe. The held output is read once per level, 7 ns after the clock falls.
+- Span −30 mV to +30 mV. Step 0.5 mV. 121 levels, 3.63 µs per draw.
+- Each draw is one `klt sim` Monte Carlo sample: one ngspice process, one set
+  of mismatch values, one staircase.
+
+What comes back for each draw: the number of levels that read high, the number
+of transitions between neighbouring levels, a sum that is zero when every level
+sits on a rail, the first and last level, the input actually applied at the
+first and last level, supply, temperature, common mode, and the current
+difference of two equal probe transistors (below).
+
+## Rules fixed before the first run
+
+### Statistic and verdict
+
+Row 4 as written. A draw's offset lies between the last level that reads low
+and the first that reads high; its midpoint is recorded and `h = step/2`. With
+μ and σ_raw the mean and the sample standard deviation (N − 1) of the 200
+midpoints and `e = h·√(200/199)`:
+
+```
+L = max(0, |μ| − h) + 3·max(0, σ_raw − e)
+U = |μ| + h + 3·(σ_raw + e)
+```
+
+A point passes a limit if `U ≤ limit` and misses it if `L > limit`. Limits:
+15 mV (target) and 8 mV (stretch). No step correction is subtracted. At a
+0.5 mV step, U exceeds `|μ| + 3σ_raw` by 1.00 mV.
+
+The 95 % interval on σ_raw is the two-sided chi-square interval with 199
+degrees of freedom (0.911·σ_raw to 1.109·σ_raw). It assumes independent normal
+draws and does not include the staircase resolution, which L and U carry.
+
+### A draw that does not count
+
+A draw has no interval, and is listed by sample index and seed, if any of
+these holds:
+
+| status | meaning |
+|---|---|
+| `failed` | ngspice returned no value for a measurement (abort, timeout, lost job) |
+| `edge_all_low`, `edge_all_high` | no level, or every level, read high: the offset is outside the span |
+| `multiple_transitions` | more than one change between neighbouring levels |
+| `undecided_level` | a count is more than 0.02 from an integer, or the rail sum exceeds 0.05 |
+| `inverted` | one transition, but from high to low |
+
+Nothing replaces such a draw. A point with fewer than 200 usable draws has no
+verdict. Its statistics are still printed, marked incomplete.
+
+### Seed
+
+`monte_carlo.seed = 20260916` at every point, `vary: mismatch`,
+`seed_scope: shared`. Row 4 says `setseed 20260916` at every point, which is
+one ngspice process drawing 200 times from one stream. `klt sim` runs each draw
+in its own process and derives that process's `.options seed=` from the base
+seed and the sample index. With `shared` scope the derived seed does not depend
+on the grid point or on how the grid is split into requests, so draw *k* has
+the same seed at every point, in every control and in every rerun. This is the
+closest `klt sim` form of the row's rule; it is not the literal `setseed` loop,
+and the record says so.
+
+### Declared resolution
+
+The bench's declared voltage resolution is **0.5 mV**, its starting step. The
+known-offset control below is what shows that the staircase resolves one step:
+it is run at 0.5 mV. No finer step has a control, so none is declared. Under
+row 4's resolution rule the next step, 0.25 mV, is below that resolution. A
+point that neither passes nor misses a limit at 0.5 mV is therefore recorded as
+**resolution-limited**, with no verdict against that limit, and is not rerun.
+A later record may declare a finer resolution with its own control.
+
+### Controls
+
+| control | run | passes when |
+|---|---|---|
+| Mismatch off | `ctl_mmoff`: the same body with every `mm_ok=1` replaced by `mm_ok=0`, same `mos_<corner>_mismatch` sections, same base seed, draws 0–19 at each of the 45 points | every draw is usable, σ_raw = 0, all 20 draws of a point return identical values, the probe difference is exactly 0, the 20 seeds differ from each other and equal the main run's seeds for draws 0–19 |
+| Mismatch on | the main run | σ_raw > 0 at the point, and the probe difference is nonzero in every draw and differs between draws |
+| Known offset | `ctl_series`: +0.5 mV in series with `vinp`, at `tt`, 27 °C, 1.20 V, the same 200 seeds as the main run there | all 200 draws pair with the main run, and the mean midpoint moves by −0.500 mV within ±0.010 mV |
+| Transistor cards | every body before it is submitted and again when it is reduced | no transistor card lacks `mm_ok=1` (`mm_ok=0` for `ctl_mmoff`), and the sha256 of the checked body equals the netlist hash in the returned envelope |
+
+The mismatch-off control uses 20 draws, not 200. With mismatch off the draws
+differ only in seed, so 20 different seeds giving one result show what 200
+would. The count is a cost choice and is stated in the record.
+
+**Probe.** `XPA` and `XPB` are two `sg13_lv_nmos` of the input pair's size
+outside the DUT, with the same gate, drain and source voltages and separate
+ammeters. `pair_di_a` is the difference of their drain currents. They carry
+`mm_ok` like every other card.
+
+**Direction of the known offset.** The DUT sees `v(vd) + 0.5 mV`. A draw with
+true offset Vos flips when `v(vd) = Vos − 0.5 mV`, so the measured offset must
+fall by 0.5 mV. The tolerance allows four draws in 200 to move by 0 or 2
+levels.
+
+A point is graded only if the transistor-card check passes for its part and
+its mismatch-off and mismatch-on controls pass. The known-offset control is
+run at one point and stands for the bench.
+
+### 0.550 V and 0.650 V
+
+A separate sensitivity study. Row 3's range stays open and nothing here claims
+a range.
+
+- **Corners.** The three grid points with the largest U at 0.600 V in the main
+  run, and `ff_125c_1.08v` if it is not among them (the sibling's binding
+  corner at both 0.55 V and 0.65 V). A tie at third place takes both. Only
+  complete points are ranked.
+- **Run.** The same body with `vcm_delta = −50 mV` and `+50 mV`, 200 draws,
+  the same seeds, 0.5 mV step.
+- **Pass.** Each point at each common mode is graded by the rule above. The
+  study passes the 15 mV target if every selected point has `U ≤ 15 mV` at
+  both 0.550 V and 0.650 V with 200 usable draws. It misses if any has
+  `L > 15 mV`. Otherwise it has no verdict. The 8 mV stretch is reported the
+  same way.
+- **Also reported.** The draw-by-draw change of the midpoint against 0.600 V.
+  It is not graded.
+
+### Reruns
+
+A point left without a verdict by a failed or edge draw may be run again as a
+whole: all 200 draws, the same seeds, one stated change (a wider span, or a
+smaller maximum time step). The rerun is a separate part with its own table.
+It is never merged into the first population, and the first result stays.
+
+### Where the raw data goes
+
+| what | where |
+|---|---|
+| bodies, requests, batch receipts (job ids) | git, `campaigns/<id>/` |
+| one row per draw: point, sample index, seeds, status, midpoint, every returned value | git, `campaigns/<id>/samples.csv` |
+| per-point statistics and control results | git, `campaigns/<id>/summary.json` |
+| full `klt sim` envelopes, gzip'd | fleet artifact store; `campaigns/<id>/manifest.json` names each by sha256 |
+| per-draw decks and ngspice logs (the 121 level reads of every draw), one `tar.gz` per part | fleet artifact store, same manifest |
+
+The sibling's 200-draw campaign produced 61.7 MB of logs. None of that goes
+into git here. `artifacts/` under a campaign is ignored.
+
+## Run
+
+From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
+main run is 9,000 draws and the fleet's whole-job limit is 3,600 s, so each
+part is split into jobs of 300 draws.
+
+```sh
+source sim/env.sh
+C=sim/comparator-offset-transient-mc/campaigns/<id>
+python3 sim/kltsim/offset.py build $C main controls
+(cd $C && for r in *.request.json; do n=${r%.request.json}
+  klt sim $r --backend batch --require-pdk-match --max-units-per-job 300 \
+    --wait-for-capacity 600 -o artifacts/$n --report-out $n.envelope.json
+done)
+python3 sim/kltsim/offset.py reduce $C --tables $C/tables.md
+python3 sim/kltsim/offset.py build $C cm --points <ids from the corner rule>
+```
+
+`klt sim` exits nonzero when a draw fails its transition or rail gate. That is
+a listed draw, not a failed run. `build` refuses to overwrite a part.
+
+```sh
+python3 -m unittest discover -s sim/tests -p 'test_offset_mc.py'   # no PDK needed
+```
+
+## Records
+
+See [`records/`](records/).

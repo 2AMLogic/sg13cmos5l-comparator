@@ -1,0 +1,237 @@
+"""The offset Monte Carlo bench: staircase, card check, statistic, reducer. No PDK needed."""
+
+import hashlib
+import json
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+
+from harness import dut  # noqa: E402
+from kltsim import offset  # noqa: E402
+
+
+def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True) -> None:
+    """An envelope for a built part, with each draw's true offset from ``vos_mv``."""
+    req = json.loads((campaign / f"{name}.request.json").read_text())
+    bench = req["_bench"]
+    body = (campaign / f"{name}.body.spice").read_bytes()
+    corners = req["corners"]
+    if "units" in corners:
+        grid = [(u["process"], u["supply_v"]["vsup"], u["temperature_c"]) for u in corners["units"]]
+    else:
+        grid = [(p, v, t) for p in corners["process"] for v in corners["supply_v"]["vsup"]
+                for t in corners["temperature_c"]]
+    out = []
+    for proc, supply, temp in grid:
+        for k in range(req["monte_carlo"]["n"]):
+            true_uv = vos_mv(proc, supply, temp, k) * 1000 - bench["series_uv"]
+            levels = offset.levels_uv(bench["span_uv"], bench["step_uv"])
+            high = sum(1 for lv in levels if lv > true_uv)
+            values = {"highcount": float(high), "ntrans": 1.0 if 0 < high < len(levels) else 0.0,
+                      "rail_err": 1e-6, "d_first": 0.0, "d_last": 1.0, "vos_mv": 0.0,
+                      "pair_di_a": (1e-7 * (k + 1) if pair else 0.0), "vdiff_first_v": -0.03,
+                      "vdiff_last_v": 0.03, "vdd_meas": supply, "temp_meas": temp,
+                      "vcm_meas": 0.6, "vbias_v": 0.31}
+            failed = (proc, supply, temp, k) in drop
+            out.append({
+                "process": proc, "supply_v": {"vsup": supply}, "temperature_c": temp,
+                "status": "error" if failed else "pass", "runtime_s": 1.0,
+                "monte_carlo": {"sample_index": k, "seed": 1000 + k, "mismatch_seed": 5000 + k},
+                "diagnostics": [{"code": "timestep_too_small"}] if failed else [],
+                "measurements": [{"name": n, "value": None if failed else v}
+                                 for n, v in values.items()],
+            })
+    env = {"status": "pass", "corners": out, "environment": {
+        "netlist_sha256": hashlib.sha256(body).hexdigest(), "engine_version": "47",
+        "monte_carlo": {"seed_scope": "shared"}, "remote": {"job_id": f"klt-sim-{name}"}}}
+    (campaign / f"{name}.envelope.json").write_text(json.dumps(env))
+
+
+class StaircaseTest(unittest.TestCase):
+    def test_levels(self):
+        lv = offset.levels_uv(30_000, 500)
+        self.assertEqual((len(lv), lv[0], lv[60], lv[-1]), (121, -30_000, 0, 30_000))
+        self.assertEqual({b - a for a, b in zip(lv, lv[1:])}, {500})
+        with self.assertRaises(ValueError):
+            offset.levels_uv(30_000, 700)
+
+    def test_circuit_has_one_read_per_level(self):
+        text, info = offset.circuit(30_000, 500)
+        self.assertNotIn("@", text.split("vsup vdd", 1)[1])
+        self.assertEqual(text.count("@"), 0)
+        self.assertEqual(info["levels"], 121)
+        self.assertEqual(sum(line.startswith(".meas tran d") for line in text.splitlines()), 121)
+        self.assertIn("+ 1800.0000n 0u 1829.8000n 0u", text)
+        self.assertIn(".meas tran d60 find v(doutn) at=1827.0000n", text)
+        self.assertIn("Cldb doutb 0 {c_load}", text)
+        # every level and every neighbouring pair is summed exactly once
+        sums = "\n".join(line for line in text.splitlines() if line.startswith(".meas tran hs"))
+        self.assertEqual(sorted(int(t[1:]) for t in sums.replace("'", "+").split("+")
+                                if t[:1] == "d" and t[1:].isdigit()), list(range(121)))
+        self.assertEqual(text.count("abs(d"), 120)
+
+    def test_series_and_common_mode_fields(self):
+        text, _ = offset.circuit(30_000, 500, vcm_delta_uv=-50_000, series_uv=500)
+        self.assertIn(".param vcm_delta=-50000u", text)
+        self.assertIn(".param v_series=500u", text)
+
+
+class CardCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.dut = dut.load()
+
+    def test_every_card_carries_the_switch(self):
+        for mm_ok in (1, 0):
+            text, info = offset.body("t", self.dut, mm_ok=mm_ok, span_uv=30_000, step_uv=500)
+            cards = offset.mos_cards(text)
+            self.assertEqual(info["mos_cards"], len(cards))
+            self.assertEqual(len(cards), 34)  # 32 in design/comparator.spice + 2 probes
+            self.assertEqual({value for _, _, value in cards}, {str(mm_ok)})
+
+    def test_refuses_a_card_without_it(self):
+        text, _ = offset.body("t", self.dut, mm_ok=1, span_uv=30_000, step_uv=500)
+        card = "XM1 np vinp tail vss sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1"
+        self.assertEqual(text.count(card), 1)
+        for bad in (text.replace(card, card[:-len(" mm_ok=1")]),
+                    text.replace(card, card[:-1] + "0"),
+                    text + "\nM9 a b c d sg13g2_lv_nmos_psp w=1u l=1u\n",
+                    "* nothing here\n"):
+            with self.assertRaises(SystemExit):
+                offset.check_mm_ok(bad, 1)
+
+
+class StatisticTest(unittest.TestCase):
+    def test_spec_example(self):
+        b = offset.bounds_mv([-1.5] * 100 + [1.5] * 100, 3)
+        self.assertEqual([round(b["L_mv"], 2), round(b["U_mv"], 2)], [0.0, 10.52])
+
+    def test_chi_square_interval(self):
+        self.assertAlmostEqual(offset.chi2_ppf(0.025, 199), 161.826, places=2)
+        self.assertAlmostEqual(offset.chi2_ppf(0.975, 199), 239.960, places=2)
+        self.assertAlmostEqual(offset.chi2_ppf(0.95, 10), 18.307, places=3)
+        lo, hi = offset.sigma_ci95(1.0, 200)
+        self.assertAlmostEqual(lo, 0.9107, places=4)
+        self.assertAlmostEqual(hi, 1.1089, places=4)
+
+    def test_verdict(self):
+        s = {"L_mv": 6.0, "U_mv": 9.0, "sigma_raw_mv": 2.0}
+        self.assertEqual(offset.verdict(s, 15.0, 500), "pass")
+        self.assertEqual(offset.verdict(s, 5.0, 500), "miss")
+        self.assertEqual(offset.verdict(s, 8.0, 500), "resolution-limited")
+        self.assertEqual(offset.verdict(s, 8.0, 1000), "unresolved (halve step)")
+        self.assertEqual(offset.verdict(None, 15.0, 500), "no verdict (incomplete)")
+        zero = {"L_mv": 0.0, "U_mv": 1.0, "sigma_raw_mv": 0.0}
+        self.assertEqual(offset.verdict(zero, 15.0, 500), "resolution-limited")
+        self.assertEqual(offset.verdict(zero, 15.0, 500, mismatch_on=False), "pass")
+
+    def test_classify(self):
+        ok = {"highcount": 54.0, "ntrans": 1.00005, "rail_err": -7.7e-6, "d_first": 3e-7, "d_last": 1.0}
+        self.assertEqual(offset.classify(ok, 121, 30_000, 500), ("ok", 3.25))
+        cases = {
+            "failed": {**ok, "ntrans": None},
+            "edge_all_low": {**ok, "highcount": 0.0, "ntrans": 0.0},
+            "edge_all_high": {**ok, "highcount": 121.0, "ntrans": 0.0},
+            "multiple_transitions": {**ok, "ntrans": 3.0},
+            "undecided_level": {**ok, "highcount": 53.6},
+            "inverted": {**ok, "d_first": 1.0, "d_last": 0.0},
+        }
+        for want, meas in cases.items():
+            self.assertEqual(offset.classify(meas, 121, 30_000, 500), (want, None))
+        self.assertEqual(offset.classify({**ok, "rail_err": 0.2}, 121, 30_000, 500)[0],
+                         "undecided_level")
+
+
+class RequestTest(unittest.TestCase):
+    def test_parts(self):
+        parts = {p["name"]: p for p in offset.plan(["main", "controls"], [], 500, 30_000, "")}
+        self.assertEqual(sorted(parts), ["ctl_mmoff", "ctl_series", "main.ff", "main.fs",
+                                         "main.sf", "main.ss", "main.tt"])
+        self.assertEqual(parts["main.tt"]["corners"]["process"], ["mos_tt_mismatch"])
+        self.assertEqual(len(parts["ctl_mmoff"]["corners"]["process"]), 5)
+        self.assertEqual((parts["ctl_mmoff"]["mm_ok"], parts["ctl_mmoff"]["n"]), (0, 20))
+        cm = offset.plan(["cm"], ["ff_125c_1.08v"], 500, 30_000, "")
+        self.assertEqual([p["vcm_delta_uv"] for p in cm], [-50_000, 50_000])
+        self.assertEqual(cm[0]["corners"]["units"][0],
+                         {"process": "mos_ff_mismatch", "temperature_c": 125, "supply_v": {"vsup": 1.08}})
+        with self.assertRaises(SystemExit):
+            offset.parse_point("tt_27c_1.10v")
+
+    def test_request(self):
+        _, info = offset.circuit(30_000, 500)
+        req = offset.request("b.spice", info, offset.grid(["tt"]), n=200, span_uv=30_000,
+                             step_uv=500, series_uv=0, meta={"role": "main", "mm_ok": 1})
+        self.assertEqual(req["monte_carlo"], {"n": 200, "seed": 20260916, "vary": "mismatch",
+                                              "seed_scope": "shared"})
+        self.assertEqual(req["analysis"]["args"], "100p 3630n")
+        vos = next(m for m in req["measurements"] if m["name"] == "vos_mv")["spice"]
+        self.assertIn("(-30000+(121-highcount-0.5)*500)*1e-3", vos)
+        self.assertEqual(req["options"]["save_mode"], "netlist")
+
+
+class ReduceTest(unittest.TestCase):
+    def build(self, tmp):
+        campaign = Path(tmp) / "c"
+        offset.build(campaign, ["main", "controls"], [], 500, 30_000, "", "")
+        rng = random.Random(1)
+        draws = [rng.gauss(0.1, 3.0) for _ in range(200)]
+        return campaign, lambda proc, supply, temp, k: draws[k]
+
+    def test_controls_and_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            drop = {("mos_tt_mismatch", 1.08, -40, 7)}
+            fake_envelope(campaign, "main.tt", vos, drop=drop)
+            fake_envelope(campaign, "ctl_series", vos)
+            fake_envelope(campaign, "ctl_mmoff", lambda *a: 0.0, pair=False)
+            s = offset.reduce(campaign)
+            self.assertEqual(sorted(s["parts_without_envelope"]),
+                             ["main.ff", "main.fs", "main.sf", "main.ss"])
+            pts = s["points"]["main.tt"]
+            self.assertEqual(len(pts), 9)
+            short = pts["tt_-40c_1.08v"]
+            self.assertEqual((short["usable"], short["failed"], short["complete"]), (199, 1, False))
+            self.assertEqual(short["verdict"]["target"], "no verdict (incomplete)")
+            self.assertEqual(short["unusable_draws"][0]["sample_index"], 7)
+            full = pts["tt_27c_1.20v"]
+            self.assertTrue(full["complete"])
+            self.assertEqual(full["verdict"]["target"], "pass")
+            self.assertAlmostEqual(full["stats"]["U_mv"] - full["stats"]["L_mv"],
+                                   2 * 0.25 * (1 + 3 * (200 / 199) ** 0.5), places=9)
+            series = s["controls"]["series"]["ctl_series"]["tt_27c_1.20v"]
+            self.assertEqual(series["shift_counts_mv"], {"-0.500": 200})
+            self.assertTrue(series["pass"])
+            off = s["controls"]["mismatch_off"]
+            self.assertEqual(len(off), 45)
+            self.assertTrue(all(v["pass"] for k, v in off.items() if k.startswith("tt_")))
+            self.assertTrue(off["tt_27c_1.20v"]["seeds_equal_main"])
+            self.assertFalse(off["ff_27c_1.20v"]["seeds_equal_main"])  # main.ff not returned
+            self.assertTrue(s["controls"]["mismatch_on"]["tt_27c_1.20v"]["pass"])
+            self.assertTrue(all(i["body_is_what_ran"] for i in s["parts"].values()))
+            text = offset.tables(s)
+            self.assertIn("| `tt_-40c_1.08v` | 200 | 199 | 1 |", text)
+            self.assertIn("timestep_too_small", text)
+            rows = (campaign / "samples.csv").read_text().splitlines()
+            self.assertEqual(len(rows), 1 + 9 * 200 + 200 + 45 * 20)
+
+    def test_changed_body_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            fake_envelope(campaign, "main.tt", vos)
+            body = campaign / "main.tt.body.spice"
+            body.write_text(body.read_text() + "* edited after the run\n")
+            self.assertFalse(offset.reduce(campaign)["parts"]["main.tt"]["body_is_what_ran"])
+
+    def test_build_does_not_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, _ = self.build(tmp)
+            with self.assertRaises(SystemExit):
+                offset.build(campaign, ["controls"], [], 500, 30_000, "", "")
+
+
+if __name__ == "__main__":
+    unittest.main()

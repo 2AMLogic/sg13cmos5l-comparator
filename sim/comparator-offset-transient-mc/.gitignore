@@ -1,0 +1,7 @@
+# per-draw decks, logs and full envelopes: fleet artifact store (README)
+campaigns/*/artifacts/
+campaigns/*/*.envelope.json
+campaigns/*/*.envelope.json.gz
+campaigns/*/*.tar.gz
+campaigns/*/*.out
+campaigns/*/*.err
