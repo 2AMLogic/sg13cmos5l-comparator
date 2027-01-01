@@ -1,8 +1,14 @@
 # Topology comparison (issue #5)
 
-Three circuits run through the same benches: the bound latch
-(`sim/dut.json`), a double-tail latch and a static preamplifier ahead of the
-bound latch (`design/candidates/`, bound by `sim/candidates/*.dut.json`).
+Three circuits run through the same benches: the latch baseline, a
+double-tail latch and a static preamplifier ahead of that latch
+(`design/candidates/`). Each is bound by a file in `sim/candidates/`.
+
+**The baseline is the latch before DR-0005**: one finger per device, no
+junction geometry, pinned in [`netlists/`](netlists/README.md). The study was
+run before `sim/dut.json` was bound to the finger-and-junction netlist, and
+the two candidates have the same one-finger treatment. Nothing here was run on
+the netlist of DR-0005.
 Results are in `records/`; the decision is
 [DR-0004](../../spec/decision-records/0004-topology-comparison.md).
 
@@ -146,9 +152,10 @@ sibling's calibration.
 source sim/env.sh
 python3 design/netlist.py --candidate doubletail --check
 python3 sim/kltsim/topology.py headroom sim/topology-comparison/headroom
-python3 sim/kltsim/topology.py calibrate --dut sim/dut.json \
+python3 sim/kltsim/topology.py calibrate --dut sim/candidates/baseline.dut.json \
     --decision-nodes x1.ln,x1.lp --out <file>
-python3 sim/kltsim/topology.py allocate --dut sim/dut.json --calibration <file>
+python3 sim/kltsim/topology.py allocate --dut sim/candidates/baseline.dut.json \
+    --calibration <file>
 python3 sim/kltsim/topology.py build <campaign>/<circuit> --dut <binding> \
     --points three --runs regeneration,kickback,noise,noise_zero,noise_activity
 (cd <campaign>/<circuit> && klt sim <run>.request.json --backend batch \

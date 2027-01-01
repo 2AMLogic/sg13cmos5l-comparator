@@ -17,7 +17,7 @@ graded against `spec/target-spec.md` as it stands. Issue
    returned; the other 30 have no noise value yet.
 2. **It is a candidate, not the bound design.** `sim/dut.json` still names
    the latch. Before the preamplifier can replace it, it needs fingers and
-   junction geometry by the method of issue #4, offset with mismatch on, and
+   junction geometry by the method of DR-0005, offset with mismatch on, and
    the input common-mode range. None of that is done here.
 3. **The double-tail latch is dropped.** It keeps the input stage and so
    keeps the kickback: 23.1 to 31.8 fC against the baseline's 23.5 to
@@ -44,7 +44,7 @@ geometry:
 
 | Circuit | Netlist | What changes |
 |---|---|---|
-| baseline | `design/comparator.spice` | nothing: the bound latch of DR-0002 |
+| baseline | `sim/topology-comparison/netlists/baseline.spice` | nothing: the latch of DR-0002 as it was before DR-0005, one finger per device |
 | double-tail | `design/candidates/doubletail.spice` | the input stage no longer feeds the latch sources; its drains gate a second, separately clocked latch |
 | preamplifier | `design/candidates/preamp.spice` | an always-on differential pair with triode PMOS loads drives the unchanged latch |
 
@@ -259,7 +259,14 @@ yet a row 5 pass, for the reasons in the section above.
 ## What is not shown
 
 - **Fingers and junctions.** All three netlists are `ng=1` without junction
-  geometry. No timing figure here grades a timing row. The preamplifier
+  geometry. No timing figure here grades a timing row. While this study ran,
+  DR-0005 drew the latch core with fingers and junctions and bound that
+  netlist in `sim/dut.json`. It reports 1.551 ns for the slower 50 mV decision
+  at ss / −40 °C / 1.32 V with devices alone, over the 1.5 ns limit. The
+  baseline here is the latch before that change, pinned in
+  `sim/topology-comparison/netlists/`, and the regeneration bench used here
+  times the rising output only. None of the three circuits carries the cost
+  DR-0005 measured. The preamplifier
   drives the latch input pair's gate capacitance with 0.1 to 0.2 mS of load
   conductance, and drawn junctions on `pop`/`pon` will slow it.
 - **Offset.** Not run. Mismatch is off in every run here. The preamplifier

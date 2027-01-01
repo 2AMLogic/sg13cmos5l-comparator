@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Regenerate ``design/comparator.spice`` from the xschem sources in ``design/``.
+"""Regenerate the grouped schematic and per-finger DUT from xschem.
 
-The schematics are the source of record; ``design/comparator.spice`` is a
-DERIVED artefact that must be regenerated (and re-committed) on every design
-change.  ``CLAUDE.md``'s bar for this repo is "committed schematic sources (or
-generator) plus the derived netlist, regenerated on design change" -- this
-script is what makes the second half of that sentence mechanical rather than a
-promise.
+The schematics and geometry plan define both derived files. Regenerate
+and commit both on each design change. Layout reads comparator.spice.
+The simulation harness reads comparator.fingers.spice.
 
-    python3 design/netlist.py            # regenerate design/comparator.spice
-    python3 design/netlist.py --check    # fail if the committed file is stale
+    python3 design/netlist.py            # regenerate both files
+    python3 design/netlist.py --check    # fail if either file is stale
     python3 design/netlist.py --candidate doubletail   # design/candidates/doubletail.spice
     python3 design/netlist.py --candidate preamp       # design/candidates/preamp.spice
 
 A candidate (issue #5, ``design/candidates/README.md``) is netlisted the same
 way from its own assembly cell. It has to define ``comparator_dut`` with the
-contract pin order; the two reduced sub-models are the baseline's only.
+contract pin order; the two reduced sub-models are the baseline's only. A
+candidate that contains the latch core gets it with one finger per device and
+no junction sizes, which is how DR-0004 simulated it, before DR-0005.
 
 How it works, and why it is shaped this way:
 
@@ -46,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -56,12 +56,14 @@ DESIGN_DIR = Path(__file__).resolve().parent
 REPO_ROOT = DESIGN_DIR.parent
 
 sys.path.insert(0, str(REPO_ROOT / "sim"))
+sys.path.insert(0, str(REPO_ROOT))
 
-from harness.dut import REQUIRED_SUBCKTS  # noqa: E402  (path set above)
-from harness import pdk as pdk_mod  # noqa: E402
+from harness import pdk as pdk_mod
+from harness.dut import REQUIRED_SUBCKTS
+
+from design import geometry as geo
 
 TOP_CELL = DESIGN_DIR / "comparator_netlist_top.sch"
-OUTPUT = DESIGN_DIR / "comparator.spice"
 
 #: Emission order in the generated file.  Definitions before uses is not
 #: required by ngspice, but it makes the file readable top-down: the core
@@ -131,6 +133,10 @@ HEADER = """\
 *
 * Interface contract: sim/dut/README.md. No .include / .lib / .temp /
 * .control / .end here: the bench that includes this file owns them.
+*
+* Core geometry from design/geometry.py and the schematic finger counts.
+* comparator.spice groups each strip for layout. Use comparator.fingers.spice
+* for simulation, with one ng=1 card per gate as in the extraction.
 * ============================================================================
 
 """
@@ -211,7 +217,7 @@ def _run_klt_netlist(outdir: Path, top_cell: Path = TOP_CELL,
     return produced.read_text()
 
 
-def _extract_subckts(text: str) -> dict[str, list[str]]:
+def _extract_subckts(text: str, drawn: bool = True) -> dict[str, list[str]]:
     """Keep only complete ``.subckt`` ... ``.ends`` blocks.
 
     xschem brackets the top-level assembly cell with COMMENTED ``**.subckt`` /
@@ -229,6 +235,8 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
             name = line.split()[1]
             current = [line]
         elif current is not None:
+            if name == CORE and line.startswith("X"):
+                line = _with_geometry(line) if drawn else _one_finger(line)
             current.append(line)
             if low.startswith(".ends"):
                 blocks[name] = current
@@ -236,6 +244,45 @@ def _extract_subckts(text: str) -> dict[str, list[str]]:
     if current is not None:
         raise SystemExit("xschem netlist ended inside an unterminated .subckt block")
     return blocks
+
+
+CORE = "comparator"
+
+
+def _with_geometry(line: str) -> str:
+    """One core card with the drawn finger count and junction sizes.
+
+    The schematic's ``ng`` must already be the plan's finger count (so the
+    two sources of it cannot drift apart silently); the junction sizes are
+    the plan's. Cards outside the plan pass through unchanged.
+    """
+    card = geo.parse(line)
+    if card is None:
+        raise SystemExit(f"core card not understood: {line}")
+    key = card.name.removeprefix("X")
+    if key not in geo.FINGERS:
+        return line
+    if card.ng != geo.FINGERS[key]:
+        raise SystemExit(
+            f"{key}: schematic ng={card.ng} but design/geometry.py plans "
+            f"{geo.FINGERS[key]} fingers; set ng={geo.FINGERS[key]} on the "
+            "xschem instance (DR-0002 requires test_latch_port.py to follow)"
+        )
+    return geo.render(card, card.ng, geo.strip(card.ng, card.w * 1e6, geo.ENDS[key]))
+
+
+def _one_finger(line: str) -> str:
+    """One core card as the issue #5 candidates were simulated (DR-0004).
+
+    One finger per device and no junction sizes: the latch core as it was
+    before DR-0005. Cards outside the finger plan pass through unchanged.
+    """
+    card = geo.parse(line)
+    if card is None:
+        raise SystemExit(f"core card not understood: {line}")
+    if card.name.removeprefix("X") not in geo.FINGERS:
+        return line
+    return re.sub(r"\bng=\d+\b", "ng=1", line)
 
 
 def _assert_contract(blocks: dict[str, list[str]],
@@ -280,7 +327,7 @@ def build(candidate: str | None = None) -> str:
         header = CANDIDATE_HEADER.format(name=candidate, source=source)
     with tempfile.TemporaryDirectory(prefix="sg13cmos5l-netlist-") as tmp:
         raw = _run_klt_netlist(Path(tmp), top_cell, symbol_dirs)
-    blocks = _extract_subckts(raw)
+    blocks = _extract_subckts(raw, drawn=candidate is None)
     _assert_contract(blocks, required)
     unknown = sorted(set(blocks) - set(order))
     if unknown:
@@ -311,22 +358,22 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    output = OUTPUT if args.candidate is None else CANDIDATE_DIR / f"{args.candidate}.spice"
-    rerun = "python3 design/netlist.py" + (f" --candidate {args.candidate}" if args.candidate else "")
-    text = build(args.candidate)
-    if args.check:
-        current = output.read_text() if output.is_file() else ""
-        if current != text:
-            sys.stderr.write(
-                f"{output.relative_to(REPO_ROOT)} is stale with respect to its "
-                f"xschem sources.  Re-run: {rerun}\n"
-            )
-            return 1
-        print(f"{output.relative_to(REPO_ROOT)} is up to date with its xschem sources")
-        return 0
-
-    output.write_text(text)
-    print(f"wrote {output.relative_to(REPO_ROOT)} ({len(text.splitlines())} lines)")
+    if args.candidate is None:
+        text = build()
+        outputs = ((geo.GROUPED, text), (geo.EXPANDED, geo.expand(text, geo.FINGERS, geo.ENDS)))
+        rerun = "python3 design/netlist.py"
+    else:
+        outputs = ((CANDIDATE_DIR / f"{args.candidate}.spice", build(args.candidate)),)
+        rerun = f"python3 design/netlist.py --candidate {args.candidate}"
+    for path, data in outputs:
+        if args.check:
+            if not path.is_file() or path.read_text() != data:
+                sys.stderr.write(f"{path.name} is stale. Re-run {rerun}\n")
+                return 1
+            print(f"{path.name} is up to date")
+        else:
+            path.write_text(data)
+            print(f"wrote {path.relative_to(REPO_ROOT)} ({len(data.splitlines())} lines)")
     return 0
 
 

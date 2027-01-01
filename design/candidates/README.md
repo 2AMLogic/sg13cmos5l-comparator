@@ -1,14 +1,19 @@
 # design/candidates
 
-Two circuits compared against the bound latch in issue #5. Neither is the
-bound design: `sim/dut.json` still names `design/comparator.spice`. The
+Two circuits compared against the latch in issue #5. Neither is the bound
+design, which `sim/dut.json` names. The
 comparison, its benches and the decision are in
 [`sim/topology-comparison/`](../../sim/topology-comparison/README.md) and
 [DR-0004](../../spec/decision-records/0004-topology-comparison.md).
 
 Both keep the `comparator_dut` pins of `sim/dut/README.md`, so the benches run
-on them unchanged. Both are drawn with `ng=1` and no junction geometry, like
-the baseline: not evidence for a timing row of a laid-out circuit.
+on them unchanged. Both are drawn with `ng=1` and no junction geometry, as the
+latch was before DR-0005: not evidence for a timing row of a laid-out circuit.
+`design/netlist.py --candidate` emits the latch core inside the preamplifier
+candidate that way too, whatever finger counts `design/comparator.sch` now
+carries. So the files here are the netlists that were simulated, and they
+match the study's baseline (`sim/topology-comparison/netlists/`), not the
+bound design.
 
 | File | What it is |
 |---|---|

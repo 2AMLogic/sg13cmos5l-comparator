@@ -14,8 +14,10 @@ sys.path.insert(0, str(REPO / "sim"))
 from harness import dut  # noqa: E402
 from kltsim import noise, topology, topology_report  # noqa: E402
 
+STUDY_BASELINE = REPO / "sim" / "topology-comparison" / "netlists" / "baseline.spice"
 BINDINGS = {
-    "baseline": REPO / "sim" / "dut.json",
+    # The latch as DR-0004 simulated it, before DR-0005 (netlists/README.md).
+    "baseline": REPO / "sim" / "candidates" / "baseline.dut.json",
     "doubletail": REPO / "sim" / "candidates" / "doubletail.dut.json",
     "preamp": REPO / "sim" / "candidates" / "preamp.dut.json",
 }
@@ -54,7 +56,7 @@ class CandidateTest(unittest.TestCase):
             start = text.index(".subckt comparator ")
             return text[start:text.index(".ends", start)]
         self.assertEqual(core(REPO / "design" / "candidates" / "preamp.spice"),
-                         core(REPO / "design" / "comparator.spice"))
+                         core(STUDY_BASELINE))
 
     def test_doubletail_first_stage_sizes_are_the_baseline_ones(self):
         def cards(path, sub):
@@ -62,7 +64,7 @@ class CandidateTest(unittest.TestCase):
             start = text.index(f".subckt {sub} ")
             return {l.split()[0]: l.split()[5:] for l in text[start:text.index(".ends", start)].splitlines()
                     if l.startswith("XM")}
-        base = cards(REPO / "design" / "comparator.spice", "comparator")
+        base = cards(STUDY_BASELINE, "comparator")
         dt = cards(REPO / "design" / "candidates" / "doubletail.spice", "comparator_dt")
         for dev in ("XMT", "XMSW", "XM1", "XM2", "XM9", "XM10", "XM3", "XM4", "XM5", "XM6"):
             self.assertEqual(dt[dev], base[dev], dev)
@@ -208,6 +210,22 @@ class StatisticTest(unittest.TestCase):
         self.assertTrue(z["identical_decisions"] and z["sources_zero"])
         z = topology_report.reduce_zero({"corners": [corner(k, 0.5) for k in range(4)]})["ss/-40/1.08"]
         self.assertEqual(z["unresolved"], [])
+
+
+class PinnedBaselineTest(unittest.TestCase):
+    def test_pinned_baseline_is_the_netlist_the_baseline_runs_used(self):
+        import hashlib
+        sha = hashlib.sha256(STUDY_BASELINE.read_bytes()).hexdigest()
+        self.assertEqual(dut.load(BINDINGS["baseline"]).netlist_sha256, sha)
+        bodies = sorted((REPO / "sim/topology-comparison/campaigns").glob("*/baseline/*.body.spice"))
+        self.assertTrue(bodies)
+        for body in bodies:
+            with self.subTest(body=body.name):
+                self.assertIn(f"id=comparator-sg13g2-d0e54c9-port sha256={sha}", body.read_text())
+
+    def test_pinned_baseline_is_not_the_bound_design(self):
+        self.assertNotEqual(dut.load(BINDINGS["baseline"]).netlist_sha256,
+                            dut.load(REPO / "sim" / "dut.json").netlist_sha256)
 
 
 if __name__ == "__main__":

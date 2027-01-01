@@ -359,7 +359,7 @@ def headroom(args: argparse.Namespace) -> int:
     # -- dynamic first stage of each clocked circuit: one strobe at +1 mV --------
     for name, binding, nodes in (
         ("doubletail", REPO / "sim" / "candidates" / "doubletail.dut.json", ("din", "dip")),
-        ("baseline", REPO / "sim" / "dut.json", ("np", "nn")),
+        ("baseline", REPO / "sim" / "candidates" / "baseline.dut.json", ("np", "nn")),
     ):
         d = dut_mod.load(binding)
         a, b = (f"xa.x1.{n}" for n in nodes)

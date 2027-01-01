@@ -1,0 +1,6 @@
+campaigns/*/artifacts/*/*/
+campaigns/*/local/*/
+campaigns/*/named_*/
+campaigns/*/named_*.log
+campaigns/*/run.log
+extract.log

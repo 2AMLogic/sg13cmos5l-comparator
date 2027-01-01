@@ -32,8 +32,9 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Schematic baseline recorded.** The starting latch is in `design/` and has
-been simulated at schematic level. Nothing is laid out or taped out.
+**Latch core drawn and extracted.** The [timing study](sim/latchgeom/records/20270101-mirror.md)
+compares both output directions at one corner. The output stage is still
+schematic.
 
 This is a port. The starting circuit is
 [sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator), a clocked
@@ -53,16 +54,22 @@ Not here, and what each item waits on:
   run. Whole-circuit noise has been run at three points
   ([DR-0004](spec/decision-records/0004-topology-comparison.md)); that is not
   yet a grade of the noise row.
-- **No layout.** It waits on a circuit sized with real transistor fingers and
-  junctions (issue #4).
+- **No layout of the whole block.** The core (input pair, latch pair, switch)
+  is drawn with real fingers and junctions and passes the curated DRC deck
+  ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
+  At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
+  alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
+  The 45-point grade and LVS remain open.
 - **No fix in the design for the kickback miss.** No sizing found so far meets
   noise and kickback together. DR-0004 compares a double-tail latch and a
-  preamplifier against the latch, at schematic level, and picks the
-  preamplifier: it is inside the kickback limit at the points run, for 1.7 to
-  1.9 times the supply power. It is a candidate in `design/candidates/`, not
-  the bound design. The same record finds the unchanged latch inside the noise
-  target when each transistor's thermal noise is injected, and traces the
-  sibling's noise miss to a flicker value used as a white density.
+  preamplifier against the latch and picks the preamplifier: it is inside the
+  kickback limit at the points run, for 1.7 to 1.9 times the supply power. It
+  is a candidate in `design/candidates/`, not the bound design, and all three
+  circuits of that comparison are drawn with one finger per device and no
+  junction geometry, as the latch was before DR-0005. The same record finds
+  that latch inside the noise target when each transistor's thermal noise is
+  injected, and traces the sibling's noise miss to a flicker value used as a
+  white density.
 - **No offset calibration, no 3.3 V version, and no input common-mode range.**
   The target table states one common-mode voltage only. The SAR ADC profile
   asks for 0.50 to 0.70 V, and nothing is measured there.

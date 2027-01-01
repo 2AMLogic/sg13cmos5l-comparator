@@ -66,7 +66,7 @@ cat > "$tmp/sub.cir" <<DECK
 loop-broken sub-model noise spectrum, tt 27 C 1.2 V
 .lib $models/models/cornerMOSlv.lib mos_tt
 .temp 27
-.include $repo/design/comparator.spice
+.include $repo/sim/topology-comparison/netlists/baseline.spice
 vsup vdd 0 dc 1.2
 vcm  cm 0 dc 0.6
 vd   vd 0 dc 0 ac 1
