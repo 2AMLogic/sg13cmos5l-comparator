@@ -164,6 +164,40 @@ python3 sim/latchgeom/record.py "$M/comparison.json" sim/build/geometry-tables.m
   --rank sim/latchgeom/campaigns/20270101-separation/local/rank_nodes.json
 ```
 
+## Reset memory bench (`reset-memory/`)
+
+Threshold change after a full-overdrive decision one period earlier, at the
+SAR ADC profile's strobe, source and load (R7). The definitions are
+[DR-0007](../spec/decision-records/0007-reset-memory-definitions.md), which is
+proposed. `kltsim/reset_memory.py` generates the deck: every probe is its own
+`comparator_dut` behind `C_s` and 200 Ω, and the probes of one history differ
+in their level only. Two probes at ±20 µV place four more around the
+threshold inside the same run. The bracket is read from the decisions, with
+each probe's level taken at its pins.
+
+```sh
+source sim/env.sh
+C=sim/reset-memory/campaigns/<id>
+python3 sim/kltsim/reset_memory.py build $C
+(cd $C && klt sim --batch-set memory.request.json long.request.json \
+    -o artifacts --wait-for-capacity 600)
+for r in memory long; do cp $C/artifacts/$r/report.json $C/$r.envelope.json; done
+PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C
+gzip -9 $C/*.envelope.json       # the grader reads either form
+```
+
+`grade` writes `results.json` beside the requests and the record under
+`reset-memory/records/`. It refuses to overwrite a record. Both runs are 270
+units (45 points × two source sizes × three common modes) and belong on the
+fleet. `build <dir> --pilot` writes six units per run for bring-up, and
+`build <dir> --probe <corner> <VDD> <°C> <C_s pF> <V_CM>` writes one unit to
+run locally. Neither is graded.
+
+A unit has a value only if its three histories bracket within 4 µV, every
+probe qualifies, and the controls of the same unit pass: a stated imbalance
+must move the threshold, a long reset must leave no change, and the reference
+must repeat between the two runs. Everything else is listed as withheld.
+
 ## Refusals
 
 A run stops before any simulation when the installed PDK is not the pinned

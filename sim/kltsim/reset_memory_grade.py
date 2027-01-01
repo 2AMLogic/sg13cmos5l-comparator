@@ -1,0 +1,312 @@
+"""Grade a reset-memory (R7) campaign: brackets, bounds and controls.
+
+Rules: ``spec/decision-records/0007-reset-memory-definitions.md``. The pure
+functions here (``decide``, ``bracket``, ``change``, ``grade_unit``) take
+plain numbers, so ``sim/tests/test_reset_memory.py`` exercises them without a
+simulator.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+from kltsim import reset_memory as rm
+
+UV = 1e6
+HIGH_FRACTION, LOW_FRACTION = 0.9, 0.1
+PIN_TOLERANCE = 0.02            # conditioning and initialising pin level
+STILL_V = 1e-9 + 1e-15          # a held source may move by this much
+PIN_CM_V = 1e-3                 # each pin from the common mode at t0
+RESOLUTION_UV = rm.MAX_WIDTH_UV
+CLOCK_NS = 0.002                # measured clock times from their nominal values
+
+
+def decide(arm: dict, vdd: float) -> str:
+    """'high', 'low' or 'unresolved' from the latch nodes and both outputs at
+    capture, and the outputs again after the strobe has fallen."""
+    def hi(x): return x is not None and x >= HIGH_FRACTION * vdd
+    def lo(x): return x is not None and x <= LOW_FRACTION * vdd
+    if (hi(arm["lp_cap"]) and lo(arm["ln_cap"]) and hi(arm["do_cap"]) and lo(arm["dob_cap"])
+            and hi(arm["do_hold"]) and lo(arm["dob_hold"])):
+        return "high"
+    if (lo(arm["lp_cap"]) and hi(arm["ln_cap"]) and lo(arm["do_cap"]) and hi(arm["dob_cap"])
+            and lo(arm["do_hold"]) and hi(arm["dob_hold"])):
+        return "low"
+    return "unresolved"
+
+
+def bracket(probes: list[tuple[float, str]], max_width: float = rm.MAX_WIDTH_UV) -> dict:
+    """Highest level that decides low and lowest that decides high.
+
+    ``probes`` holds (measured pin differential, decision). The bracket is
+    valid only for one low-to-high transition: every low below every high,
+    every unresolved probe strictly between them, and a width within
+    ``max_width``. Otherwise ``reason`` says why there is none.
+    """
+    lows = [v for v, d in probes if d == "low"]
+    highs = [v for v, d in probes if d == "high"]
+    out = {"low": max(lows) if lows else None, "high": min(highs) if highs else None,
+           "valid": False, "reason": None,
+           "unresolved": sorted(v for v, d in probes if d == "unresolved")}
+    if not lows or not highs:
+        out["reason"] = "no probe decided " + ("low" if not lows else "high")
+        return out
+    a, b = out["low"], out["high"]
+    if a >= b:
+        out["reason"] = "transitions repeat: a low probe lies at or above a high one"
+        return out
+    if any(not a < v < b for v in out["unresolved"]):
+        out["reason"] = "an unresolved probe lies outside the bracket"
+        return out
+    if b - a > max_width:
+        out["reason"] = f"bracket {b - a:.3g} uV wider than {max_width:g} uV"
+        return out
+    out["valid"] = True
+    return out
+
+
+def change(reference: tuple[float, float], after: tuple[float, float]) -> dict:
+    """Signed interval and magnitude bounds of a threshold change (spec R7)."""
+    (a, b), (c, d) = reference, after
+    return {"signed": [c - b, d - a], "L": max(0.0, c - b, a - d), "U": max(d - a, b - c)}
+
+
+def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> list[str]:
+    """Why a probe does not qualify. Empty when it does."""
+    cfg, bad = rm.HISTORIES[history], []
+
+    def need(name):
+        if arm.get(name) is None:
+            bad.append(f"{name} missing")
+            return None
+        return arm[name]
+
+    for name in ("d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_s1", "dob_s1", "d_s1",
+                 "cal_max", "sp_max", "sp_min", "sn_max", "sn_min"):
+        need(name)
+    if bad:
+        return bad
+    if abs(arm["d_s1"] + vfo) > PIN_TOLERANCE * vfo:
+        bad.append("initialising pin level outside 2 % of -V_FO")
+    if not (arm["do_s1"] <= LOW_FRACTION * vdd and arm["dob_s1"] >= HIGH_FRACTION * vdd):
+        bad.append("initialising decision did not leave dout low")
+    if arm["cal_max"] != 0:
+        bad.append("trim on during the probed strobe")
+    if max(arm["sp_max"] - arm["sp_min"], arm["sn_max"] - arm["sn_min"]) > STILL_V:
+        bad.append("a source moved during the probed strobe")
+    if max(abs(arm["vp_t0"] - vcm), abs(arm["vn_t0"] - vcm)) > PIN_CM_V:
+        bad.append("a pin is more than 1 mV from the common mode at t0")
+    if min(arm["lp_t0"], arm["ln_t0"]) < HIGH_FRACTION * vdd:
+        bad.append("latch nodes not reset at t0")
+    if cfg["s2"]:
+        for name in ("d_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
+                     "sp_s2_max", "sp_s2_min", "sn_s2_max", "sn_s2_min"):
+            need(name)
+        if any(m.endswith("missing") for m in bad):
+            return bad
+        if abs(arm["d_s2"] - cfg["s2"] * vfo) > PIN_TOLERANCE * vfo:
+            bad.append("preceding pin level outside 2 % of the full overdrive")
+        up = (arm["lp_s2"], arm["do_s2"]) if cfg["s2"] > 0 else (arm["ln_s2"], arm["dob_s2"])
+        down = (arm["ln_s2"], arm["dob_s2"]) if cfg["s2"] > 0 else (arm["lp_s2"], arm["do_s2"])
+        if not (min(up) >= HIGH_FRACTION * vdd and max(down) <= LOW_FRACTION * vdd):
+            bad.append("preceding decision missing or of the wrong sign")
+        if arm["cal_s2_max"] != 0:
+            bad.append("trim on during the preceding strobe")
+        if max(arm["sp_s2_max"] - arm["sp_s2_min"],
+               arm["sn_s2_max"] - arm["sn_s2_min"]) > STILL_V:
+            bad.append("a source moved during the preceding strobe")
+    return bad
+
+
+def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float) -> dict:
+    probes, failed = [], []
+    for spec in rm.arms(history):
+        n = spec["name"]
+        arm = {k[len(n) + 1:]: v for k, v in values.items() if k.startswith(n + "_")}
+        bad = arm_checks(arm, history, vdd, vfo, vcm)
+        decision = decide(arm, vdd) if not bad else "unqualified"
+        probes.append({"arm": n, "level_uv": None if arm.get("d_t0") is None else arm["d_t0"] * UV,
+                       "programmed_uv": None if arm.get("prog") is None else arm["prog"] * UV,
+                       "decision": decision, "failed": bad,
+                       "resolve_ns": None if arm.get("tres") is None else arm["tres"] * 1e9,
+                       "dout_before": None if arm.get("do_t0") is None
+                       else ("high" if arm["do_t0"] > 0.5 * vdd else "low")})
+        failed += [f"{n}: {m}" for m in bad]
+    est = values.get(f"{history}_est")
+    out = {"probes": probes, "estimate_uv": None if est is None else est * UV}
+    failed += clock_checks(values, history, vdd)
+    if rm.HISTORIES[history]["idis"]:
+        nodes = [(values.get(f"{p['arm']}_np_t0"), values.get(f"{p['arm']}_nn_t0")) for p in probes]
+        out["imbalance_mv"] = [None if None in n else (n[0] - n[1]) * 1e3 for n in nodes]
+    span = (values.get(f"{history}_est_max"), values.get(f"{history}_est_min"))
+    if None in span or span[0] - span[1] > STILL_V:
+        failed.append("the estimate moved while bracket probes were programmed from it")
+    if failed:
+        out.update({"low": None, "high": None, "valid": False, "unresolved": [],
+                    "reason": "; ".join(failed)})
+        return out
+    out.update(bracket([(p["level_uv"], p["decision"]) for p in probes]))
+    return out
+
+
+def pair(ref: dict, after: dict) -> dict | None:
+    if not (ref["valid"] and after["valid"]):
+        return None
+    return change((ref["low"], ref["high"]), (after["low"], after["high"]))
+
+
+def clock_checks(values: dict, history: str, vdd: float) -> list[str]:
+    """The clock of both schedules of a history, as measured in the run."""
+    cfg, bad = rm.HISTORIES[history], []
+    spacing = rm.PERIOD * (1 + cfg["long"]) if cfg["s2"] else rm.PERIOD * (2 + cfg["long"])
+    for group in (0, 1):
+        tag = f"{history}{group}"
+        got = {k: values.get(f"ck{tag}_{k}") for k in
+               ("max", "min", "rise", "fall", "high", "space", "low")}
+        if None in got.values():
+            bad.append(f"clock {tag}: a measurement is missing")
+            continue
+        want = {"rise": 0.8 * rm.EDGE, "fall": 0.8 * rm.EDGE, "high": rm.HIGH,
+                "space": spacing, "low": spacing - rm.HIGH}
+        if abs(got["max"] - vdd) > 1e-6 or abs(got["min"]) > 1e-6:
+            bad.append(f"clock {tag}: does not swing from 0 to the supply")
+        for name, ns in want.items():
+            if abs(got[name] * 1e9 - ns) > CLOCK_NS:
+                bad.append(f"clock {tag}: {name} is {got[name] * 1e9:.4f} ns, not {ns:g}")
+    return bad
+
+
+def grade_unit(memory: dict | None, long: dict | None) -> dict:
+    """R7 bounds at one unit from its graded histories, or why there are none."""
+    out = {"memory": memory, "long": long, "L_uv": None, "U_uv": None, "withheld": []}
+    controls = out["controls"] = {}
+    if memory is None:
+        out["withheld"].append("memory run missing")
+    else:
+        for h in rm.RUNS["memory"]:
+            if not memory[h]["valid"]:
+                out["withheld"].append(f"{h}: {memory[h]['reason']}")
+        out["neg"] = pair(memory["ref"], memory["neg"])
+        out["pos"] = pair(memory["ref"], memory["pos"])
+        nominal, disturbed = out["pos"], pair(memory["ref"], memory["dis"])
+        controls["disturbed"] = disturbed
+        if nominal and disturbed:
+            controls["disturbed_excess_uv"] = disturbed["L"] - nominal["U"]
+            if not (disturbed["L"] > 0 and controls["disturbed_excess_uv"] > RESOLUTION_UV):
+                out["withheld"].append(
+                    "disturbance control: the stated imbalance did not move the threshold "
+                    f"by more than the undisturbed change plus {RESOLUTION_UV:g} uV")
+    if long is None:
+        out["withheld"].append("long run missing")
+    else:
+        for h in rm.RUNS["long"]:
+            if not long[h]["valid"]:
+                out["withheld"].append(f"long run, {h}: {long[h]['reason']}")
+        for key, h in (("long_neg", "lneg"), ("long_pos", "lpos")):
+            controls[key] = pair(long["ref"], long[h])
+            if controls[key] and controls[key]["L"] > 0:
+                out["withheld"].append(
+                    f"long-reset control ({key}): the change stays at least "
+                    f"{controls[key]['L']:.3g} uV from zero")
+        if memory is not None:
+            controls["repeat"] = pair(memory["ref"], long["ref"])
+            if controls["repeat"] and controls["repeat"]["L"] > 0:
+                out["withheld"].append(
+                    "repeat check: the reference brackets of the two runs are "
+                    f"{controls['repeat']['L']:.3g} uV apart")
+    if not out["withheld"]:
+        out["L_uv"] = max(out["neg"]["L"], out["pos"]["L"])
+        out["U_uv"] = max(out["neg"]["U"], out["pos"]["U"])
+    return out
+
+
+# ---- envelopes --------------------------------------------------------------
+
+def load_envelope(campaign: Path, run: str) -> dict | None:
+    for name, opener in ((f"{run}.envelope.json", open), (f"{run}.envelope.json.gz", gzip.open)):
+        path = campaign / name
+        if path.exists():
+            with opener(path, "rt") as handle:
+                return json.load(handle)
+    return None
+
+
+def unit_key(process: str, vdd: float, temp: float, cs_pf: float, vcm: float) -> str:
+    return f"{process}/{temp:g}/{vdd:.2f}/{cs_pf:.2f}/{vcm:.3f}"
+
+
+def units() -> list[tuple]:
+    return [(p, v, tc, c, m) for p in rm.PROCESSES for v in rm.SUPPLIES
+            for tc in rm.TEMPERATURES for c, m in rm.CASES]
+
+
+def corner_values(envelope: dict) -> dict[str, dict]:
+    """Unit key -> measurement values of every corner that ran to completion."""
+    out = {}
+    for corner in envelope.get("corners", []):
+        params = corner.get("params") or {}
+        supply = corner.get("supply_v") or {}
+        if "cs" not in params or "vsup" not in supply:
+            continue
+        key = unit_key(corner["process"].removeprefix("mos_"), supply["vsup"],
+                       corner["temperature_c"], params["cs"] * 1e12, params["dut_vcm"])
+        values = {m["name"]: m.get("value") for m in corner.get("measurements") or []}
+        out[key] = {"status": corner.get("status"), "values": values,
+                    "exit": corner.get("engine_exit_code")}
+    return out
+
+
+def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, str | None]:
+    """Graded histories of one run at one unit, or the reason it has none."""
+    if corner is None:
+        return None, "absent from the envelope"
+    v = corner["values"]
+    process, vdd, temp, cs_pf, vcm = unit
+    if corner["exit"] not in (0, None) or v.get("vdd_meas") is None:
+        return None, f"simulation did not complete (status {corner['status']})"
+    applied = (abs(v["vdd_meas"] - vdd) < 1e-6 and abs(v["temp_meas"] - temp) < 1e-3
+               and abs(v["vcm_meas"] - vcm) < 1e-6 and abs(v["cs_pf"] - cs_pf) < 1e-4)
+    if not applied:
+        return None, "corner not applied as requested"
+    vfo = rm.full_overdrive(vdd, vcm)
+    if abs(v["vfo"] - vfo) > 1e-6:
+        return None, "full overdrive differs from the formula"
+    return {h: grade_history(v, h, vdd, vfo, vcm) for h in rm.RUNS[run]}, None
+
+
+def grade(campaign: Path) -> int:
+    from kltsim import reset_memory_record
+    envelopes = {run: load_envelope(campaign, run) for run in rm.RUNS}
+    if envelopes["memory"] is None:
+        raise SystemExit(f"{campaign}: memory envelope missing")
+    data = {run: corner_values(env) if env else {} for run, env in envelopes.items()}
+    results = {}
+    for unit in units():
+        key = unit_key(*unit)
+        graded, missing = {}, []
+        for run in rm.RUNS:
+            graded[run], why = grade_run(run, data[run].get(key), unit)
+            if why:
+                missing.append(f"{run}: {why}")
+        entry = grade_unit(graded["memory"], graded["long"])
+        entry["withheld"] = missing + [w for w in entry["withheld"] if not w.endswith("run missing")]
+        entry.update(zip(("process", "vdd", "temp_c", "cs_pf", "vcm"), unit))
+        entry["vfo"] = rm.full_overdrive(unit[1], unit[4])
+        results[key] = entry
+    out = {
+        "schema": 1,
+        "campaign": campaign.name,
+        "max_width_uv": rm.MAX_WIDTH_UV,
+        "resolution_uv": RESOLUTION_UV,
+        "envelope_sha256": {
+            run: next((hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in (campaign / f"{run}.envelope.json",
+                                 campaign / f"{run}.envelope.json.gz") if p.exists()), None)
+            for run in rm.RUNS},
+        "units": results,
+    }
+    (campaign / "results.json").write_text(json.dumps(out, indent=1) + "\n")
+    return reset_memory_record.write(campaign, envelopes, out)

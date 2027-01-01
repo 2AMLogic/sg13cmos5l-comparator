@@ -1,0 +1,4 @@
+# per-corner decks and logs, and the uncompressed worker reports, stay local
+campaigns/*/artifacts/*/*/
+campaigns/*/artifacts/*/report.json
+campaigns/*/*.envelope.json
