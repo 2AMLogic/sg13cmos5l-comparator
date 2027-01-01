@@ -13,7 +13,9 @@ latch was before DR-0005: not evidence for a timing row of a laid-out circuit.
 candidate that way too, whatever finger counts `design/comparator.sch` now
 carries. So the files here are the netlists that were simulated, and they
 match the study's baseline (`sim/topology-comparison/netlists/`), not the
-bound design.
+bound design. Their header comment still says that `sim/dut.json` names
+`design/comparator.spice`. That was true when they were generated, and the
+line is left alone so the files keep the sha256 that the runs recorded.
 
 | File | What it is |
 |---|---|

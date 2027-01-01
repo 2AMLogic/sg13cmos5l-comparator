@@ -284,6 +284,7 @@ yet a row 5 pass, for the reasons in the section above.
 |---|---|
 | Candidate schematics, netlists, sizing rules | `design/candidates/` |
 | Bindings | `sim/candidates/*.dut.json` |
+| Baseline netlist as simulated | `sim/topology-comparison/netlists/` |
 | Method and the rule | `sim/topology-comparison/README.md` |
 | Headroom runs | `sim/topology-comparison/headroom/` |
 | Density calibration, γ, spectra | `sim/topology-comparison/calibration/` |
