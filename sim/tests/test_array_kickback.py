@@ -228,6 +228,17 @@ class GradingTest(unittest.TestCase):
         self.assertAlmostEqual(unit["r6"]["s"]["with_departure_t0_uv"], 5.0)
         self.assertIsNotNone(unit["r6_term_uv"])
 
+    def test_one_last_digit_of_a_held_trim_is_not_a_moved_source(self):
+        # Both pairs are exactly 1 nV apart as reported; in binary floating
+        # point one difference is above 1e-9 and the other below.
+        for hi, lo in ((0.000207063, 0.000207062), (0.000183494, 0.000183493)):
+            m = good_unit()
+            m["b_trimp_max"], m["b_trimp_min"] = hi, lo
+            self.assertEqual(g.qualify(m, "b"), [])
+        m = good_unit()
+        m["b_trimp_max"], m["b_trimp_min"] = 0.000207064, 0.000207062
+        self.assertEqual(g.qualify(m, "b"), ["source p moved"])
+
     def test_arms_must_agree_before_the_preceding_strobe(self):
         m = good_unit()
         m["ws_err_pre"] = m["ns_err_pre"] + 2e-6

@@ -50,6 +50,15 @@ def have(m: dict, *names: str) -> bool:
     return all(m.get(n) is not None for n in names)
 
 
+def moved(hi: float, lo: float) -> bool:
+    """More than 1 nV between a maximum and a minimum. Values arrive with six
+    significant digits, so two that differ by one in the last digit of a
+    207 µV trim are exactly 1 nV apart and meet the limit. In binary floating
+    point that difference lands a hair above or below 1e-9; the 1 fV of slack
+    makes the answer the same either way."""
+    return hi - lo > STILL_V + 1e-15
+
+
 # ---- qualification ---------------------------------------------------------
 
 def applied(m: dict, key: str) -> list[str]:
@@ -112,10 +121,10 @@ def qualify(m: dict, arm: str, control: bool = False, pin_check: bool = True) ->
     if need(*still):
         if abs(m["cal_hold_max"]) > STILL_V:
             bad.append("trim control not off")
-        if m[f"{arm}_prog_max"] - m[f"{arm}_prog_min"] > STILL_V:
+        if moved(m[f"{arm}_prog_max"], m[f"{arm}_prog_min"]):
             bad.append("programme moved")
         for p in "pn":
-            if m[f"{source_arm}_trim{p}_max"] - m[f"{source_arm}_trim{p}_min"] > STILL_V:
+            if moved(m[f"{source_arm}_trim{p}_max"], m[f"{source_arm}_trim{p}_min"]):
                 bad.append(f"source {p} moved")
     # initialisation
     if need(f"{arm}_dout_s1") and m[f"{arm}_dout_s1"] > 0.1:
