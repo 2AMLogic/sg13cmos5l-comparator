@@ -682,7 +682,9 @@ def _paired(parts, rows, seeds_main, role) -> dict:
 
 # ---- returned decks -------------------------------------------------------
 
-_DECK_DIR = re.compile(r"mos_(tt|ff|ss|fs|sf)_mismatch_(\d)p(\d+)V_(m?\d+)C_mc(\d+)")
+#: A draw's directory as the fleet names it, e.g. mos_ff_mismatch_1p080V_n40C_mc7
+#: (`n` marks a negative temperature).
+_DECK_DIR = re.compile(r"mos_(tt|ff|ss|fs|sf)_mismatch_(\d)p(\d+)V_(n?\d+)C_mc(\d+)")
 
 
 def read_deck(text: str) -> dict:
@@ -718,17 +720,19 @@ def check_decks(campaign: Path) -> dict:
     for req_path in sorted(campaign.glob("*.request.json")):
         part = req_path.name[:-len(".request.json")]
         root = campaign / "artifacts" / part
-        if not root.is_dir():
+        if not root.is_dir() or not any(root.rglob("corner.cir")):
             continue
         r = {"decks": 0, "own_mismatch_section": 0, "part_body_included": 0, "temperature": 0,
              "seed_as_recorded": 0, "all_four": 0, "distinct_seeds_per_point": {}, "bad": []}
         per_point: dict[str, set[int]] = {}
-        for deck in sorted(root.glob("*/corner.cir")):
+        # a part run as one job keeps its draws directly under the part; a
+        # part split into several jobs keeps them one level down, by job id
+        for deck in sorted(root.rglob("corner.cir")):
             m = _DECK_DIR.fullmatch(deck.parent.name)
             if not m:
                 r["bad"].append(deck.parent.name)
                 continue
-            proc, temp = m[1], -int(m[4][1:]) if m[4].startswith("m") else int(m[4])
+            proc, temp = m[1], -int(m[4][1:]) if m[4].startswith("n") else int(m[4])
             point, k = point_id(proc, temp, float(f"{m[2]}.{m[3]}")), int(m[5])
             d = read_deck(deck.read_text())
             ok = [d["sections"] == [(lib_name, f"mos_{proc}_mismatch")],

@@ -351,16 +351,25 @@ class DeckCheckTest(unittest.TestCase):
             for k in range(8):
                 fields = {"seed": 1000 + k, "section": "mos_ff_mismatch",
                           "body": "rerun_t.body.spice", "temp": -40, **wrong.get(k, {})}
-                d = root / f"mos_ff_mismatch_1p080V_m40C_mc{k}"
+                # draws 4 to 7 as a split part returns them: under the job id
+                d = (root / "klt-sim-job" if k >= 4 else root) / f"mos_ff_mismatch_1p080V_n40C_mc{k}"
                 d.mkdir(parents=True)
                 (d / "corner.cir").write_text(self.DECK.format(**fields))
             r = offset.check_decks(campaign)["rerun_t"]
             self.assertEqual((r["decks"], r["all_four"], r["points"]), (8, 4, 1))
             self.assertEqual((r["own_mismatch_section"], r["part_body_included"],
                               r["temperature"], r["seed_as_recorded"]), (7, 7, 7, 7))
-            self.assertEqual(sorted(r["bad"]), [f"mos_ff_mismatch_1p080V_m40C_mc{k}"
+            self.assertEqual(sorted(r["bad"]), [f"mos_ff_mismatch_1p080V_n40C_mc{k}"
                                                 for k in (3, 4, 5, 6)])
             self.assertEqual(json.loads((campaign / "decks.json").read_text())["rerun_t"], r)
+            # a directory the fleet would not have written is reported, not skipped
+            odd = root / "mos_ff_mismatch_1p080V_m40C_mc9"
+            odd.mkdir()
+            (odd / "corner.cir").write_text(self.DECK.format(
+                seed=1009, section="mos_ff_mismatch", body="rerun_t.body.spice", temp=-40))
+            r = offset.check_decks(campaign)["rerun_t"]
+            self.assertEqual((r["decks"], r["all_four"]), (8, 4))
+            self.assertIn(odd.name, r["bad"])
 
 
 if __name__ == "__main__":
