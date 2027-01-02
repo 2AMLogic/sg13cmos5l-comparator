@@ -9,7 +9,8 @@ record. A missing measurement cannot turn into a zero delay or a pass.
 
 Every timing table needs the deck beside its envelope, as ``<name>.body.spice``,
 and all but --grid the request, as ``<name>.request.json``. The deck must be
-the generated bench around the netlists its labels name.
+the generated bench around the netlists its labels name. A core deck must be
+the one built from the live extraction, or a superseded one known by its hash.
 
 --grid takes a core envelope of the whole 45-point grid and writes the count
 of points met, missed and without a value for rows 6 to 8, then every point.
@@ -29,10 +30,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
 
+from harness import dut
 from kltsim import build, compare
 from latchgeom import separate, steps
 from latchgeom import timing as timing_bench
+
+from layout.core import bench as core_bench
 
 DRIVES = {"50": "50", "1": "1", "01": "0.1"}
 
@@ -97,6 +102,14 @@ def result(value, limit, scale=1e9):
 
 ROWS = (("50 mV", 1.5e-9, 1e9, "ns"), ("0.1 mV", 2e-9, 1e9, "ns"), ("τ", 250, 1, "ps"))
 CORE_LEGS = ("graded", "devonly", "pex")
+# SHA-256 of the recorded core decks whose layout has since been replaced. Add
+# the deck of the bound core here in the change that replaces that core.
+SUPERSEDED_CORES = {
+    # layout/core/campaigns/20270101-matched: DR-0005 core, full-width buses
+    "b18e23625d7e49ad29d7640e015ad827739a35bbf78134c07d19eb655bbc6f25",
+    # 20270101-balanced there and sim/latchgeom/campaigns/20270102-grid: DR-0005 core
+    "dc23d0bc6a4994a94177218e4942db8330f6ac80fffa750e9e32c8413f3a937c",
+}
 DIGITS = {"ns": ".4f", "ps": ".1f"}
 
 
@@ -276,27 +289,15 @@ def switch(envelope):
     return rows
 
 
-def core_legs(name, deck):
-    """The three copies of the core a deck holds, checked against their labels.
+def check_core(name, deck):
+    """Require the deck of the live extraction, or one of the two superseded decks.
 
-    Older grids hold cores that are no longer in layout/core, so the copies come
-    from the deck. All three carry the same devices. Only ``pex`` has wires.
+    A deck cannot vouch for its own netlists: a wrapper calling another core or
+    a dropped capacitor looks like any other circuit. The live copies come from
+    the checked extraction, and the superseded ones match only byte for byte.
     """
-    legs = timing_bench.embedded_legs(name, deck)
-    if tuple(legs) != CORE_LEGS:
-        raise ValueError(f"{name}: core legs {list(legs)}, expected {list(CORE_LEGS)}")
-    devices = {}
-    for leg, text in legs.items():
-        cards = text.splitlines()
-        if any(s[:1].upper() in ("R", "C") for s in cards) != (leg == "pex"):
-            raise ValueError(f"{name}: {leg} is not the {'wired' if leg == 'pex' else 'unwired'} core")
-        # An extracted device has a "$" in its name, a graded finger "_F".
-        if any("$" in s.split(" ")[0] for s in cards) == (leg == "graded"):
-            raise ValueError(f"{name}: {leg} is not the {'drawn plan' if leg == 'graded' else 'extraction'}")
-        devices[leg] = sorted(s.split(" ", 5)[5] for s in cards if s.startswith("XM"))
-    if any(d != devices["graded"] for d in devices.values()):
-        raise ValueError(f"{name}: the core copies hold different devices")
-    return legs
+    if hashlib.sha256(deck.encode()).hexdigest() not in SUPERSEDED_CORES:
+        timing_bench.check_deck(name, deck, core_bench.checked_legs(dut.load()))
 
 
 def check_timing(path, envelope, kind):
@@ -308,7 +309,8 @@ def check_timing(path, envelope, kind):
     deck = raw.decode()
     compare.deck_operating_point(path.name, deck)
     if kind in ("grid", "core"):
-        legs, options = core_legs(name, deck), {}
+        check_core(name, deck)
+        legs, options = CORE_LEGS, {}
     else:
         frozen = steps.REFERENCE.read_text()
         builders = {"comparison": {"comparison": lambda: separate.comparisons(frozen)},
@@ -319,7 +321,7 @@ def check_timing(path, envelope, kind):
         legs, options = builders[name](), {"with_mirror": True}
         if kind == "comparison":
             options["directions"] = ("rise",)
-    timing_bench.check_deck(name, deck, legs, **options)
+        timing_bench.check_deck(name, deck, legs, **options)
     request = timing_bench.request_for(name, legs, extracted=kind in ("grid", "core"), **options)
     if kind != "grid":  # local probes and older runs carry other worker settings
         saved = json.loads(path.with_name(name + ".request.json").read_bytes())

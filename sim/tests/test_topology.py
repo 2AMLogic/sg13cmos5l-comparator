@@ -329,7 +329,7 @@ class StatisticTest(unittest.TestCase):
 
     def test_zero_noise_control_reports_an_undecided_rung(self):
         def corner(k, res_zero):
-            meas = {"vn0_a": 0.0, "vn1_a": 0.0, "hit_z0": 0.0, "res_z0": res_zero,
+            meas = {"vn0_a": 0.0, "vn0_b": 0.0, "vn1_a": 0.0, "hit_z0": 0.0, "res_z0": res_zero,
                     "hit_p1": 1.0, "res_p1": 0.5, "hit_m1": 0.0, "res_m1": 0.5}
             return {"corner_id": f"mos_ss/1.080V/-40C/mc{k}", "process": "mos_ss",
                     "supply_v": {"vsup": 1.08}, "temperature_c": -40, "status": "fail",

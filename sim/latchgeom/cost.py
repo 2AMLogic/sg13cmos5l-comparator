@@ -283,12 +283,12 @@ def noise_tables(path: Path, before_record: Path, expected: dict) -> list[str]:
               "in each, sources at zero | Unresolved with no noise | Sources active of listed |",
               "|---|---|---|---|---|---|"]
     for pt, a in after.items():
-        z, act = zero.get(pt, {}), activity.get(pt, {})
+        z = zero[pt]
         lines.append(
-            f"| {pt} | {a['samples']} | {a['distinct_draws']} | {z.get('samples')}, "
-            f"{z.get('identical_decisions')}, {z.get('sources_zero')} | "
-            f"{', '.join(z.get('unresolved', [])) or 'none'} | "
-            f"{act.get('sources', 0) - act.get('silent', 0)} of {act.get('sources')} |")
+            f"| {pt} | {a['samples']} | {a['distinct_draws']} | {z['samples']}, "
+            f"{z['identical_decisions']}, {z['sources_zero']} | "
+            f"{', '.join(z['unresolved']) or 'none'} | "
+            f"{noise_report.fmt_activity(activity[pt])} |")
     return lines
 
 

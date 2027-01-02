@@ -239,7 +239,7 @@ def reduce_zero(env: dict) -> dict:
             "samples": len(rows),
             "identical_decisions": all(len({r.get(k) for r in rows}) == 1 for k in hits),
             "decisions": {k.removeprefix("hit_"): rows[0].get(k) for k in sorted(hits)},
-            "sources_zero": all(r.get("vn0_a") == 0 and r.get("vn1_a") == 0 for r in rows),
+            "sources_zero": all(r.get(k) == 0 for r in rows for k in ("vn0_a", "vn0_b", "vn1_a")),
             # A balanced circuit with no noise and no input may not decide in
             # the window. That is reported, and is not a failed control as
             # long as it is the same in every sample.
@@ -250,16 +250,27 @@ def reduce_zero(env: dict) -> dict:
 
 
 def reduce_activity(env: dict) -> dict:
-    out = {}
+    """Count each source once. One that is idle in any trial is silent."""
+    by_point: dict[str, dict[str, list]] = {}
     for c in env["corners"]:
-        v = values(c)
-        acts = [v[k] for k in v if k.startswith("act_")]
-        pt = out.setdefault(point(c), {"sources": len(acts), "min_rms": None, "silent": 0})
-        live = [a for a in acts if a is not None and a > 0]
-        pt["silent"] += len(acts) - len(live)
-        if live:
-            pt["min_rms"] = min(live) if pt["min_rms"] is None else min(pt["min_rms"], min(live))
+        sources = by_point.setdefault(point(c), {})
+        for k, v in values(c).items():
+            if k.startswith("act_"):
+                sources.setdefault(k.removeprefix("act_"), []).append(v)
+    out = {}
+    for pt, sources in by_point.items():
+        live = [a for acts in sources.values() for a in acts if a is not None and a > 0]
+        silent = sorted(name for name, acts in sources.items()
+                        if any(a is None or not a > 0 for a in acts))
+        out[pt] = {"sources": len(sources), "min_rms": min(live, default=None),
+                   "silent": len(silent), "silent_sources": silent}
     return out
+
+
+def fmt_activity(a: dict) -> str:
+    """Active sources of those listed, naming the silent ones."""
+    count = f"{a['sources'] - a['silent']} of {a['sources']}"
+    return count + (f", silent: {', '.join(a['silent_sources'])}" if a["silent"] else "")
 
 
 def fmt(x, digits=4) -> str:
@@ -504,7 +515,7 @@ def main(argv: list[str]) -> int:
                 f"{'no result' if z is None else 'yes' if z['identical_decisions'] and z['sources_zero'] else '**no**'} | "
                 f"{'' if z is None else z['samples']} | "
                 f"{'' if z is None else ', '.join(z['unresolved']) or 'none'} | "
-                f"{'no result' if a is None else str(a['sources'] - a['silent']) + ' of ' + str(a['sources'])} | "
+                f"{'no result' if a is None else fmt_activity(a)} | "
                 f"{'' if a is None else fmt(a['min_rms'], 3)} |")
     sib = data["circuits"].get("baseline", {}).get("noise_sibling_calibration")
     if sib:

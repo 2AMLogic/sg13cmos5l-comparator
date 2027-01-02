@@ -210,12 +210,12 @@ def noise_table(campaign: Path, dr0005: Path) -> list[str]:
             lines.append(f"| `{leg}` | {pt} | {cell} | {change} | "
                          + " / ".join(str(n) for n in lost) + f" of {a['grade_samples']} each |")
             previous[pt] = e
-            z, act = zero.get(pt, {}), activity.get(pt, {})
+            z = zero[pt]
             controls.append(
-                f"| `{leg}` | {pt} | {a['samples']} | {a['distinct_draws']} | {z.get('samples')}, "
-                f"{z.get('identical_decisions')}, {z.get('sources_zero')} | "
-                f"{', '.join(z.get('unresolved', [])) or 'none'} | "
-                f"{act.get('sources', 0) - act.get('silent', 0)} of {act.get('sources')} |")
+                f"| `{leg}` | {pt} | {a['samples']} | {a['distinct_draws']} | {z['samples']}, "
+                f"{z['identical_decisions']}, {z['sources_zero']} | "
+                f"{', '.join(z['unresolved']) or 'none'} | "
+                f"{noise_report.fmt_activity(activity[pt])} |")
             if not a.get("valid"):
                 notes.append(f"No value for `{leg}` at {pt}: " + "; ".join(a["invalid_causes"]) + ".")
         notes.append(f"- `{leg}`: campaign `{path.name}`, deck line `{deck}`, seed "

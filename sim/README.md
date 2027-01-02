@@ -398,9 +398,10 @@ absent one as having no value.
 The overdrives, clock, bias sources and netlists are in the deck, outside
 the request identity. Every timing table therefore needs `<name>.body.spice`
 beside the envelope, and rebuilds it with `timing.py`. Sizing and mirror
-legs are rebuilt from the frozen DR-0005 export. The copies of a core grid
-are read back from its deck, since an older core is no longer in the tree.
-They must hold the same devices, and only `pex` may have wires. Keep the
+legs are rebuilt from the frozen DR-0005 export. Core copies are rebuilt
+from the checked extraction in `layout/core`. The two DR-0005 core decks are
+no longer in the tree and are accepted only by the hashes in `record.py`.
+A change that replaces the bound core must add its recorded deck there. Keep the
 request beside the envelope too, except for `--grid`, which uses the builder's.
 
 The reports of `record.py`, `cost.py` and `stepcost.py` state one test

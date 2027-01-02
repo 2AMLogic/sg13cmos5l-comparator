@@ -994,25 +994,61 @@ class ResizeRecordTest(unittest.TestCase):
                     changed, path = self.rerun(source, name, Path(tmp),
                                                lambda deck, old=old, new=new: deck.replace(old, new))
                     self.assertTrue(changed)
-                    with self.assertRaisesRegex(ValueError, "generated timing bench|more than devices"):
+                    with self.assertRaisesRegex(ValueError, "generated timing bench"):
                         report(path, Path(tmp))
                     self.assertFalse((Path(tmp) / "report.md").exists())
 
+    def test_wired_core_must_be_the_extracted_one(self):
+        # Each edit still simulates and keeps the request identity.
+        def wrapper(target):
+            return lambda deck: re.sub(r"(\.subckt comparator_dut_pex .*?) comparator_pex\b",
+                                       rf"\1 {target}", deck, count=1, flags=re.DOTALL)
+
+        def no_ground_capacitors(deck):
+            head, wired = deck.split("\n.subckt comparator_pex ")
+            wired, tail = wired.split("\n.ends\n", 1)
+            wired, count = re.subn(r"\nC(?!cc_)\S+ \S+ vss .*", "", wired)
+            self.assertEqual(count, 12)
+            return f"{head}\n.subckt comparator_pex {wired}\n.ends\n{tail}"
+
+        changes = {
+            "wrapper calls the unwired core": wrapper("comparator_devonly"),
+            "wrapper calls the graded core": wrapper("comparator_graded"),
+            "no ground capacitors": no_ground_capacitors,
+            "one coupling missing": lambda deck: re.sub(r"^Ccc_ln_np .*\n", "", deck, flags=re.MULTILINE),
+            "one resistor value": lambda deck: re.sub(r"^(Rnp_t3 \S+ \S+) .*", r"\1 0.001", deck, flags=re.MULTILINE),
+        }
+        for source, flag in ((RESIZE, "--grid"), (CAMPAIGNS / "20270102-grid", "--grid"),
+                             (CORE / "campaigns/20270101-balanced", "--core"),
+                             (CORE / "campaigns/20270101-matched", "--core")):
+            with tempfile.TemporaryDirectory() as tmp:
+                _, path = self.rerun(source, "core", Path(tmp), lambda deck: deck)
+                record.main([str(Path(tmp) / "report.md"), flag, str(path)])
+            for what, change in changes.items():
+                with (self.subTest(source=source.name, what=what),
+                      tempfile.TemporaryDirectory() as tmp):
+                    changed, path = self.rerun(source, "core", Path(tmp), change)
+                    self.assertTrue(changed)
+                    with self.assertRaisesRegex(ValueError, "generated timing bench"):
+                        record.main([str(Path(tmp) / "report.md"), flag, str(path)])
+                    self.assertFalse((Path(tmp) / "report.md").exists())
+
     def test_core_labels_must_name_their_own_copy(self):
-        good = (RESIZE / "core.body.spice").read_text()
-        legs = record.core_legs("core", good)
         params = dut.load().param_lines()
-        self.assertEqual(timing.body_for(legs, params), good)
-        for label, other, reason in (("pex", "devonly", "wired"), ("devonly", "pex", "unwired"),
-                                     ("graded", "devonly", "drawn plan"),
-                                     ("devonly", "graded", "extraction")):
-            with self.subTest(label=label, other=other):
-                deck = timing.body_for({**legs, label: legs[other]}, params)
-                with self.assertRaisesRegex(ValueError, f"{label} is not the {reason}"):
-                    record.core_legs("core", deck)
-        old = record.core_legs("core", (CAMPAIGNS / "20270102-grid/core.body.spice").read_text())
-        with self.assertRaisesRegex(ValueError, "different devices"):
-            record.core_legs("core", timing.body_for({**legs, "pex": old["pex"]}, params))
+        legs = bench.checked_legs(dut.load())
+        record.check_core("core", timing.body_for(legs, params))
+        for label in legs:
+            for other in set(legs) - {label}:
+                with self.subTest(label=label, other=other):
+                    deck = timing.body_for({**legs, label: legs[other]}, params)
+                    with self.assertRaisesRegex(ValueError, "generated timing bench"):
+                        record.check_core("core", deck)
+
+    def test_superseded_cores_are_the_recorded_decks(self):
+        recorded = {hashlib.sha256((path / "core.body.spice").read_bytes()).hexdigest()
+                    for path in (CORE / "campaigns/20270101-matched", CORE / "campaigns/20270101-balanced",
+                                 CAMPAIGNS / "20270102-grid")}
+        self.assertEqual(record.SUPERSEDED_CORES, recorded)
 
     def test_sizing_labels_must_name_their_own_netlist(self):
         texts = steps.legs(only=list(steps.ALL))
@@ -1202,6 +1238,38 @@ class ResizeRecordTest(unittest.TestCase):
                     path.write_text(json.dumps(env))
                     with self.assertRaisesRegex(ValueError, f"{run} tt/27/1.20 mc{index}: no reading of {prefix}"):
                         stepcost.noise_runs(Path(tmp), steps.BOUND)
+
+    def test_noise_controls_report_one_failed_source(self):
+        """A failed zero reading or an idle source shows in both generated tables."""
+        source = RESIZE / "noise-mt8_sw2_l2"
+        after = cost.campaign(self.VERIF)["dut"]
+        before = REPO / "sim/topology-comparison/records/20270101-three.json"
+        cases = [("noise_zero", "tt/27/1.20", name, (0,), 1e-6, "| 4, True, False |")
+                 for name in ("vn0_a", "vn0_b", "vn1_a")]
+        cases += [("noise_activity", "ss/-40/1.08", "act_1", trials, 0.0, "| 71 of 72, silent: 1 |")
+                  for trials in ((0, 1, 2, 3), (2,))]
+        for run, point, name, trials, value, cell in cases:
+            with self.subTest(name=name, trials=trials), tempfile.TemporaryDirectory() as tmp:
+                # Only the last leg's run is changed; the other legs stay as recorded.
+                for leg in steps.TAKEN:
+                    if leg != "dr0005":
+                        shutil.copytree(RESIZE / f"noise-{leg}", Path(tmp) / f"noise-{leg}")
+                out = Path(tmp) / source.name
+                path = out / f"{run}.envelope.json"
+                env, _ = evidence.topology_report.load(path)
+                path.with_name(path.name + ".gz").unlink(missing_ok=True)
+                changed = 0
+                for c in env["corners"]:
+                    if (evidence.topology_report.point(c).replace("_mismatch/", "/") == point
+                            and c["monte_carlo"]["sample_index"] in trials):
+                        next(m for m in c["measurements"] if m["name"] == name)["value"] = value
+                        changed += 1
+                self.assertEqual(changed, len(trials))
+                path.write_text(json.dumps(env))
+                for prefix, lines in ((f"| `{steps.BOUND}` ", stepcost.noise_table(Path(tmp), self.NOISE_DR0005)),
+                                      ("", cost.noise_tables(out, before, after))):
+                    rows = [row for row in lines if row.startswith(f"{prefix}| {point} |") and cell in row]
+                    self.assertEqual(len(rows), 1, lines)
 
     def test_reject_swapped_statistical_results_even_with_their_decks(self):
         for noise, runs in ((True, ("noise", "noise_zero", "noise_activity")),

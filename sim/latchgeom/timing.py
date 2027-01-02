@@ -91,29 +91,6 @@ def body_for(legs: dict[str, str], params: list[str], *, directions=("rise", "fa
     return "\n".join(body) + "\n"
 
 
-def embedded_legs(name: str, deck: str) -> dict[str, str]:
-    """Read the labelled netlists back from a deck whose DUT is no longer in the tree.
-
-    Only ``check_deck`` on the result shows that nothing else differs. A leg may
-    hold devices and wires, so that no stimulus or parameter hides inside one.
-    """
-    legs = {}
-    for leg in re.findall(r"^\.subckt comparator_dut_(\w+) ", deck, re.MULTILINE):
-        cells = []
-        for cell in ("comparator", "comparator_dut"):
-            parts = deck.split(f"\n.subckt {cell}_{leg} ")
-            if len(parts) != 2:
-                raise ValueError(f"{name}: expected one {cell}_{leg}")
-            block = parts[1].split("\n.ends\n", 1)[0]
-            for card in block.splitlines()[1:]:
-                if card and not re.match(r"[XRC*]", card, re.IGNORECASE):
-                    raise ValueError(f"{name}: {leg} holds more than devices and wires: {card}")
-            block = re.sub(rf"\bcomparator_{leg}\b", "comparator", block)
-            cells.append(f".subckt {cell} {block}\n.ends\n")
-        legs[leg] = "".join(cells)
-    return legs
-
-
 def check_deck(name: str, deck: str, legs: dict[str, str], **options) -> None:
     """Require the generated stimulus, clock, bias and connections around these netlists."""
     params = [f".param {k}={v!r}" for k, v in sorted(compare.OPERATING_POINT.items())]
