@@ -77,8 +77,22 @@ the updated schematic and extracted devices agree at 1.551 ns for
 exceeds the proposed 1.5 ns limit. Wiring adds about 247 ps. Both delay
 targets are missed and the τ limit is met at this point only.
 
-Issue #4 remains open for the full 45-point grade, the remaining controlled
-comparisons, qualified kickback, offset and noise costs. The old batch jobs
-use a different DUT. Full-block layout and LVS are outstanding. The
-original envelopes and records remain available under their original
-hashes.
+The [grid record](../../sim/latchgeom/records/20270102-grid.md) grades
+all 45 points in both directions, and every flip is valid. The devices
+alone miss 1.5 ns at one point and 2.0 ns at nine. The wired core misses
+them at 9 and 26 points, and the τ limit at one. Kickback charge is within
+25 fC at 5 of 45 points, against 7 on the port netlist. The noise bench
+gives no σ at ss/−40 °C/1.08 V, where some decisions no longer resolve in
+its window. At the bound sizes, 1.5 ns after layout is out of reach at the
+slow corners.
+
+Two points of this decision are open again. The finger plan was chosen
+at ss/−40 °C/1.32 V alone, and at ss/−40 °C/1.08 V the minimum plan has
+the lower τ, 205.3 ps against 243.0 ps. The four-finger mirror and the
+40 µm switch keep the port's sizes. Probes with six or eight mirror
+fingers, or with half the switch, are 0.30 to 0.84 ns faster at three
+corners. Neither is changed here.
+
+Issue #4 remains open for the resize itself and for its offset, noise and
+power cost. Full-block layout and LVS are outstanding. The original
+envelopes and records remain available under their original hashes.

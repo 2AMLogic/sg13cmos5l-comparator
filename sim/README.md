@@ -241,7 +241,8 @@ python3 layout/core/bench.py sim/build/geometry
 times the bound plan against copies with 6 or 8 fingers of 10 µm in MT and
 8 in MSW, in both directions at the three named corners. Those copies
 change total width, so they show what limits the delay and are not a
-netlist of this repo.
+netlist of this repo. `separate.py --narrow <directory>` does the same with
+two fingers in MSW, at four and at six fingers in MT.
 
 Add `--dry-run` to the `klt sim` command to check the set offline. Each batch
 request includes `options.require_pdk_match` and `models.pdk_expect.stamp_sha256`.
@@ -252,11 +253,11 @@ one-hour job ceiling if every point runs serially to its timeout. Review
 the suggested shard sizes against the available capacity before submission.
 
 `klt sim` stops a fleet launch that runs past `batch.launch_timeout_s`
-(900 s by default) and reports `batch_launch_unknown`. No job has started
-then. On a busy host the launch can take longer: on 2027-01-02 twelve of
-twelve launches ended that way. Set a longer limit in the request and
-submit it again into a new `-o` directory. klt leaves this field out of the
-request identity.
+(900 s by default) and reports `batch_launch_unknown`. On a busy host the
+launch can take longer: on 2027-01-02 twelve of twelve launches ended that
+way, and later launches took 18 to 26 minutes. Set a longer limit in the
+request and submit it again into a new `-o` directory. klt leaves this
+field out of the request identity.
 
 ```sh
 jq '.batch.launch_timeout_s = 3000' core.request.json > t && mv t core.request.json
@@ -267,7 +268,22 @@ klt sim core.request.json --backend batch --wait-for-capacity 600 \
 `--resume` with the old directory does not launch again. It finds the
 receipt of the stopped launch, waits for that launch to be confirmed and
 fails after several minutes with "the recorded paid launch is still
-unconfirmed". The first job id stays `pending` and never ran.
+unconfirmed".
+
+**Cancel every job that was stopped or refused.** Its id stays `pending`
+on the fleet and can hold a launch reservation against the shared vCPU
+budget, which then refuses the next submission with `batch_no_capacity`.
+Read the state and cancel:
+
+```sh
+klt sim --job-status <job id>     # pending, never_started: True
+klt sim --cancel <job id>
+```
+
+On 2027-01-02 this was done late, after 26 such jobs had built up.
+Submit one request at a time and do not wrap `klt sim` in a retry loop that
+matches `batch_no_capacity` in the log: the text also appears while a
+launch that later succeeds is waiting.
 
 Keep grids on the fleet when capacity or credentials are unavailable.
 For a single ss/−40 °C/1.32 V diagnostic, pass `--probe` to either builder
@@ -302,8 +318,10 @@ python3 sim/latchgeom/record.py "$G/comparison.envelope.json" sim/build/grid-tab
 for rows 6 to 8, then lists every point and every flip without a value.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
-kickback charge, residue, peak excursion and power at each of the 45 points.
-It names each netlist from the campaign's own decks. With `--noise` it also
+decision time, τ, kickback charge, residue, peak excursion and power at each
+of the 45 points. It names each netlist from the campaign's own decks and
+reports the second campaign's reversed-polarity control and half-timestep
+repeats. With `--noise` it also
 reduces a three-point noise run built by `kltsim/topology.py` and compares it
 with the `baseline` circuit of a topology-comparison record.
 
