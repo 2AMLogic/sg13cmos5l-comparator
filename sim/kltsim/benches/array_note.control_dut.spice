@@ -1,0 +1,56 @@
+* ---- control stand-in for comparator_dut (array_note benches) -----------
+*
+* Replaces the DUT, pin for pin, in the control runs. It injects a known
+* charge into each input pin or loads each pin with a known capacitance, and
+* gives the bench outputs and latch nodes to read, so every measurement card
+* of the graded runs reads a value that can be computed by hand.
+*
+*   ip, in   current injected into vinp / vinn for 1 ns from the start of
+*            the graded rise (15.625 ns); 1 ps edges, so the charge is
+*            i x 1.000 ns and i x 0.9995 ns has arrived when the fall starts
+*   s2       the same pulse, scaled by s2, at the rise one period earlier
+*   ckp, ckn capacitance from vinp / vinn to vss at every voltage
+*   khp, khn extra capacitance of vinp / vinn ABOVE the common mode vsplit
+*   klp, kln extra capacitance of vinp / vinn BELOW vsplit
+*   rsl, csl a slow branch on vinp: rsl in series with csl
+*
+* dout follows the sign of vinp - vinn, 1.5 ns after each clock rise (after
+* the injection has ended), and holds while the clock is low. x1.lp and
+* x1.ln stand for the latch nodes: both at vdd while the clock is low, and
+* from 1.5 ns after a rise lp is low for a negative input, ln for a positive.
+.subckt ctl_latch vinp vinn clk clkd vdd vss
+Blp  lp vss v = 'v(vdd)*(1-u(v(clk)-0.5*v(vdd))*u(v(clkd)-0.5*v(vdd))*u(v(vinn)-v(vinp)))'
+Bln  ln vss v = 'v(vdd)*(1-u(v(clk)-0.5*v(vdd))*u(v(clkd)-0.5*v(vdd))*u(v(vinp)-v(vinn)))'
+.ends
+
+.subckt ctl_dut vinp vinn clk ibias dout doutb vdd vss ip=0 in=0 s2=0 ckp=1e-21 ckn=1e-21
++ khp=1e-21 khn=1e-21 klp=1e-21 kln=1e-21 rsl=1e12 csl=1e-21 vsplit=0.6
+Rib  ibias vss 10k
+Ip3  vss vinp pulse(0 {ip} 15.625n 1p 1p 0.999n)
+In3  vss vinn pulse(0 {in} 15.625n 1p 1p 0.999n)
+Ip2  vss vinp pulse(0 {s2*ip} 9.375n 1p 1p 0.999n)
+In2  vss vinn pulse(0 {s2*in} 9.375n 1p 1p 0.999n)
+Ckp  vinp vss {ckp}
+Ckn  vinn vss {ckn}
+* A capacitor to a node that follows the pin below (above) vsplit carries
+* charge only above (below) it.
+Bhp  hp vss v = 'min(v(vinp), {vsplit})'
+Chp  vinp hp {khp}
+Bhn  hn vss v = 'min(v(vinn), {vsplit})'
+Chn  vinn hn {khn}
+Blop lop vss v = 'max(v(vinp), {vsplit})'
+Clop vinp lop {klp}
+Blon lon vss v = 'max(v(vinn), {vsplit})'
+Clon vinn lon {kln}
+Rsl  vinp slow {rsl}
+Csl  slow vss {csl}
+Tdl  clk vss clkd vss z0=50 td=1.5n
+Rdl  clkd vss 50
+x1   vinp vinn clk clkd vdd vss ctl_latch
+Bsg  sg vss v = '2*u(v(vinp)-v(vinn))-1'
+Bst  vss st i = 'u(v(clkd)-0.5*v(vdd))*u(v(clk)-0.5*v(vdd))*(v(sg)-v(st))/30'
+Cst  st vss 1p
+Rst  st vss 1e12
+Bdo  dout  vss v = 'v(vdd)*0.5*(1+tanh(8*v(st)))'
+Bdb  doutb vss v = 'v(vdd)*0.5*(1-tanh(8*v(st)))'
+.ends

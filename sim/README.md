@@ -210,6 +210,74 @@ with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
 python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
 ```
 
+### Under the consumer's bench note (DR-0007)
+
+`kltsim/array_note.py` is the bench for every campaign after the first.
+[DR-0007](../spec/decision-records/0007-array-source-bench-note.md) holds its
+definitions. It differs from the bench above in four ways:
+
+- R6 runs both signs of the next trial, each after a history of the other
+  sign. The R8 input is the ±0.1 mV reading of larger magnitude.
+- Every R5 and R6 run exists twice: after full overdrive (graded) and after
+  the first DAC step `a·VDD/2` (no verdict).
+- R5 is read from each pin's own voltage at the start of the ramp.
+- R9 has its own deck. Its readings start 6.15 ns after the last falling ramp
+  ends, and the same-direction sweep turns at the common mode so that each
+  half can be read by itself.
+
+`array_kickback.py` still rebuilds and regrades the first campaign. Do not
+build a new campaign with it.
+
+A campaign is six requests: `array` (R5 and R6, 20 DUT instances) and
+`array_r9`, each 270 units; the same two at half the maximum time step; and a
+control for each deck, 18 units. One unit of `array` takes about two minutes
+on a worker host, so the builder splits it into two jobs and its half-step
+run into three.
+
+```sh
+source sim/env.sh
+C=sim/array-source-kickback/campaigns/$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)
+python3 sim/kltsim/array_note.py build "$C" &&
+(cd "$C" && for n in array_control array_r9_control array array_r9 \
+    array_halfstep array_r9_halfstep; do
+  klt sim "$n.request.json" --backend batch --require-pdk-match \
+    --wait-for-capacity 600 -o "artifacts/$n" --report-out "$n.envelope.json" || exit 1
+done)
+python3 sim/kltsim/array_note.py grade "$C" &&
+  (cd "$C" && gzip -9n array*.envelope.json)
+```
+
+**Do not start the requests side by side on a dispatch host.** A fleet
+launch is several minutes of client CPU, and a step there is held to one
+core. In the first attempt of `20270102-013849-48dc779`, 15 launches started
+together all ran past klt's 900 s limit and none reached the fleet. The
+requests now set `batch.launch_timeout_s` to one hour. Start the next request
+when the previous one's receipt or shard map shows its jobs launched; the
+runs themselves may overlap. A launch that times out is not repeated: cancel
+the job (`klt sim <request> --cancel <job id or shard map>`) and submit again.
+
+A single-job request that the fleet refuses for lack of budget
+(`batch_no_capacity`) ends with an error report and no receipt: keep the
+report under `refused/` and submit the request again. A sharded request is
+continued with `--resume`. If a run cannot be had at all, leave klt's error
+report as its envelope: `grade` then lists the run as not run and every unit
+of it as missing, and the record says the campaign is incomplete.
+
+The rules for `--resume`, `notes.md`, compression and identity checks
+are those of the first bench. `grade` writes `results.json`,
+`r9_directions.csv` (every pin, span and direction of R9 at every point) and
+`records/<id>.md`. The first campaign under DR-0007 is
+[`20270102-013849-48dc779`](array-source-kickback/records/20270102-013849-48dc779.md).
+
+The control stand-in keeps every card. Beside the known charge it has a
+split load (40 fF on one side of the common mode, 140 fF on the other) that
+must miss at 0.500 and 0.700 V although its whole sweep reads 90 fF, and a
+slow load that must get no verdict.
+
+To check one point before a campaign, copy a request, keep one corner and
+run it with `--backend local` (`kltsim.build.local_probe` does the copy).
+The campaign's `probe/` holds the nominal point of each deck.
+
 ## Topology comparison (issue #5)
 
 `topology-comparison/` runs the same benches, and a transient-noise bench, on

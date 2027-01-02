@@ -1,0 +1,1430 @@
+{
+  "engine": "ngspice",
+  "netlist": "array_r9_control.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "process": [
+      "mos_tt"
+    ],
+    "supply_v": {
+      "vsup": [
+        1.08,
+        1.2,
+        1.32
+      ]
+    },
+    "temperature_c": [
+      27
+    ],
+    "params": {
+      "cs": [
+        1.015e-11,
+        1.015e-11,
+        1.015e-11,
+        1.2e-11,
+        1.2e-11,
+        1.2e-11
+      ],
+      "dut_vcm": [
+        0.5,
+        0.6,
+        0.7,
+        0.5,
+        0.6,
+        0.7
+      ]
+    }
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "2p 33.1n 0 4p"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "vcm_meas",
+      "spice": ".meas tran vcm_meas find v(cm) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "cs_pf",
+      "spice": ".meas tran cs_pf find v(cspf) at=1n",
+      "unit": "pF"
+    },
+    {
+      "name": "vh0",
+      "spice": ".meas tran vh0 find v(vh0) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "vh1",
+      "spice": ".meas tran vh1 find v(vh1) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "c_yp_end",
+      "spice": ".meas tran c_yp_end find v(yp_c) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "c_vp_0",
+      "spice": ".meas tran c_vp_0 find v(c_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_0",
+      "spice": ".meas tran c_qp_0 find v(q_c_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_0",
+      "spice": ".meas tran c_vn_0 find v(c_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_0",
+      "spice": ".meas tran c_qn_0 find v(q_c_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_1",
+      "spice": ".meas tran c_vp_1 find v(c_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_1",
+      "spice": ".meas tran c_qp_1 find v(q_c_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_1",
+      "spice": ".meas tran c_vp_early_1 find v(c_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_1",
+      "spice": ".meas tran c_qp_early_1 find v(q_c_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_1",
+      "spice": ".meas tran c_ip_1 find i(v.xfp_c.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_1",
+      "spice": ".meas tran c_vn_1 find v(c_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_1",
+      "spice": ".meas tran c_qn_1 find v(q_c_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_1",
+      "spice": ".meas tran c_vn_early_1 find v(c_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_1",
+      "spice": ".meas tran c_qn_early_1 find v(q_c_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_1",
+      "spice": ".meas tran c_in_1 find i(v.xfn_c.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_2",
+      "spice": ".meas tran c_vp_2 find v(c_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_2",
+      "spice": ".meas tran c_qp_2 find v(q_c_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_2",
+      "spice": ".meas tran c_vp_early_2 find v(c_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_2",
+      "spice": ".meas tran c_qp_early_2 find v(q_c_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_2",
+      "spice": ".meas tran c_ip_2 find i(v.xfp_c.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_2",
+      "spice": ".meas tran c_vn_2 find v(c_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_2",
+      "spice": ".meas tran c_qn_2 find v(q_c_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_2",
+      "spice": ".meas tran c_vn_early_2 find v(c_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_2",
+      "spice": ".meas tran c_qn_early_2 find v(q_c_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_2",
+      "spice": ".meas tran c_in_2 find i(v.xfn_c.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_3",
+      "spice": ".meas tran c_vp_3 find v(c_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_3",
+      "spice": ".meas tran c_qp_3 find v(q_c_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_3",
+      "spice": ".meas tran c_vp_early_3 find v(c_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_3",
+      "spice": ".meas tran c_qp_early_3 find v(q_c_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_3",
+      "spice": ".meas tran c_ip_3 find i(v.xfp_c.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_3",
+      "spice": ".meas tran c_vn_3 find v(c_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_3",
+      "spice": ".meas tran c_qn_3 find v(q_c_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_3",
+      "spice": ".meas tran c_vn_early_3 find v(c_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_3",
+      "spice": ".meas tran c_qn_early_3 find v(q_c_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_3",
+      "spice": ".meas tran c_in_3 find i(v.xfn_c.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_4",
+      "spice": ".meas tran c_vp_4 find v(c_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_4",
+      "spice": ".meas tran c_qp_4 find v(q_c_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_4",
+      "spice": ".meas tran c_vp_early_4 find v(c_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_4",
+      "spice": ".meas tran c_qp_early_4 find v(q_c_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_4",
+      "spice": ".meas tran c_ip_4 find i(v.xfp_c.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_4",
+      "spice": ".meas tran c_vn_4 find v(c_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_4",
+      "spice": ".meas tran c_qn_4 find v(q_c_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_4",
+      "spice": ".meas tran c_vn_early_4 find v(c_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_4",
+      "spice": ".meas tran c_qn_early_4 find v(q_c_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_4",
+      "spice": ".meas tran c_in_4 find i(v.xfn_c.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_5",
+      "spice": ".meas tran c_vp_5 find v(c_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_5",
+      "spice": ".meas tran c_qp_5 find v(q_c_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_5",
+      "spice": ".meas tran c_vp_early_5 find v(c_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_5",
+      "spice": ".meas tran c_qp_early_5 find v(q_c_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_5",
+      "spice": ".meas tran c_ip_5 find i(v.xfp_c.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_5",
+      "spice": ".meas tran c_vn_5 find v(c_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_5",
+      "spice": ".meas tran c_qn_5 find v(q_c_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_5",
+      "spice": ".meas tran c_vn_early_5 find v(c_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_5",
+      "spice": ".meas tran c_qn_early_5 find v(q_c_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_5",
+      "spice": ".meas tran c_in_5 find i(v.xfn_c.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_6",
+      "spice": ".meas tran c_vp_6 find v(c_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_6",
+      "spice": ".meas tran c_qp_6 find v(q_c_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_6",
+      "spice": ".meas tran c_vp_early_6 find v(c_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_6",
+      "spice": ".meas tran c_qp_early_6 find v(q_c_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_6",
+      "spice": ".meas tran c_ip_6 find i(v.xfp_c.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_6",
+      "spice": ".meas tran c_vn_6 find v(c_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_6",
+      "spice": ".meas tran c_qn_6 find v(q_c_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_6",
+      "spice": ".meas tran c_vn_early_6 find v(c_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_6",
+      "spice": ".meas tran c_qn_early_6 find v(q_c_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_6",
+      "spice": ".meas tran c_in_6 find i(v.xfn_c.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_7",
+      "spice": ".meas tran c_vp_7 find v(c_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_7",
+      "spice": ".meas tran c_qp_7 find v(q_c_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_7",
+      "spice": ".meas tran c_vp_early_7 find v(c_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_7",
+      "spice": ".meas tran c_qp_early_7 find v(q_c_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_7",
+      "spice": ".meas tran c_ip_7 find i(v.xfp_c.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_7",
+      "spice": ".meas tran c_vn_7 find v(c_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_7",
+      "spice": ".meas tran c_qn_7 find v(q_c_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_7",
+      "spice": ".meas tran c_vn_early_7 find v(c_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_7",
+      "spice": ".meas tran c_qn_early_7 find v(q_c_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_7",
+      "spice": ".meas tran c_in_7 find i(v.xfn_c.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_8",
+      "spice": ".meas tran c_vp_8 find v(c_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_8",
+      "spice": ".meas tran c_qp_8 find v(q_c_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vp_early_8",
+      "spice": ".meas tran c_vp_early_8 find v(c_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_early_8",
+      "spice": ".meas tran c_qp_early_8 find v(q_c_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_ip_8",
+      "spice": ".meas tran c_ip_8 find i(v.xfp_c.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vn_8",
+      "spice": ".meas tran c_vn_8 find v(c_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_8",
+      "spice": ".meas tran c_qn_8 find v(q_c_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_early_8",
+      "spice": ".meas tran c_vn_early_8 find v(c_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_early_8",
+      "spice": ".meas tran c_qn_early_8 find v(q_c_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "c_in_8",
+      "spice": ".meas tran c_in_8 find i(v.xfn_c.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "c_vp_9",
+      "spice": ".meas tran c_vp_9 find v(c_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qp_9",
+      "spice": ".meas tran c_qp_9 find v(q_c_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "c_vn_9",
+      "spice": ".meas tran c_vn_9 find v(c_n) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "c_qn_9",
+      "spice": ".meas tran c_qn_9 find v(q_c_n) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "k_yp_end",
+      "spice": ".meas tran k_yp_end find v(yp_k) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "k_vp_0",
+      "spice": ".meas tran k_vp_0 find v(k_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_0",
+      "spice": ".meas tran k_qp_0 find v(q_k_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_0",
+      "spice": ".meas tran k_vn_0 find v(k_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_0",
+      "spice": ".meas tran k_qn_0 find v(q_k_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_1",
+      "spice": ".meas tran k_vp_1 find v(k_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_1",
+      "spice": ".meas tran k_qp_1 find v(q_k_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_1",
+      "spice": ".meas tran k_vp_early_1 find v(k_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_1",
+      "spice": ".meas tran k_qp_early_1 find v(q_k_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_1",
+      "spice": ".meas tran k_ip_1 find i(v.xfp_k.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_1",
+      "spice": ".meas tran k_vn_1 find v(k_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_1",
+      "spice": ".meas tran k_qn_1 find v(q_k_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_1",
+      "spice": ".meas tran k_vn_early_1 find v(k_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_1",
+      "spice": ".meas tran k_qn_early_1 find v(q_k_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_1",
+      "spice": ".meas tran k_in_1 find i(v.xfn_k.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_2",
+      "spice": ".meas tran k_vp_2 find v(k_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_2",
+      "spice": ".meas tran k_qp_2 find v(q_k_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_2",
+      "spice": ".meas tran k_vp_early_2 find v(k_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_2",
+      "spice": ".meas tran k_qp_early_2 find v(q_k_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_2",
+      "spice": ".meas tran k_ip_2 find i(v.xfp_k.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_2",
+      "spice": ".meas tran k_vn_2 find v(k_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_2",
+      "spice": ".meas tran k_qn_2 find v(q_k_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_2",
+      "spice": ".meas tran k_vn_early_2 find v(k_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_2",
+      "spice": ".meas tran k_qn_early_2 find v(q_k_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_2",
+      "spice": ".meas tran k_in_2 find i(v.xfn_k.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_3",
+      "spice": ".meas tran k_vp_3 find v(k_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_3",
+      "spice": ".meas tran k_qp_3 find v(q_k_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_3",
+      "spice": ".meas tran k_vp_early_3 find v(k_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_3",
+      "spice": ".meas tran k_qp_early_3 find v(q_k_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_3",
+      "spice": ".meas tran k_ip_3 find i(v.xfp_k.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_3",
+      "spice": ".meas tran k_vn_3 find v(k_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_3",
+      "spice": ".meas tran k_qn_3 find v(q_k_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_3",
+      "spice": ".meas tran k_vn_early_3 find v(k_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_3",
+      "spice": ".meas tran k_qn_early_3 find v(q_k_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_3",
+      "spice": ".meas tran k_in_3 find i(v.xfn_k.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_4",
+      "spice": ".meas tran k_vp_4 find v(k_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_4",
+      "spice": ".meas tran k_qp_4 find v(q_k_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_4",
+      "spice": ".meas tran k_vp_early_4 find v(k_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_4",
+      "spice": ".meas tran k_qp_early_4 find v(q_k_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_4",
+      "spice": ".meas tran k_ip_4 find i(v.xfp_k.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_4",
+      "spice": ".meas tran k_vn_4 find v(k_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_4",
+      "spice": ".meas tran k_qn_4 find v(q_k_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_4",
+      "spice": ".meas tran k_vn_early_4 find v(k_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_4",
+      "spice": ".meas tran k_qn_early_4 find v(q_k_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_4",
+      "spice": ".meas tran k_in_4 find i(v.xfn_k.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_5",
+      "spice": ".meas tran k_vp_5 find v(k_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_5",
+      "spice": ".meas tran k_qp_5 find v(q_k_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_5",
+      "spice": ".meas tran k_vp_early_5 find v(k_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_5",
+      "spice": ".meas tran k_qp_early_5 find v(q_k_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_5",
+      "spice": ".meas tran k_ip_5 find i(v.xfp_k.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_5",
+      "spice": ".meas tran k_vn_5 find v(k_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_5",
+      "spice": ".meas tran k_qn_5 find v(q_k_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_5",
+      "spice": ".meas tran k_vn_early_5 find v(k_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_5",
+      "spice": ".meas tran k_qn_early_5 find v(q_k_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_5",
+      "spice": ".meas tran k_in_5 find i(v.xfn_k.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_6",
+      "spice": ".meas tran k_vp_6 find v(k_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_6",
+      "spice": ".meas tran k_qp_6 find v(q_k_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_6",
+      "spice": ".meas tran k_vp_early_6 find v(k_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_6",
+      "spice": ".meas tran k_qp_early_6 find v(q_k_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_6",
+      "spice": ".meas tran k_ip_6 find i(v.xfp_k.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_6",
+      "spice": ".meas tran k_vn_6 find v(k_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_6",
+      "spice": ".meas tran k_qn_6 find v(q_k_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_6",
+      "spice": ".meas tran k_vn_early_6 find v(k_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_6",
+      "spice": ".meas tran k_qn_early_6 find v(q_k_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_6",
+      "spice": ".meas tran k_in_6 find i(v.xfn_k.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_7",
+      "spice": ".meas tran k_vp_7 find v(k_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_7",
+      "spice": ".meas tran k_qp_7 find v(q_k_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_7",
+      "spice": ".meas tran k_vp_early_7 find v(k_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_7",
+      "spice": ".meas tran k_qp_early_7 find v(q_k_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_7",
+      "spice": ".meas tran k_ip_7 find i(v.xfp_k.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_7",
+      "spice": ".meas tran k_vn_7 find v(k_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_7",
+      "spice": ".meas tran k_qn_7 find v(q_k_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_7",
+      "spice": ".meas tran k_vn_early_7 find v(k_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_7",
+      "spice": ".meas tran k_qn_early_7 find v(q_k_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_7",
+      "spice": ".meas tran k_in_7 find i(v.xfn_k.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_8",
+      "spice": ".meas tran k_vp_8 find v(k_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_8",
+      "spice": ".meas tran k_qp_8 find v(q_k_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vp_early_8",
+      "spice": ".meas tran k_vp_early_8 find v(k_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_early_8",
+      "spice": ".meas tran k_qp_early_8 find v(q_k_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_ip_8",
+      "spice": ".meas tran k_ip_8 find i(v.xfp_k.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vn_8",
+      "spice": ".meas tran k_vn_8 find v(k_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_8",
+      "spice": ".meas tran k_qn_8 find v(q_k_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_early_8",
+      "spice": ".meas tran k_vn_early_8 find v(k_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_early_8",
+      "spice": ".meas tran k_qn_early_8 find v(q_k_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "k_in_8",
+      "spice": ".meas tran k_in_8 find i(v.xfn_k.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "k_vp_9",
+      "spice": ".meas tran k_vp_9 find v(k_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qp_9",
+      "spice": ".meas tran k_qp_9 find v(q_k_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "k_vn_9",
+      "spice": ".meas tran k_vn_9 find v(k_n) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "k_qn_9",
+      "spice": ".meas tran k_qn_9 find v(q_k_n) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "u_yp_end",
+      "spice": ".meas tran u_yp_end find v(yp_u) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "u_vp_0",
+      "spice": ".meas tran u_vp_0 find v(u_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_0",
+      "spice": ".meas tran u_qp_0 find v(q_u_p) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_0",
+      "spice": ".meas tran u_vn_0 find v(u_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_0",
+      "spice": ".meas tran u_qn_0 find v(q_u_n) at=24n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_1",
+      "spice": ".meas tran u_vp_1 find v(u_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_1",
+      "spice": ".meas tran u_qp_1 find v(q_u_p) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_1",
+      "spice": ".meas tran u_vp_early_1 find v(u_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_1",
+      "spice": ".meas tran u_qp_early_1 find v(q_u_p) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_1",
+      "spice": ".meas tran u_ip_1 find i(v.xfp_u.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_1",
+      "spice": ".meas tran u_vn_1 find v(u_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_1",
+      "spice": ".meas tran u_qn_1 find v(q_u_n) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_1",
+      "spice": ".meas tran u_vn_early_1 find v(u_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_1",
+      "spice": ".meas tran u_qn_early_1 find v(q_u_n) at=24.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_1",
+      "spice": ".meas tran u_in_1 find i(v.xfn_u.vk) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_2",
+      "spice": ".meas tran u_vp_2 find v(u_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_2",
+      "spice": ".meas tran u_qp_2 find v(q_u_p) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_2",
+      "spice": ".meas tran u_vp_early_2 find v(u_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_2",
+      "spice": ".meas tran u_qp_early_2 find v(q_u_p) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_2",
+      "spice": ".meas tran u_ip_2 find i(v.xfp_u.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_2",
+      "spice": ".meas tran u_vn_2 find v(u_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_2",
+      "spice": ".meas tran u_qn_2 find v(q_u_n) at=26n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_2",
+      "spice": ".meas tran u_vn_early_2 find v(u_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_2",
+      "spice": ".meas tran u_qn_early_2 find v(q_u_n) at=25.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_2",
+      "spice": ".meas tran u_in_2 find i(v.xfn_u.vk) at=26n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_3",
+      "spice": ".meas tran u_vp_3 find v(u_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_3",
+      "spice": ".meas tran u_qp_3 find v(q_u_p) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_3",
+      "spice": ".meas tran u_vp_early_3 find v(u_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_3",
+      "spice": ".meas tran u_qp_early_3 find v(q_u_p) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_3",
+      "spice": ".meas tran u_ip_3 find i(v.xfp_u.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_3",
+      "spice": ".meas tran u_vn_3 find v(u_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_3",
+      "spice": ".meas tran u_qn_3 find v(q_u_n) at=27n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_3",
+      "spice": ".meas tran u_vn_early_3 find v(u_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_3",
+      "spice": ".meas tran u_qn_early_3 find v(q_u_n) at=26.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_3",
+      "spice": ".meas tran u_in_3 find i(v.xfn_u.vk) at=27n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_4",
+      "spice": ".meas tran u_vp_4 find v(u_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_4",
+      "spice": ".meas tran u_qp_4 find v(q_u_p) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_4",
+      "spice": ".meas tran u_vp_early_4 find v(u_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_4",
+      "spice": ".meas tran u_qp_early_4 find v(q_u_p) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_4",
+      "spice": ".meas tran u_ip_4 find i(v.xfp_u.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_4",
+      "spice": ".meas tran u_vn_4 find v(u_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_4",
+      "spice": ".meas tran u_qn_4 find v(q_u_n) at=28n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_4",
+      "spice": ".meas tran u_vn_early_4 find v(u_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_4",
+      "spice": ".meas tran u_qn_early_4 find v(q_u_n) at=27.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_4",
+      "spice": ".meas tran u_in_4 find i(v.xfn_u.vk) at=28n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_5",
+      "spice": ".meas tran u_vp_5 find v(u_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_5",
+      "spice": ".meas tran u_qp_5 find v(q_u_p) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_5",
+      "spice": ".meas tran u_vp_early_5 find v(u_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_5",
+      "spice": ".meas tran u_qp_early_5 find v(q_u_p) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_5",
+      "spice": ".meas tran u_ip_5 find i(v.xfp_u.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_5",
+      "spice": ".meas tran u_vn_5 find v(u_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_5",
+      "spice": ".meas tran u_qn_5 find v(q_u_n) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_5",
+      "spice": ".meas tran u_vn_early_5 find v(u_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_5",
+      "spice": ".meas tran u_qn_early_5 find v(q_u_n) at=28.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_5",
+      "spice": ".meas tran u_in_5 find i(v.xfn_u.vk) at=29n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_6",
+      "spice": ".meas tran u_vp_6 find v(u_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_6",
+      "spice": ".meas tran u_qp_6 find v(q_u_p) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_6",
+      "spice": ".meas tran u_vp_early_6 find v(u_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_6",
+      "spice": ".meas tran u_qp_early_6 find v(q_u_p) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_6",
+      "spice": ".meas tran u_ip_6 find i(v.xfp_u.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_6",
+      "spice": ".meas tran u_vn_6 find v(u_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_6",
+      "spice": ".meas tran u_qn_6 find v(q_u_n) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_6",
+      "spice": ".meas tran u_vn_early_6 find v(u_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_6",
+      "spice": ".meas tran u_qn_early_6 find v(q_u_n) at=29.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_6",
+      "spice": ".meas tran u_in_6 find i(v.xfn_u.vk) at=30n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_7",
+      "spice": ".meas tran u_vp_7 find v(u_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_7",
+      "spice": ".meas tran u_qp_7 find v(q_u_p) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_7",
+      "spice": ".meas tran u_vp_early_7 find v(u_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_7",
+      "spice": ".meas tran u_qp_early_7 find v(q_u_p) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_7",
+      "spice": ".meas tran u_ip_7 find i(v.xfp_u.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_7",
+      "spice": ".meas tran u_vn_7 find v(u_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_7",
+      "spice": ".meas tran u_qn_7 find v(q_u_n) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_7",
+      "spice": ".meas tran u_vn_early_7 find v(u_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_7",
+      "spice": ".meas tran u_qn_early_7 find v(q_u_n) at=30.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_7",
+      "spice": ".meas tran u_in_7 find i(v.xfn_u.vk) at=31n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_8",
+      "spice": ".meas tran u_vp_8 find v(u_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_8",
+      "spice": ".meas tran u_qp_8 find v(q_u_p) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vp_early_8",
+      "spice": ".meas tran u_vp_early_8 find v(u_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_early_8",
+      "spice": ".meas tran u_qp_early_8 find v(q_u_p) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_ip_8",
+      "spice": ".meas tran u_ip_8 find i(v.xfp_u.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vn_8",
+      "spice": ".meas tran u_vn_8 find v(u_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_8",
+      "spice": ".meas tran u_qn_8 find v(q_u_n) at=32n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_early_8",
+      "spice": ".meas tran u_vn_early_8 find v(u_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_early_8",
+      "spice": ".meas tran u_qn_early_8 find v(q_u_n) at=31.6n",
+      "unit": "V"
+    },
+    {
+      "name": "u_in_8",
+      "spice": ".meas tran u_in_8 find i(v.xfn_u.vk) at=32n",
+      "unit": "A"
+    },
+    {
+      "name": "u_vp_9",
+      "spice": ".meas tran u_vp_9 find v(u_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qp_9",
+      "spice": ".meas tran u_qp_9 find v(q_u_p) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "u_vn_9",
+      "spice": ".meas tran u_vn_9 find v(u_n) at=33n",
+      "unit": "V"
+    },
+    {
+      "name": "u_qn_9",
+      "spice": ".meas tran u_qn_9 find v(q_u_n) at=33n",
+      "unit": "V"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 300,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "batch": {
+    "launch_timeout_s": 3600
+  }
+}

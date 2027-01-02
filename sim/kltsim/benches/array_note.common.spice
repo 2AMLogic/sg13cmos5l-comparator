@@ -1,0 +1,105 @@
+* ---- bench: array_note (SAR ADC array source, under the consumer's note) -
+*
+* Definitions: spec/decision-records/0007-array-source-bench-note.md.
+* Built into requests by sim/kltsim/array_note.py, which prepends the DUT
+* read from sim/dut.json (or, for a control, the stand-in of
+* array_note.control_dut.spice) and appends one block per arm.
+*
+* SOURCE, per input pin:  pin -- C_s -- R_s (200 ohm) -- ideal source.
+* Nothing else touches a pin: no helper resistor, no switch. The pin voltage
+* is set by `.ic`. After t = 0 a pin moves only when its ideal source moves.
+*
+* TRIM (subckt `trim`): while `cal` is high a trimmed source adds the
+* integral of (applied value - pin voltage), loop time constant 100 ps. `cal`
+* is low from t0 - 1 ns on and the source then stands still. It acts through
+* R_s and C_s only.
+*
+* HOLD (subckt `hold`): follows a pin until t0 and keeps that value, so that
+* R5 is read from the pin's own voltage at the start of the ramp. It reads
+* the pin in an expression and has no terminal on it.
+*
+* CLOCKS (unit pulses scaled by the live supply; 100 ps edges, 3.125 ns
+* between 50 % points, 6.25 ns period):
+*   clk   S1 3.125 ns, S2 9.375 ns, S3 15.625 ns (start of each rising ramp)
+*   clkb  S1 and S3 only: the run without the strobe one period earlier
+* t0 = 15.625 ns is the graded rise. No strobe follows S3.
+*
+* PROGRAMME of a trimmed arm with next-trial sign s, history h, level x:
+*   0 at t = 0; -s*V_h from 0.2 ns, through S1 and S2; s*x from t0 - 3.0 ns.
+*   V_0 = full overdrive, V_1 = the first DAC step a*VDD/2.
+*   cal: 0.2 ... 2.1 ns and 12.625 ... 14.625 ns.
+
+.options reltol=1e-5 vntol=1e-9 abstol=1e-15 chgtol=1e-17
+
+.param cs=10.15p
+.param rs=200
+.param cout=10f
+.param a_top=0.851827
+.param x_small=0.1m
+.param x_big=100m
+.param d9=50m
+.param gsv=0.01
+.param ghold=0.1
+
+vsup vdd 0 dc 1.2
+vcm  cm  0 dc {dut_vcm}
+
+vclku  clku  0 pwl(0 0 3.125n 0 3.225n 1 6.25n 1 6.35n 0 9.375n 0 9.475n 1 12.5n 1 12.6n 0 15.625n 0 15.725n 1 18.75n 1 18.85n 0)
+vclkbu clkbu 0 pwl(0 0 3.125n 0 3.225n 1 6.25n 1 6.35n 0 15.625n 0 15.725n 1 18.75n 1 18.85n 0)
+Bclk   clk   0 v = 'v(clku)*v(vdd)'
+Bclkb  clkb  0 v = 'v(clkbu)*v(vdd)'
+Bclkn  clkn  0 v = 'v(clk)/v(vdd)'
+Bclkbn clkbn 0 v = 'v(clkb)/v(vdd)'
+
+* programme steps, trim window, charge windows
+vu1   u1   0 pwl(0 0 0.2n 0 0.25n 1)
+vu2   u2   0 pwl(0 0 12.625n 0 12.675n 1)
+vcal  cal  0 pwl(0 0 0.2n 0 0.21n 1 2.0n 1 2.1n 0 12.625n 0 12.635n 1 14.525n 1 14.625n 0)
+vwin  win  0 pwl(0 0 15.624n 0 15.625n 1)
+vwin9 win9 0 pwl(0 0 23.899n 0 23.9n 1)
+
+* history levels: full overdrive (DR-0006) and the first DAC step
+Bvh0 vh0 0 v = 'min({a_top}*v(vdd), 2*min(v(cm), v(vdd)-v(cm)))'
+Bvh1 vh1 0 v = '0.5*{a_top}*v(vdd)'
+
+* ---- the source of one pin, with its ammeter and charge integrator ------
+* +i(vk) flows from the fixture into the DUT pin. v(q) x 1000 is the charge
+* in fC that the DUT has pushed OUT of its pin since `win` opened.
+.subckt pinfix pin src q win
+vk  f pin dc 0
+Cs  f m {cs}
+Rs  m src {rs}
+Bq  0 q i = '-v(win)*i(vk)'
+Cq  q 0 1p
+Rq  q 0 1e12
+.ends
+
+* ---- trim: out = integral of cal * (applied value - pin) ----------------
+.subckt trim pin tgt cal out
+Bi  0 out i = 'v(cal)*{gsv}*(v(tgt)-v(pin))'
+Ci  out 0 1p
+Ri  out 0 1e12
+.ends
+
+* ---- hold: h follows the pin (10 ps) while win is low, then stays -------
+.subckt hold pin win h
+Bh  0 h i = '(1-v(win))*{ghold}*(v(pin)-v(h))'
+Ch  h 0 1p
+Rh  h 0 1e12
+.ends
+
+* ---- a trimmed arm: applied values, trimmed sources, both fixtures ------
+.subckt trimmed p n prog cm cal win tp tn sp sn qp qn
+Btp tp 0 v = 'v(cm)+0.5*v(prog)'
+Btn tn 0 v = 'v(cm)-0.5*v(prog)'
+Xrp p tp cal rp trim
+Xrn n tn cal rn trim
+Bsp sp 0 v = 'v(tp)+v(rp)'
+Bsn sn 0 v = 'v(tn)+v(rn)'
+Xfp p sp qp win pinfix
+Xfn n sn qn win pinfix
+.ends
+
+* corner and parameter application
+Btchk tcheck 0 v = 'temper'
+Bcsp  cspf   0 v = '{cs}*1e12'
