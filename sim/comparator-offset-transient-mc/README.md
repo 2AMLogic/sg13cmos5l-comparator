@@ -303,6 +303,17 @@ does not change a draw: with `seed_scope: shared` a draw's seed depends on
 the base seed and the sample index only. Requests and bodies are the ones
 committed in `6ca75d7`.
 
+### Common-mode parts as two jobs each (01:51 UTC)
+
+The known-offset control had returned and nothing else: 200 of 200 draws, at
+25.5 s a draw on an eight-core worker, twice the first campaign's netlist.
+One job of 1,000 draws would take about 3,200 s against the 3,600 s limit, so
+`cm_p050` and `cm_m050` were submitted as two jobs of 500 (`--hosts 2`), not
+one as written at 01:32. The 900-draw jobs of `main.fs`, `main.ss` and
+`main.sf` were already queued and were left as they were: about 2,900 s each
+at that rate. A draw cut off by the limit is reported as not run and its
+point has no verdict.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
