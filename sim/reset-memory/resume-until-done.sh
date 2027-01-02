@@ -28,12 +28,8 @@ while [ "$(date +%s)" -lt "$end" ]; do
     echo "$(date -u +%FT%TZ) both requests complete" >> resume.log
     exit 0
   fi
-  # An interrupted client or an unknown launch state is not safe to retry.
-  python3 -I -c '
-import json, sys
-codes = set(json.load(sys.stdin).get("refused_codes") or [])
-sys.exit(0 if codes and codes <= {"batch_no_capacity", "batch_concurrency_cap"} else 1)
-' <<<"$summary" 2>/dev/null || exit "$status"
+  python3 "$REPO/sim/kltsim/reset_memory.py" check-retry "$status" \
+      <<<"$summary" >>resume.log 2>&1 || exit "$status"
   sleep 20
 done
 echo "$(date -u +%FT%TZ) time cap reached without both requests complete" >> resume.log

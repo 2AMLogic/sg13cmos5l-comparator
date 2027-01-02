@@ -858,20 +858,83 @@ class ResumeTest(unittest.TestCase):
         self.assertNotIn("resume exit 0", log)
         self.assertNotIn("both requests complete", log)
 
-    def test_only_a_capacity_refusal_retries(self):
-        self.reports()
+    def first_failure(self, summary, status=4):
+        """A retry would pass. Count invocations independently of the wrapper log."""
         sleep = self.root / "sleep"
-        sleep.write_text("#!/bin/bash\ntouch retried\n")
+        sleep.write_text("#!/bin/bash\nexit 0\n")
         sleep.chmod(0o755)
+        (self.root / "first.json").write_text(json.dumps(summary))
         self.client.write_text("""#!/bin/bash
-if [[ ! -f retried ]]; then
-  echo '{"status":"error","refused_codes":["batch_no_capacity"]}'
-  exit 4
+echo call >> calls
+if [[ $(wc -l < calls) == 1 ]]; then
+  cat first.json
+  exit "$STATUS"
 fi
 echo "$SUMMARY"
 """)
-        self.assertEqual(self.resume().returncode, 0, self.log.read_text())
+        result = self.resume(status)
+        return result.returncode, (self.root / "calls").read_text().count("call")
+
+    def test_only_a_capacity_refusal_retries(self):
+        self.reports()
+        memory, long = self.summary["requests"]
+        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
+            dict(memory, status="error", exit_code=4, refused_codes=["batch_no_capacity"]), long]}
+        self.assertEqual(self.first_failure(summary), (0, 2), self.log.read_text())
         self.assertEqual(re.findall("resume exit ([0-9]+)", self.log.read_text()), ["4", "0"])
+
+    def test_capacity_in_one_request_cannot_hide_an_interrupted_sibling(self):
+        self.reports()
+        memory, long = self.summary["requests"]
+        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
+            dict(memory, status="error", exit_code=4, refused_codes=["batch_no_capacity"]),
+            dict(long, status="error", exit_code=4, interrupted=True)]}
+        self.assertEqual(self.first_failure(summary), (4, 1), self.log.read_text())
+        self.assertIn("long.request.json: client interrupted", self.log.read_text())
+        self.assertNotIn("both requests complete", self.log.read_text())
+
+    def test_launch_refusal_and_collected_capacity_errors_can_retry_together(self):
+        self.reports()
+        memory, long = self.summary["requests"]
+        summary = {"status": "error", "refused_codes": ["batch_concurrency_cap", "batch_no_capacity"],
+                   "requests": [
+                       dict(memory, status="error", exit_code=1, report=None,
+                            error={"code": "batch_concurrency_cap"}),
+                       dict(long, status="error", exit_code=4, refused_codes=["batch_no_capacity"])]}
+        self.assertEqual(self.first_failure(summary), (0, 2), self.log.read_text())
+
+    def test_aggregate_capacity_code_without_members_cannot_retry(self):
+        summary = {"status": "error", "refused_codes": ["batch_no_capacity"]}
+        self.assertEqual(self.first_failure(summary), (4, 1), self.log.read_text())
+
+    def test_retry_needs_consistent_capacity_evidence_for_each_failure(self):
+        codes = ["batch_no_capacity"]
+        memory, long = [dict(m, status="error", exit_code=4) for m in self.summary["requests"]]
+        memory["refused_codes"] = codes
+        for second in (memory, long, dict(long, error={"code": None}),
+                       dict(long, refused_codes=codes, interrupted=True),
+                       dict(long, refused_codes=codes, error={"code": "set_interrupted"}),
+                       dict(long, refused_codes=["engine_error"]), dict(long, refused_codes="invalid"),
+                       dict(long, refused_codes=codes, report=memory["report"]),
+                       dict(long, refused_codes=codes, exit_code=None)):
+            with self.subTest(member=second), self.assertRaises(SystemExit):
+                evidence.check_summary({"status": "error", "refused_codes": codes,
+                                        "requests": [memory, second]}, 4)
+
+    def test_retry_checks_the_set_against_its_members_and_the_client_exit(self):
+        memory, long = self.summary["requests"]
+        refused = dict(memory, status="error", exit_code=1, report=None,
+                       error={"code": "batch_no_capacity"})
+        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "refused": 1,
+                   "request_count": 2, "requests": [long, refused]}
+        evidence.check_summary(summary, 1)
+        with self.assertRaises(SystemExit):
+            evidence.check_summary(summary, 130)
+        for change in ({"requests": [refused]}, {"refused": 2}, {"request_count": 3},
+                       {"refused_codes": []}, {"status": "pass"}, {"interrupted": True},
+                       {"error": {"code": None}}):
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                evidence.check_summary(dict(summary, **change), 1)
 
     def test_even_a_successful_client_cannot_accept_a_partial_second_report(self):
         self.reports(partial=("long",))

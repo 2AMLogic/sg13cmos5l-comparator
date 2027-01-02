@@ -493,13 +493,16 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "grade":
         from kltsim import reset_memory_grade
         return reset_memory_grade.grade(Path(argv[1]).resolve())
-    if len(argv) == 2 and argv[0] == "check-resume":
+    if len(argv) == 2 and argv[0] in ("check-resume", "check-retry"):
         from kltsim import reset_memory_evidence
         try:
             summary = json.load(sys.stdin)
         except json.JSONDecodeError as exc:
             raise SystemExit(f"Cannot read the batch set summary ({exc})") from exc
-        reset_memory_evidence.check_resume(Path(argv[1]), summary)
+        if argv[0] == "check-retry":
+            reset_memory_evidence.check_summary(summary, int(argv[1]))
+        else:
+            reset_memory_evidence.check_resume(Path(argv[1]), summary)
         return 0
     if len(argv) == 3 and argv[0] == "reduce":
         from kltsim import reset_memory_grade

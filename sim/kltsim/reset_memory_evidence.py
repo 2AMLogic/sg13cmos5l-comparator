@@ -137,14 +137,63 @@ def validate(campaign: Path, run: str, envelope: dict) -> list[str]:
     return check_envelope(campaign, run, request, hashlib.sha256(body).hexdigest(), envelope)
 
 
+def capacity_codes(member: dict) -> list[str]:
+    """A launch refusal has error.code. A collected report can have refused_codes."""
+    codes = member.get("refused_codes", [])
+    error = member.get("error")
+    if not isinstance(codes, list) or (error is not None and not isinstance(error, dict)):
+        raise SystemExit("Malformed batch refusal")
+    if error is not None:
+        codes = [*codes, error.get("code")]
+    if not codes or any(c not in ("batch_no_capacity", "batch_concurrency_cap") for c in codes):
+        raise SystemExit(f"{member['request']}: failure was not solely a capacity refusal")
+    return codes
+
+
+def check_summary(summary: dict, client_exit: int) -> None:
+    """Accept a clean pass or a failure explained entirely by capacity refusals."""
+    expected = {f"{run}.request.json": f"artifacts/{run}/report.json" for run in rm.RUNS}
+    members = summary.get("requests") if isinstance(summary, dict) else None
+    if (not isinstance(members, list) or len(members) != len(expected)
+            or summary.get("request_count", len(members)) != len(members)
+            or summary.get("status") != ("error" if client_exit else "pass")
+            or summary.get("interrupted") or summary.get("dry_run") or summary.get("error") is not None):
+        raise SystemExit("Incomplete or inconsistent batch set summary")
+
+    # The aggregate codes omit interruptions and errors without a code.
+    # Account for both requests before allowing another submission.
+    codes = set()
+    failures = 0
+    for member in members:
+        name = member.get("request") if isinstance(member, dict) else None
+        if not isinstance(name, str) or name not in expected:
+            raise SystemExit("Unexpected or duplicate batch request")
+        if member.get("interrupted"):
+            raise SystemExit(f"{name}: client interrupted")
+        report = expected.pop(name)
+        status, exit_code = member.get("status"), member.get("exit_code")
+        if type(exit_code) is not int:
+            raise SystemExit(f"{name}: missing or invalid client exit")
+        if status == "pass" and exit_code == 0:
+            if (member.get("report") != report or member.get("error") is not None
+                    or member.get("refused_codes")):
+                raise SystemExit(f"{name}: inconsistent completion summary")
+            continue
+        if status != "error" or exit_code not in (1, 4) or member.get("report") not in (None, report):
+            raise SystemExit(f"{name}: inconsistent failure summary")
+        codes.update(capacity_codes(member))
+        failures += 1
+
+    # klt returns the largest member exit and the sorted union of refusal codes.
+    if (max(m["exit_code"] for m in members) != client_exit
+            or summary.get("refused", failures) != failures
+            or summary.get("refused_codes", []) != sorted(codes)):
+        raise SystemExit("Batch set summary disagrees with its requests")
+
+
 def check_resume(campaign: Path, summary: dict) -> None:
     """Require this invocation and both on-disk reports to show completion."""
-    members = summary.get("requests") or []
-    expected = {(f"{run}.request.json", f"artifacts/{run}/report.json") for run in rm.RUNS}
-    if (summary.get("status") != "pass" or len(members) != len(expected)
-            or {(m.get("request"), m.get("report")) for m in members} != expected
-            or any(m.get("status") != "pass" or m.get("exit_code") != 0 for m in members)):
-        raise SystemExit("Resume did not complete both requests")
+    check_summary(summary, 0)
 
     for run in rm.RUNS:
         request, body = campaign_inputs(campaign, run)

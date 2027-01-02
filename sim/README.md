@@ -439,8 +439,11 @@ If submission stops for capacity, resume before reducing either report.
 Run `sim/reset-memory/resume-until-done.sh "$C" "$CAP"` with `CAP` set to
 the UTC deadline for starting another pass (`YYYY-MM-DDTHH:MM:SSZ`). Use a
 `klt` client with `--retry-interrupted` and batch run summaries. The helper
-retries capacity refusals only. Check `$C/resume.log` for client exits and
-the batch summary. Success requires both requests to pass in that invocation
+retries only when both requests are accounted for and each failed request
+reports a capacity refusal. An interruption, an unclassified failure or an
+incomplete summary stops the loop with the client exit code. Check
+`$C/resume.log` for client exits and the batch summary.
+Success requires both requests to pass in that invocation
 and both reports to show the complete requested grids on verified workers.
 This checks collection. The grader still qualifies each measurement.
 
