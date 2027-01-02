@@ -1,6 +1,6 @@
 """Grade a reset-memory (R7) campaign: brackets, bounds and controls.
 
-Rules: ``spec/decision-records/0007-reset-memory-definitions.md``. The pure
+Rules: ``spec/decision-records/0008-reset-memory-definitions.md``. The pure
 functions here (``decide``, ``bracket``, ``change``, ``grade_unit``) take
 plain numbers, so ``sim/tests/test_reset_memory.py`` exercises them without a
 simulator.

@@ -105,8 +105,7 @@ campaign put the ported schematic in the converter's array source
 definitions proposed in
 [DR-0006](spec/decision-records/0006-array-source-kickback-definitions.md)).
 It ran before the core was given real fingers and junctions
-([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)), so
-no profile row has been graded on the current netlist.
+([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
 
 - **Peak pin disturbance (R5) misses at every point.** Peaks range from
   6.80 to 15.35 mV against a 2.4 mV limit.
@@ -121,13 +120,32 @@ campaign ran. Against its answer the campaign lacks one sign of R6 and, at
 ([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
 That campaign covered only R5, R6 and R9.
 
+The second campaign ran the finger-and-junction schematic under that answer
+([record](sim/array-source-kickback/records/20270102-013849-48dc779.md),
+definitions proposed in
+[DR-0007](spec/decision-records/0007-array-source-bench-note.md)). It is a
+schematic with mismatch off, at 270 points, against the converter's proposed
+limits. The repeat at half the time step changed no verdict.
+
+- **Peak pin disturbance (R5) misses.** 6.86 to 10.26 mV against 2.4 mV, at
+  every point that has a verdict (268 and 270 of 270 for the two inputs).
+- **Input capacitance (R9) is met at the sampled values.** 17.61 to 18.73 fF
+  against 100 fF at all 270 points. The pin current never dies in the idle
+  phase, so DR-0007 reads R9 with finite settling checks and a margin of up
+  to 1.73 fF. That is a departure from the converter's note.
+- **Residue at the next decision (R6)** is reported for both signs and both
+  histories. At the fixed reading time, 2.0 ns, it is up to 5.9 mV. The two
+  arms decide 111 to 306 ps apart there, and at 140 points the reading falls
+  before the later arm has decided. At the start of the next ramp it is at
+  most 3.6 µV. It has no limit of its own.
+
 **Reset memory (R7) is withheld at all 270 points.** The R7 campaign used
 the per-finger schematic (`design/comparator.fingers.spice`) with noise and
 mismatch off. Its samples cannot show that the latch made a fresh decision
 before each probe. The long-reset comparison also lacks a reference of the
 same age. The [correction](sim/reset-memory/records/20270101-214757-67a5bf3-correction.md)
 withdraws the initial bounds from the R8 sum in #26. A new campaign needs
-the checks in [DR-0007](spec/decision-records/0007-reset-memory-definitions.md).
+the checks in [DR-0008](spec/decision-records/0008-reset-memory-definitions.md).
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews

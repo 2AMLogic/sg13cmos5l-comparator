@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "error": {
+    "command": "sim",
+    "message": "batch backend failed: batch-fleet-provision.sh launch timed out after 900.0s. Job klt-sim-e3073ad5a6b63d50da491fb28e4d may still start. Set the per-launch limit with batch.launch_timeout_s in the testbench JSON. Check `klt sim array_r9_control.request.json --job-status klt-sim-e3073ad5a6b63d50da491fb28e4d`, collect with `klt sim array_r9_control.request.json --attach klt-sim-e3073ad5a6b63d50da491fb28e4d --backend batch --hosts 1 --require-pdk-match -o artifacts/array_r9_control`, or cancel with `klt sim array_r9_control.request.json --cancel klt-sim-e3073ad5a6b63d50da491fb28e4d`. Without a matching receipt or shard map, `--resume` can submit a new job.",
+    "code": "batch_launch_unknown",
+    "job_id": "klt-sim-e3073ad5a6b63d50da491fb28e4d"
+  }
+}

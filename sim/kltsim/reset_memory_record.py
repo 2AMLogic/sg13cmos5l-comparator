@@ -72,14 +72,14 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
 
     add(f"# Reset memory at the SAR ADC strobe (R7): campaign {campaign.name}")
     add("")
-    add("Definitions: [DR-0007](../../../spec/decision-records/0007-reset-memory-definitions.md), "
+    add("Definitions: [DR-0008](../../../spec/decision-records/0008-reset-memory-definitions.md), "
         "`Status: proposed`. The consumer was asked about the reference history in "
         "[sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34) "
         "before the run. Its answer, [PR #35]"
         "(https://github.com/2AMLogic/sg13cmos5l-sar-adc/pull/35), specifies one reference at "
         "`−V_FO` without the pulse for both signs, `S1` at `−V_FO` in every history, the level read at the "
         "pins at `t0`, capture at the end of evaluation, and a shift that survives a "
-        "long reset counted in R7. DR-0007 samples 5 ps before the falling ramp.")
+        "long reset counted in R7. DR-0008 samples 5 ps before the falling ramp.")
     add("")
     add("**Scope.** Schematic netlist, noise and mismatch off, at the sampled supplies, "
         "temperatures, corners, common modes (0.500, 0.600, 0.700 V) and source sizes "
@@ -151,7 +151,7 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
             "`disturbed_wide` in `results.json`. Each interval has one resolved "
             "low-to-high transition. Its `L` is a bound whatever its width. The "
             "width limit is for the three graded brackets, whose uncertainty enters R8. "
-            "Under DR-0007 as first written these units would be withheld.")
+            "Under DR-0008 as first written these units would be withheld.")
     add("- The delayed reference and both conditioned histories share the same S1 age "
         "at the probe (43.75 ns). Only the repeat check uses the nominal reference "
         "of the long run (12.5 ns).")
@@ -195,7 +195,7 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
         "active S2, preceding decision, both outputs holding the "
         "decision and both latch nodes reset before each subsequent rise, sources still, "
         "pins). The checks are those "
-        "of DR-0007, read from each probe's own waveforms.")
+        "of DR-0008, read from each probe's own waveforms.")
     add(f"- {len(resolved)} probes resolved high or low by capture; "
         f"{len(probes) - len(resolved) - len(failed)} did not. {len(kept)} of the resolved "
         "probes left `dout` at the polarity it already had: they count as resolved because "
