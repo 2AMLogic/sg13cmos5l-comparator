@@ -89,6 +89,7 @@ X = {"s": 1e-4, "b": 0.1}
 LEVEL = {"s": "0.1 mV", "b": "100 mV"}
 SIGN = {"p": 1, "m": -1}
 HIST = {0: "full overdrive", 1: "first step"}
+AFTER = {0: "after full overdrive", 1: "after the first step"}
 
 
 def _arms() -> tuple[dict, dict, dict]:

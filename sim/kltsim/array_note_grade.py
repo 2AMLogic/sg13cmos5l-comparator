@@ -570,9 +570,9 @@ def _r6q(pair):
 
 #: quantity -> (deck that produces it, how to read it from a graded unit)
 QUANTITIES = {
-    **{f"R5 +{an.LEVEL[lvl]} after {an.HIST[h]}, larger pin (mV)": ("r56", _r5q(arm))
+    **{f"R5 +{an.LEVEL[lvl]} {an.AFTER[h]}, larger pin (mV)": ("r56", _r5q(arm))
        for arm, (lvl, h) in an.R5_ARMS.items()},
-    **{f"R6 {'+' if sign > 0 else '-'}{an.LEVEL[lvl]} after {an.HIST[h]}, with - without (uV)":
+    **{f"R6 {'+' if sign > 0 else '-'}{an.LEVEL[lvl]} {an.AFTER[h]}, with - without (uV)":
        ("r56", _r6q(pair)) for pair, (_, _, lvl, sign, h) in an.R6_PAIRS.items()},
     "R8 input (uV)": ("r56", lambda u: u["r8_input_uv"]),
     "R9, largest eligible value (fF)": ("r9", lambda u: u["r9"]["graded_ff"]),
@@ -689,6 +689,7 @@ def grade(campaign: Path) -> int:
         raise SystemExit(f"{record} exists; records are append-only")
     result = evaluate(campaign)
     (campaign / "results.json").write_text(json.dumps(result, indent=1) + "\n")
+    (campaign / "r9_directions.csv").write_text(array_note_record.directions_csv(result))
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(array_note_record.render(result))
     print(record)

@@ -210,6 +210,58 @@ with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
 python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
 ```
 
+### Under the consumer's bench note (DR-0007)
+
+`kltsim/array_note.py` is the bench for every campaign after the first.
+[DR-0007](../spec/decision-records/0007-array-source-bench-note.md) holds its
+definitions. It differs from the bench above in four ways:
+
+- R6 runs both signs of the next trial, each after a history of the other
+  sign. The R8 input is the ±0.1 mV reading of larger magnitude.
+- Every R5 and R6 run exists twice: after full overdrive (graded) and after
+  the first DAC step `a·VDD/2` (no verdict).
+- R5 is read from each pin's own voltage at the start of the ramp.
+- R9 has its own deck. Its readings start 6.15 ns after the last falling ramp
+  ends, and the same-direction sweep turns at the common mode so that each
+  half can be read by itself.
+
+`array_kickback.py` still rebuilds and regrades the first campaign. Do not
+build a new campaign with it.
+
+A campaign is six requests: `array` (R5 and R6, 20 DUT instances) and
+`array_r9`, each 270 units; the same two at half the maximum time step; and a
+control for each deck, 18 units. One unit of `array` takes about two minutes
+on a loaded host, so the builder splits it into five jobs and its half-step
+run into six.
+
+```sh
+source sim/env.sh
+C=sim/array-source-kickback/campaigns/$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)
+python3 sim/kltsim/array_note.py build "$C" &&
+(cd "$C" && for n in array_control array_r9_control array array_r9 \
+    array_halfstep array_r9_halfstep; do
+  klt sim "$n.request.json" --backend batch --require-pdk-match \
+    --wait-for-capacity 600 -o "artifacts/$n" --report-out "$n.envelope.json" || exit 1
+done)
+python3 sim/kltsim/array_note.py grade "$C" &&
+  (cd "$C" && gzip -9n array*.envelope.json)
+```
+
+The six requests are independent, so they may also be submitted side by
+side. The rules for `--resume`, `notes.md`, compression and identity checks
+are those of the first bench. `grade` writes `results.json`,
+`r9_directions.csv` (every pin, span and direction of R9 at every point) and
+`records/<id>.md`.
+
+The control stand-in keeps every card. Beside the known charge it has a
+split load (40 fF on one side of the common mode, 140 fF on the other) that
+must miss at 0.500 and 0.700 V although its whole sweep reads 90 fF, and a
+slow load that must get no verdict.
+
+To check one point before a campaign, copy a request, keep one corner and
+run it with `--backend local` (`kltsim.build.local_probe` does the copy).
+The campaign's `probe/` holds the nominal point of each deck.
+
 ## Topology comparison (issue #5)
 
 `topology-comparison/` runs the same benches, and a transient-noise bench, on
