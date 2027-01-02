@@ -1,6 +1,8 @@
 """Guard the bias controls, extraction equivalence and decision grading."""
 
 import contextlib
+import copy
+import gzip
 import hashlib
 import io
 import json
@@ -380,7 +382,10 @@ class OffsetBenchTest(unittest.TestCase):
         row = offset.statistic(split)
         self.assertAlmostEqual(row["L"] / scale * 1e3, 0.0, places=2)
         self.assertAlmostEqual(row["U"] / scale * 1e3, 10.52, places=2)
-        self.assertEqual(offset.statistic([1.5e-3] * 200)["sigma"], 0.0)
+        # A mean rounded in binary must not turn identical draws into a spread.
+        for value in (1.5e-3, -1.75e-3):
+            row = offset.statistic([value] * 200)
+            self.assertEqual((row["mu"], row["sigma"]), (value, 0.0))
 
 
 class ExtractionGateTest(unittest.TestCase):
@@ -755,6 +760,129 @@ class ResizeRecordTest(unittest.TestCase):
             env["corners"][1]["monte_carlo"]["sample_index"] = 0
             with self.assertRaisesRegex(ValueError, "duplicate sample index"):
                 evidence.samples(env)
+
+    def test_both_rails_must_carry_the_supply_a_point_is_named_after(self):
+        text = steps.legs(only=["sw2"])
+        source = RESIZE / "regen_sw2.envelope.json"
+        good = json.loads(source.read_bytes())
+        stepcost.kick_values(source, "sw2", text)
+
+        def reading(corner, name, value):
+            next(m for m in corner["measurements"] if m["name"] == name)["value"] = value
+
+        def other_rail(corner):  # a real run of this deck at vsup=1.08, vsupa=1.20
+            corner["supply_v"]["vsupa"] = 1.2
+            reading(corner, "vdda_meas", 1.2)
+
+        def no_rail(corner):
+            corner["measurements"] = [m for m in corner["measurements"] if m["name"] != "vdda_meas"]
+
+        changes = {"other rail": other_rail, "no reading": no_rail,
+                   "request only": lambda c: c["supply_v"].update(vsupa=1.2),
+                   "unstated rail": lambda c: c["supply_v"].pop("vsupa"),
+                   **{f"{name} {value}": lambda c, n=name, v=value: reading(c, n, v)
+                      for name in ("vdd_meas", "vdda_meas", "temp_meas")
+                      for value in (None, math.nan, 1.2)}}
+        index = next(i for i, c in enumerate(good["corners"]) if compare.key(c) == "ss/-40/1.08")
+        for what, change in changes.items():
+            with self.subTest(what), tempfile.TemporaryDirectory() as tmp:
+                env = copy.deepcopy(good)
+                change(env["corners"][index])
+                shutil.copy(RESIZE / "regen_sw2.body.spice", tmp)
+                path = Path(tmp) / source.name
+                path.write_text(json.dumps(env))
+                with self.assertRaisesRegex(SystemExit, "ss/-40/1.08: corner not applied"):
+                    stepcost.kick_values(path, "sw2", text)
+        # The 45-point path shares the check.
+        grid = json.loads((self.VERIF / "regeneration.envelope.json").read_bytes())
+        compare.check_applied("regeneration", grid)
+        other_rail(next(c for c in grid["corners"] if compare.key(c) == "ss/-40/1.08"))
+        with self.assertRaisesRegex(SystemExit, "corner not applied"):
+            compare.check_applied("regeneration", grid)
+        with self.assertRaisesRegex(SystemExit, "repeated point"):
+            compare.check_applied("regen_sw2", {"corners": good["corners"][:1] * 2}, [])
+        # So does the timing record, which reads instance A on the same rail.
+        core = json.loads((RESIZE / "core.envelope.json").read_bytes())
+        corner = next(c for c in core["corners"] if record.point(c) == "ss/-40/1.08")
+        record.applied(corner)
+        other_rail(corner)
+        with self.assertRaisesRegex(ValueError, "unverified vdda_meas"):
+            record.applied(corner)
+
+    def full_offset_campaign(self, out, draws):
+        """A 200-draw campaign made of the pilot's draws: index i repeats draws[i % len]."""
+        counts = (offset.N, offset.N_OFF, offset.N_SERIES)
+        for suffix, count in zip(("", "_off", "_ser"), counts):
+            name = f"offset_{steps.BOUND}{suffix}"
+            shutil.copy(PILOT / f"{name}.body.spice", out)
+            env = json.loads(gzip.decompress((PILOT / f"{name}.envelope.json.gz").read_bytes()))
+            env["environment"]["monte_carlo"]["n"] = count
+            rows = []
+            for c in env["corners"]:
+                if c["monte_carlo"]["sample_index"]:
+                    continue
+                prefix = c["corner_id"].rpartition("/")[0]
+                have = {d["monte_carlo"]["sample_index"]: d for d in env["corners"]
+                        if d["corner_id"].startswith(prefix + "/")}
+                for i in range(count):
+                    d = have[0 if suffix == "_off" else draws[i % len(draws)]]
+                    rows.append({**d, "corner_id": f"{prefix}/mc{i}", "monte_carlo": {
+                        **d["monte_carlo"], "sample_index": i, "mismatch_seed": 1000 + i}})
+            env["corners"] = rows
+            (out / f"{name}.envelope.json").write_text(json.dumps(env))
+
+    def test_identical_offset_draws_leave_no_bounds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.full_offset_campaign(Path(tmp), [0])
+            result = offset.reduce_leg(Path(tmp), steps.BOUND)
+            for point, row in result["points"].items():
+                self.assertEqual((row["draws"], row["failed"], row["sigma"]), (200, [], 0.0), point)
+                self.assertFalse(row["controls_ok"], point)
+                self.assertNotIn("L", row)
+                self.assertNotIn("U", row)
+            # The fixture itself is sound: with distinct draws the same controls pass.
+            self.full_offset_campaign(Path(tmp), [0, 1, 2, 3])
+            row = offset.reduce_leg(Path(tmp), steps.BOUND)["points"]["tt/27/1.20"]
+            self.assertTrue(row["controls_ok"])
+            self.assertLess(row["L"], row["U"])
+
+    def test_one_mismatch_seed_cannot_serve_two_draws(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.full_offset_campaign(Path(tmp), [0, 1, 2, 3])
+            for path in Path(tmp).glob("*.envelope.json"):
+                env = json.loads(path.read_text())
+                for c in env["corners"]:
+                    if c["monte_carlo"]["sample_index"] == 7:
+                        c["monte_carlo"]["mismatch_seed"] = 1000
+                path.write_text(json.dumps(env))
+            with self.assertRaisesRegex(ValueError, "one mismatch seed serves several draws"):
+                offset.reduce_leg(Path(tmp), steps.BOUND)
+
+    def test_noise_controls_need_every_reading(self):
+        source = RESIZE / "noise-mt8_sw2_l2"
+        stepcost.noise_runs(source, steps.BOUND)
+        for run, prefix, index in (("noise_zero", "hit_", 0), ("noise_zero", "res_", 3),
+                                   ("noise_zero", "vn0_a", 2), ("noise_activity", "act_", 1)):
+            for how in ("absent", None, math.nan):
+                with self.subTest(run=run, prefix=prefix, how=how), tempfile.TemporaryDirectory() as tmp:
+                    for f in source.iterdir():
+                        if f.is_file():
+                            shutil.copy(f, tmp)
+                    packed = Path(tmp) / f"{run}.envelope.json.gz"
+                    path = packed.with_suffix("")
+                    env, _ = evidence.topology_report.load(path)
+                    packed.unlink(missing_ok=True)
+                    corner = next(c for c in env["corners"] if c["process"].startswith("mos_tt")
+                                  and c["monte_carlo"]["sample_index"] == index)
+                    hit = [m for m in corner["measurements"] if m["name"].startswith(prefix)]
+                    self.assertTrue(hit)
+                    if how == "absent":
+                        corner["measurements"] = [m for m in corner["measurements"] if m not in hit]
+                    else:
+                        hit[0]["value"] = how
+                    path.write_text(json.dumps(env))
+                    with self.assertRaisesRegex(ValueError, f"{run} tt/27/1.20 mc{index}: no reading of {prefix}"):
+                        stepcost.noise_runs(Path(tmp), steps.BOUND)
 
     def test_reject_swapped_statistical_results_even_with_their_decks(self):
         for noise, runs in ((True, ("noise", "noise_zero", "noise_activity")),

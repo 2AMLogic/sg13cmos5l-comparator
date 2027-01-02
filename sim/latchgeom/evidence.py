@@ -61,6 +61,16 @@ def trials(env: dict, units: list[dict], count: int, seed: int) -> dict:
     return rows
 
 
+def require_readings(run: str, rows: dict, probes: list[str]) -> None:
+    """A control passes only on evidence: every probe of every trial, finite."""
+    for point, draws in rows.items():
+        for index, readings in draws.items():
+            lost = [p for p in probes
+                    if readings.get(p) is None or not math.isfinite(readings[p])]
+            if lost:
+                raise ValueError(f"{run} {point} mc{index}: no reading of {', '.join(lost)}")
+
+
 def noise_runs(path: Path, binding: dut.Dut) -> tuple[dict, dict, str]:
     """Check the expected netlist, ladder, source allocation and control scale."""
     allocation = topology.allocation_for(binding)
@@ -71,6 +81,9 @@ def noise_runs(path: Path, binding: dut.Dut) -> tuple[dict, dict, str]:
         expected = topology.noise_body(name, binding, allocation, rungs, scale)
         envs[name], hashes[name] = run(path, name, expected)
         count = topology.N_PILOT + topology.N_GRADE if name == "noise" else 4
-        trials(envs[name], topology.units(topology.THREE, ("vsup",))["units"],
-               count, topology.SEED)
+        rows = trials(envs[name], topology.units(topology.THREE, ("vsup",))["units"],
+                      count, topology.SEED)
+        if name != "noise":  # reduce_noise withholds the value of an incomplete grading trial
+            probes = topology.noise_measurements(allocation, rungs, name == "noise_activity")
+            require_readings(name, rows, [m["name"] for m in probes])
     return envs, hashes, f"DUT id={binding.dut_id} sha256={binding.netlist_sha256}"

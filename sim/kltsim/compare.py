@@ -126,18 +126,36 @@ def verified_probe(campaign: Path, env: dict) -> tuple[str | None, list]:
     return expected, probe
 
 
-def check_applied(run: str, data: dict) -> None:
-    """Every point present, with the requested supply and temperature applied."""
-    missing = sorted(set(POINTS) - set(data))
+def check_applied(run: str, envelope: dict, points: list[str] = POINTS) -> None:
+    """Every point once, with each requested rail and the temperature applied.
+
+    The regeneration benches feed instance A and its bias branch from a second
+    source, ``vsupa``. Power is read there, so both rails must carry the supply
+    the point is named after.
+    """
+    rails = {"vsup": "vdd_meas"}
+    if run.startswith("regen"):
+        rails["vsupa"] = "vdda_meas"
+    seen = set()
+    for corner in envelope["corners"]:
+        k = key(corner)
+        if k in seen:
+            raise SystemExit(f"{run} {k}: repeated point")
+        seen.add(k)
+        _, temp, vdd = k.split("/")
+        requested = corner["supply_v"]
+        measured = {m["name"]: m.get("value") for m in corner["measurements"]}
+        checks = [("temp_meas", float(temp), 0.01), *((m, float(vdd), 1e-4) for m in rails.values())]
+        if (set(requested) != set(rails)
+                or any(abs(v - float(vdd)) > 1e-9 for v in requested.values())
+                or abs(corner["temperature_c"] - float(temp)) > 1e-9
+                or any(measured.get(name) is None or not math.isfinite(measured[name])
+                       or abs(measured[name] - want) > tol for name, want, tol in checks)):
+            readings = " ".join(f"{name}={measured.get(name)}" for name, _, _ in checks)
+            raise SystemExit(f"{run} {k}: corner not applied: requested {requested}, {readings}")
+    missing = sorted(set(points) - seen)
     if missing:
         raise SystemExit(f"{run}: points absent from the envelope: {missing}")
-    for k, m in data.items():
-        _, temp, vdd = k.split("/")
-        if m.get("temp_meas") is None or m.get("vdd_meas") is None \
-                or abs(m["temp_meas"] - float(temp)) > 0.01 \
-                or abs(m["vdd_meas"] - float(vdd)) > 1e-4:
-            raise SystemExit(f"{run} {k}: corner not applied: "
-                             f"temp={m.get('temp_meas')} vdd={m.get('vdd_meas')}")
 
 
 def decision_levels(data: dict, first_low: bool) -> list[str]:
@@ -305,7 +323,7 @@ def main(argv: list[str]) -> int:
     probed, probe = verified_probe(campaign, env)
     data = {r: values(env[r]) for r in RUNS}
     for r in RUNS:
-        check_applied(r, data[r])
+        check_applied(r, env[r])
     ref = json.loads(REFERENCE.read_text())
     sib = sibling_values(ref)
 

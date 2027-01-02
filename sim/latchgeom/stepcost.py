@@ -102,17 +102,10 @@ def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list
     held = build.embedded_dut(name, deck)
     if held["sha256"] != steps.sha256(texts[leg]):
         raise SystemExit(f"{path.name}: not the {leg} netlist")
-    data = compare.values(env)
-    absent = [c for c in CORNERS if c not in data]
-    if absent:
-        raise SystemExit(f"{path.name}: no result at {', '.join(absent)}")
+    compare.check_applied(name, env, CORNERS)
     # The 45-point campaign of the bound leg is read at the same three corners.
+    data = compare.values(env)
     data = {c: data[c] for c in CORNERS}
-    for corner, m in data.items():
-        _, temp, vdd = corner.split("/")
-        if m.get("temp_meas") is None or m.get("vdd_meas") is None \
-                or abs(m["temp_meas"] - float(temp)) > 0.01 or abs(m["vdd_meas"] - float(vdd)) > 1e-4:
-            raise SystemExit(f"{path.name} {corner}: corner not applied")
     return data, [(env["environment"].get("remote") or {}).get("job_id"), digest]
 
 

@@ -88,10 +88,10 @@ DIGITS = {"ns": ".4f", "ps": ".1f"}
 
 
 def applied(corner):
-    """Measurements of a corner, once its supplies and temperature are verified."""
+    """Measurements of a corner, once both supplies match its name and the temperature is verified."""
     m = values(corner)
     for probe, expected in [("vdd_meas", corner["supply_v"]["vsup"]),
-                            ("vdda_meas", corner["supply_v"]["vsupa"]),
+                            ("vdda_meas", corner["supply_v"]["vsup"]),
                             ("temp_meas", corner["temperature_c"])]:
         if not measured(m.get(probe)) or not math.isclose(m[probe], expected, abs_tol=1e-5):
             raise ValueError(f"unverified {probe} at {point(corner)}")

@@ -203,6 +203,8 @@ def statistic(mids: list[float]) -> dict:
     n = len(mids)
     mu = sum(mids) / n
     sigma = math.sqrt(sum((x - mu) ** 2 for x in mids) / (n - 1))
+    if len(set(mids)) == 1:  # rounding in mu would leave a spurious spread
+        mu, sigma = mids[0], 0.0
     h = STEP_V / 2
     e = h * math.sqrt(n / (n - 1))
     return {"n": n, "mu": mu, "sigma": sigma, "se_sigma": sigma / math.sqrt(2 * (n - 1)),
@@ -231,6 +233,9 @@ def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, 
                      "shards": list(remote.get("job_ids") or []),
                      "netlist_sha256": env["environment"]["netlist_sha256"],
                      "envelope_sha256": digest, "seed": env["environment"]["monte_carlo"]["seed"]}
+    # An index keeps its seed across points and controls, and no two share one.
+    if len(set(seeds.values())) != len(seeds):
+        raise ValueError(f"offset_{leg}: one mismatch seed serves several draws")
     return data, jobs
 
 

@@ -86,7 +86,7 @@ def campaign(path: Path) -> dict:
     dut = compare.campaign_dut(path, env)
     data = {r: compare.values(env[r]) for r in compare.RUNS}
     for r in compare.RUNS:
-        compare.check_applied(r, data[r])
+        compare.check_applied(r, env[r])
     unqualified = qualification(data["kickback"])
     screened = compare.screen_outputs(data["kickback"])
     compare.screen_outputs(data["kickback_halfstep"])
