@@ -7,10 +7,13 @@
 Pass report.json for batch results. All interpretation belongs in a separate
 record. A missing measurement cannot turn into a zero delay or a pass.
 
+Every timing table needs the deck beside its envelope, as ``<name>.body.spice``,
+and all but --grid the request, as ``<name>.request.json``. The deck must be
+the generated bench around the netlists its labels name.
+
 --grid takes a core envelope of the whole 45-point grid and writes the count
 of points met, missed and without a value for rows 6 to 8, then every point.
-A point absent from the envelope has no value; one off the grid is refused. The
-deck must lie beside the envelope, as ``<name>.body.spice``.
+A point absent from the envelope has no value; one off the grid is refused.
 --ratio takes the two-direction envelope of ``separate.py --ratio``.
 The comparison envelope may be left out when only the other tables are wanted.
 """
@@ -28,6 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 
 from kltsim import build, compare
+from latchgeom import separate, steps
 from latchgeom import timing as timing_bench
 
 DRIVES = {"50": "50", "1": "1", "01": "0.1"}
@@ -122,12 +126,22 @@ def applied(corner):
     return m
 
 
+def ran(corner):
+    """klt marks a point "error" when one crossing is never reached. Such a
+    point ran and keeps its other flips. One with no reading at all did not."""
+    return any(measured(v) for v in values(corner).values())
+
+
 def table(envelope, core=False, edges=None):
     edges = edges or (("rise", "fall") if core else ("rise",))
     bias_header = "" if core else " MT (µA) |"
     rows = [f"| Corner | Leg | Edge |{bias_header} 50 mV (ns) | 1 mV (ns) | 0.1 mV (ns) | τ (ps) |",
             "|" + "---|" * (7 if core else 8)]
     for c in envelope["corners"]:
+        if not ran(c):
+            cells = ["did not run"] + ["—"] * (5 if core else 6)
+            rows.append(f"| {requested(c)} | " + " | ".join(cells) + " |")
+            continue
         m = applied(c)
         legs = (list(CORE_LEGS) if core else
                 list(dict.fromkeys(n.partition("_rise_")[0].removesuffix("_ids")
@@ -168,9 +182,7 @@ def grid(envelope):
         name = requested(c)
         if name not in compare.POINTS or name in points:
             raise ValueError(f"{name}: {'repeated' if name in points else 'not a grid point'}")
-        # klt marks a point "error" when one crossing is never reached. Such a
-        # point ran and keeps its other flips. One with no reading at all did not.
-        if not any(measured(v) for v in values(c).values()):
+        if not ran(c):
             points[name] = None
             continue
         m = applied(c)
@@ -264,6 +276,59 @@ def switch(envelope):
     return rows
 
 
+def core_legs(name, deck):
+    """The three copies of the core a deck holds, checked against their labels.
+
+    Older grids hold cores that are no longer in layout/core, so the copies come
+    from the deck. All three carry the same devices. Only ``pex`` has wires.
+    """
+    legs = timing_bench.embedded_legs(name, deck)
+    if tuple(legs) != CORE_LEGS:
+        raise ValueError(f"{name}: core legs {list(legs)}, expected {list(CORE_LEGS)}")
+    devices = {}
+    for leg, text in legs.items():
+        cards = text.splitlines()
+        if any(s[:1].upper() in ("R", "C") for s in cards) != (leg == "pex"):
+            raise ValueError(f"{name}: {leg} is not the {'wired' if leg == 'pex' else 'unwired'} core")
+        # An extracted device has a "$" in its name, a graded finger "_F".
+        if any("$" in s.split(" ")[0] for s in cards) == (leg == "graded"):
+            raise ValueError(f"{name}: {leg} is not the {'drawn plan' if leg == 'graded' else 'extraction'}")
+        devices[leg] = sorted(s.split(" ", 5)[5] for s in cards if s.startswith("XM"))
+    if any(d != devices["graded"] for d in devices.values()):
+        raise ValueError(f"{name}: the core copies hold different devices")
+    return legs
+
+
+def check_timing(path, envelope, kind):
+    """Tie a timing envelope to the generated deck, its labelled netlists and its readings."""
+    name = path.name.split(".")[0]
+    raw = path.with_name(name + ".body.spice").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != envelope["environment"]["netlist_sha256"]:
+        raise ValueError(f"{path.name}: the envelope ran another deck")
+    deck = raw.decode()
+    compare.deck_operating_point(path.name, deck)
+    if kind in ("grid", "core"):
+        legs, options = core_legs(name, deck), {}
+    else:
+        frozen = steps.REFERENCE.read_text()
+        builders = {"comparison": {"comparison": lambda: separate.comparisons(frozen)},
+                    "ratio": {"ratio": lambda: separate.ratios(frozen),
+                              "narrow": lambda: separate.ratios(frozen, separate.NARROW)}}[kind]
+        if name not in builders:
+            raise ValueError(f"{path.name}: a {kind} envelope is one of {', '.join(builders)}")
+        legs, options = builders[name](), {"with_mirror": True}
+        if kind == "comparison":
+            options["directions"] = ("rise",)
+    timing_bench.check_deck(name, deck, legs, **options)
+    request = timing_bench.request_for(name, legs, extracted=kind in ("grid", "core"), **options)
+    if kind != "grid":  # local probes and older runs carry other worker settings
+        saved = json.loads(path.with_name(name + ".request.json").read_bytes())
+        if any(saved[key] != request[key] for key in ("analysis", "measurements")):
+            raise ValueError(f"{name}: request does not match the generated bench")
+        request = saved
+    build.check_identity(name, envelope, request)
+
+
 def fleet(env):
     """The fleet job, its instance and the worker's PDK stamp, for a batch envelope."""
     remote = env.get("remote")
@@ -289,28 +354,29 @@ def main(argv=None):
              "The core tables compare the slower of two valid flips at each point with "
              "the proposed limits in rows 6–8. A single point cannot establish a grid pass. "
              "A τ fit needs valid 1 and 0.1 mV flips in the same direction and a positive slope.")]
-    for path, title, report in [
-        (args.comparison, "Mirror and finger comparison", table),
-        (args.switch, "Switch control", switch),
-        *((path, f"Core comparison, {path.parent.name}", lambda e: table(e, core=True))
+    def both_edges(e):
+        return table(e, core=True)
+
+    for path, kind, reports in [
+        (args.comparison, "comparison", [("Mirror and finger comparison", table)]),
+        (args.switch, None, [("Switch control", switch)]),
+        *((path, "core", [(f"Core comparison, {path.parent.name}", both_edges)])
           for path in args.core),
-        (args.ratio, "Mirror and switch finger count, both directions",
-         lambda e: table(e, edges=("rise", "fall"))),
-        (args.grid, "Rows 6 to 8 on the core, 45 points", grid),
-        (args.grid, "Every flip of the 45-point core run", lambda e: table(e, core=True)),
-        (args.rank, "1 fF sensitivity of the 50 mV rising delay in ps", ranking),
+        (args.ratio, "ratio", [("Mirror and switch finger count, both directions",
+                                lambda e: table(e, edges=("rise", "fall")))]),
+        (args.grid, "grid", [("Rows 6 to 8 on the core, 45 points", grid),
+                             ("Every flip of the 45-point core run", both_edges)]),
+        (args.rank, None, [("1 fF sensitivity of the 50 mV rising delay in ps", ranking)]),
     ]:
-        if path:
-            raw = path.read_bytes()
-            e = json.loads(raw)
-            env = e["environment"]
-            if report is grid:
-                name = path.name.split(".")[0]
-                deck = path.with_name(name + ".body.spice").read_bytes()
-                if hashlib.sha256(deck).hexdigest() != env["netlist_sha256"]:
-                    raise ValueError(f"{path.name}: the envelope ran another deck")
-                compare.deck_operating_point(path.name, deck.decode())
-                build.check_identity(name, e, timing_bench.request_for(name, CORE_LEGS, extracted=True))
+        if not path:
+            continue
+        # One read serves the checks and every table made from this envelope.
+        raw = path.read_bytes()
+        e = json.loads(raw)
+        env = e["environment"]
+        if kind:
+            check_timing(path, e, kind)
+        for title, report in reports:
             lines.extend(["", f"## {title}", "",
                           f"`{path.name}` SHA-256 `{hashlib.sha256(raw).hexdigest()}`", "",
                           (f"ngspice {env['engine_version']}, {env['backend']['resolved']}, "

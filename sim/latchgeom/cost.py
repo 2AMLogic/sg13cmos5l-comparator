@@ -82,7 +82,7 @@ def qualification(data: dict) -> list[str]:
 
 def campaign(path: Path) -> dict:
     """Identified DUT and gated values of one latch campaign."""
-    env, dut, hashes = compare.load_campaign(path)
+    env, dut, hashes, requests = compare.load_campaign(path)
     data = {r: compare.values(env[r]) for r in compare.RUNS}
     unqualified = qualification(data["kickback"])
     screened = compare.screen_outputs(data["kickback"])
@@ -95,12 +95,24 @@ def campaign(path: Path) -> dict:
     wrong = gate_timing(data["regeneration"])
     gate_timing(data["regeneration_halfstep"])
     return {"name": path.name, "dut": dut, "data": data, "unqualified": unqualified,
+            "windows": {r: compare.residue_window(requests[r])
+                        for r in ("kickback", "kickback_halfstep")},
             "screened": screened, "wrong": wrong, "control": control,
             "envelopes": {r: hashes[r] for r in RUNS}}
 
 
 def number(x, digits=2):
     return "no value" if x is None else f"{x:.{digits}f}"
+
+
+def windowed(name: str, label: str, *sides: tuple[str, str]) -> tuple[str, bool]:
+    """Name the residue window in its label. Two windows are two quantities."""
+    windows = {window for _, window in sides}
+    if name != "kick_sigdep_uv":
+        return label, True
+    if len(windows) == 1:
+        return f"{label}, {windows.pop()}", True
+    return ", ".join([label, *(f"{tag} {window}" for tag, window in sides)]), False
 
 
 def latch_tables(before: dict, after: dict) -> list[str]:
@@ -118,7 +130,9 @@ def latch_tables(before: dict, after: dict) -> list[str]:
               "times rising `dout` only.", "",
               "| Quantity | Limit | Before: range | Before: within | After: range | After: within "
               "| Change: range | Points compared |", "|---|---|---|---|---|---|---|---|"]
+    sides = [(tag, c["windows"]["kickback"]) for tag, c in (("before", before), ("after", after))]
     for name, label, unit, run, limit in QUANTITIES:
+        label, comparable = windowed(name, label, *sides)
         cells = [f"{label} ({unit})", "none" if limit is None else f"{limit:g}"]
         d = DIGITS.get(unit, 2)
         for c in (before, after):
@@ -129,8 +143,10 @@ def latch_tables(before: dict, after: dict) -> list[str]:
                          f"{sum(v <= limit for v in have)} of {len(compare.POINTS)}")
         delta = [after["data"][run][k][name] - before["data"][run][k][name]
                  for k in compare.POINTS
-                 if None not in (after["data"][run][k].get(name), before["data"][run][k].get(name))]
-        cells.append(f"{min(delta):+.{d}f} to {max(delta):+.{d}f}" if delta else "no value")
+                 if comparable and None not in (after["data"][run][k].get(name),
+                                                before["data"][run][k].get(name))]
+        cells.append("different windows" if not comparable else
+                     f"{min(delta):+.{d}f} to {max(delta):+.{d}f}" if delta else "no value")
         cells.append(f"{len(delta)} of {len(compare.POINTS)}")
         lines.append("| " + " | ".join(cells) + " |")
     for tag, c in (("before", before), ("after", after)):
@@ -141,8 +157,10 @@ def latch_tables(before: dict, after: dict) -> list[str]:
             lines += [f"- {note}" for note in c["unqualified"]]
         if c["wrong"]:
             lines += ["", f"Wrong decisions {tag}: " + ", ".join(c["wrong"]) + "."]
-    head = " | ".join(f"{label.split(',')[0]} ({unit}): before | after"
-                      for _, label, unit, _, _ in QUANTITIES)
+    head = " | ".join(
+        f"{label.split(',')[0]} ({unit}): before | after" if name != "kick_sigdep_uv" else
+        f"{label} ({unit}): " + " | ".join(f"{tag}, {window}" for tag, window in sides)
+        for name, label, unit, _, _ in QUANTITIES)
     lines += ["", f"| Corner | {head} |", "|---|" + "---|" * (2 * len(QUANTITIES))]
     for k in compare.POINTS:
         cells = [number(c["data"][run][k].get(name), DIGITS.get(unit, 2))
@@ -167,6 +185,11 @@ def control_tables(c: dict) -> list[str]:
              "| Quantity | Largest difference | At | Points compared |", "|---|---|---|---|"]
     for name, label, unit, run, _ in QUANTITIES:
         here, half = c["data"][run], c["data"][run + "_halfstep"]
+        label, comparable = windowed(name, label, ("full step", c["windows"]["kickback"]),
+                                     ("half step", c["windows"]["kickback_halfstep"]))
+        if not comparable:
+            lines.append(f"| {label} ({unit}) | different windows | — | 0 of {len(compare.POINTS)} |")
+            continue
         diff, at = compare.max_abs_diff(here, half, name)
         both = sum(None not in (here[k].get(name), half[k].get(name)) for k in compare.POINTS)
         lines.append(f"| {label} ({unit}) | "
@@ -180,8 +203,9 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
     lines = ["", "## Kickback of the wider-mirror copies", "",
              "Kickback diagnostics only, with the same output screen. The copies change total width and are not a netlist "
              "of this repo.", "",
-             "| Corner | Netlist | Charge, worse side (fC) | Residue (µV) | Peak at 1 kΩ (mV) |",
-             "|---|---|---|---|---|"]
+             "| Corner | Netlist | Charge, worse side (fC) | Residue (µV) | Residue window "
+             "| Peak at 1 kΩ (mV) |",
+             "|---|---|---|---|---|---|"]
     rows, notes = {}, []
     for path in paths:
         env = json.loads(path.read_text())
@@ -194,6 +218,7 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
         compare.deck_operating_point(name, text)
         dut = compare.bench_dut(name, text, "kickback")
         compare.check_applied(name, env, [])
+        window = compare.residue_window(compare.probe_request(path.parent, name, env))
         data = compare.values(env)
         unqualified = qualification(data)
         compare.screen_outputs(data)
@@ -201,11 +226,13 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
                      f"`{sha(path)}`" + (f"; unqualified: {', '.join(unqualified)}"
                                          if unqualified else ""))
         for k, m in data.items():
-            rows.setdefault(k, []).append((dut["id"], m))
+            rows.setdefault(k, []).append((dut["id"], window, m))
     for k, entries in rows.items():
-        for netlist, m in [(after["dut"]["id"], after["data"]["kickback"][k]), *entries]:
-            lines.append(f"| {k} | `{netlist}` | " + " | ".join(
-                number(m.get(q)) for q in ("qkick_fc", "kick_sigdep_uv", "kick_1k_peak_mv")) + " |")
+        ours = (after["dut"]["id"], after["windows"]["kickback"], after["data"]["kickback"][k])
+        for netlist, window, m in [ours, *entries]:
+            lines.append(f"| {k} | `{netlist}` | {number(m.get('qkick_fc'))} | "
+                         f"{number(m.get('kick_sigdep_uv'))} | {window} | "
+                         f"{number(m.get('kick_1k_peak_mv'))} |")
     return lines + ["", *notes]
 
 

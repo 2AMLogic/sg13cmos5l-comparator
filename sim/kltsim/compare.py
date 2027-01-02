@@ -146,8 +146,41 @@ def bench_dut(name: str, deck: str, bench: str, reversed_: bool = False) -> dict
     return held
 
 
+def legacy_kickback_cards() -> list[dict]:
+    """The original 55 ns measurements, still used for diagnostics.
+
+    They lack the fresh crossings and 60 ns readings needed to qualify either row.
+    """
+    return json.loads((PORT / "kickback.request.json").read_bytes())["measurements"]
+
+
+def residue_window(request: dict) -> str:
+    """The samples ``kick_sigdep_uv`` subtracts. Both definitions share that name."""
+    cards = {m["name"]: m["spice"] for m in request["measurements"]}
+    samples = set(re.findall(r"\b[bc]d\d+\b", cards["kick_sigdep_uv"]))
+    start, end = sorted({int(re.search(r" at=(\d+)n$", cards[s])[1]) for s in samples})
+    return f"{start} to {end} ns"
+
+
+def probe_request(directory: Path, name: str, envelope: dict) -> dict:
+    """The kickback request of a probe. It picks its own points and backend, not its readings."""
+    path = directory / f"{name}.request.json"
+    if not path.is_file():
+        raise SystemExit(f"{name}: missing {path.name}")
+    request = json.loads(path.read_bytes())
+    expected = build.request_for(name, "kickback", False, build.STEP)
+    if (request["analysis"] != expected["analysis"]
+            or request["measurements"] not in (expected["measurements"], legacy_kickback_cards())):
+        raise SystemExit(f"{name}: request does not match the generated bench")
+    try:
+        build.check_identity(name, envelope, request)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    return request
+
+
 def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
-                  *, digest: str | None = None) -> None:
+                  *, digest: str | None = None) -> dict:
     """Bind the measurements to both the builder and the run that produced them."""
     path = campaign / f"{name}.request.json"
     if not path.is_file():
@@ -163,10 +196,7 @@ def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
         expected = dict(expected, models=expected["models"].copy(), options=expected["options"].copy())
         del expected["models"]["pdk_expect"], expected["options"]["require_pdk_match"]
     if name.startswith("kick") and (legacy or request.get("measurements") != expected["measurements"]):
-        # The original 55 ns cards are still used for diagnostics. They lack
-        # the fresh crossings and 60 ns readings needed to qualify either row.
-        cards = json.loads((PORT / "kickback.request.json").read_bytes())["measurements"]
-        expected = dict(expected, measurements=cards)
+        expected = dict(expected, measurements=legacy_kickback_cards())
     # Queue settings (e.g. launch_timeout_s) can differ between submissions.
     if {k: v for k, v in request.items() if k != "batch"} != expected:
         raise SystemExit(f"{name}: request does not match the generated bench")
@@ -175,6 +205,7 @@ def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
             build.check_identity(name, envelope, request)
         except ValueError as error:
             raise SystemExit(str(error)) from error
+    return request
 
 
 def campaign_dut(campaign: Path, env: dict) -> dict:
@@ -195,9 +226,9 @@ def campaign_dut(campaign: Path, env: dict) -> dict:
     return first
 
 
-def load_campaign(campaign: Path) -> tuple[dict, dict, dict]:
+def load_campaign(campaign: Path) -> tuple[dict, dict, dict, dict]:
     """Read each result once, and bind it to the verified deck and measurements."""
-    env, hashes = {}, {}
+    env, hashes, requests = {}, {}, {}
     for run in RUNS:
         raw = (campaign / f"{run}.envelope.json").read_bytes()
         env[run] = json.loads(raw)
@@ -205,8 +236,9 @@ def load_campaign(campaign: Path) -> tuple[dict, dict, dict]:
     dut = campaign_dut(campaign, env)
     for run, args in build.RUNS.items():
         check_applied(run, env[run])
-        check_request(campaign, run, env[run], build.request_for(run, *args), digest=hashes[run])
-    return env, dut, hashes
+        requests[run] = check_request(campaign, run, env[run], build.request_for(run, *args),
+                                      digest=hashes[run])
+    return env, dut, hashes, requests
 
 
 def describe_core(netlist: str) -> str:
@@ -433,7 +465,7 @@ def main(argv: list[str]) -> int:
     if record.exists():
         raise SystemExit(f"{record} exists; records are append-only")
 
-    env, dut, hashes = load_campaign(campaign)
+    env, dut, hashes, _ = load_campaign(campaign)
     probed, probe = verified_probe(campaign, env)
     data = {r: values(env[r]) for r in RUNS}
     ref = json.loads(REFERENCE.read_text())

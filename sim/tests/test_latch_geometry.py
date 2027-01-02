@@ -675,7 +675,7 @@ class CostTest(unittest.TestCase):
         # The same netlist on the same bench: the probe repeats the campaign's point.
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0], rows[1])
-        self.assertIn("| 23.49 | 14.63 | 87.67 |", rows[0])
+        self.assertIn("| 23.49 | 14.63 | 29 to 55 ns | 87.67 |", rows[0])
         self.assertEqual(sum(row.startswith("| ") and "/" in row.split("|")[1] for row in lines), 6)
         with tempfile.TemporaryDirectory() as tmp:
             other = Path(tmp) / "kickback.envelope.json"
@@ -842,7 +842,7 @@ class ResizeRecordTest(unittest.TestCase):
                     shutil.copy(RESIZE / f"{name}.body.spice", tmp)
                     (Path(tmp) / f"{name}.envelope.json").write_text(json.dumps(env))
                 with self.assertRaisesRegex(ValueError, "overrides parameters"):
-                    stepcost.timing_table(Path(tmp))
+                    stepcost.timing_table(Path(tmp), steps.legs(only=list(steps.ALL)))
             core = json.loads((RESIZE / "core.envelope.json").read_bytes())
             override(at(core), params)
             for report in (record.grid, lambda e: record.table(e, core=True)):
@@ -929,7 +929,8 @@ class ResizeRecordTest(unittest.TestCase):
         for source, name, reduce in (
                 (RESIZE, "core", lambda out: record.main(
                     [str(out / "report.md"), "--grid", str(out / "core.envelope.json")])),
-                (RESIZE, "steps", stepcost.timing_table),
+                (RESIZE, "steps",
+                 lambda out: stepcost.timing_table(out, steps.legs(only=list(steps.ALL)))),
                 (PILOT, "offset_sw2", lambda out: offset.runs(out, "sw2", pilot=True)),
                 (RESIZE / "noise-sw2", "noise", lambda out: stepcost.noise_runs(out, "sw2"))):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
@@ -945,6 +946,140 @@ class ResizeRecordTest(unittest.TestCase):
                 (out / f"{name}.envelope.json").write_text(json.dumps(env))
                 with self.assertRaisesRegex(ValueError, "request identity"):
                     reduce(out)
+
+    @staticmethod
+    def rerun(source, name, out, change):
+        """A consistent run of a changed deck: same request, and an envelope naming that deck."""
+        deck = (source / f"{name}.body.spice").read_text()
+        changed = change(deck)
+        (out / f"{name}.body.spice").write_text(changed)
+        shutil.copy(source / f"{name}.request.json", out)
+        suffix = ".envelope.json" if (source / f"{name}.envelope.json").is_file() else ".json"
+        env = json.loads((source / f"{name}{suffix}").read_bytes())
+        env["environment"]["netlist_sha256"] = hashlib.sha256(changed.encode()).hexdigest()
+        path = out / f"{name}{suffix}"
+        path.write_text(json.dumps(env))
+        return deck != changed, path
+
+    def test_timing_tables_need_the_generated_stimulus(self):
+        # None of these changes the request identity or a measured rail.
+        changes = {
+            "overdrive": (".param dv_tiny=0.1m", ".param dv_tiny=0.5m"),
+            "input step": (".param t_flip=20n", ".param t_flip=15n"),
+            "clock": ("pulse(0 1 10n 100p 100p 10n 30n)", "pulse(0 1 10n 1p 1p 10n 30n)"),
+            "common mode": ("vcm cm 0 dc {dut_vcm}", "vcm cm 0 dc 0.7"),
+            "solver": ("reltol=1e-4", "reltol=1e-2"),
+        }
+        own = {"core": {"bias source": ("I_pex_rise_01 vdd bias_pex_rise_01 dc {dut_ib}",
+                                        "I_pex_rise_01 vdd bias_pex_rise_01 dc 40u"),
+                        "input connection": ("X_pex_rise_01 apc anc", "X_pex_rise_01 apb anb"),
+                        "netlist": ("bias_pex_rise_01 q_pex_rise_01 qb_pex_rise_01 vdd 0 comparator_dut_pex",
+                                    "bias_pex_rise_01 q_pex_rise_01 qb_pex_rise_01 vdd 0 comparator_dut_graded"),
+                        "source inside a leg": ("\nCclk clk vss ", "\nIextra vdd ibias dc 20u\nCclk clk vss ")}}
+        for source, name, flag in ((RESIZE, "core", "--grid"),
+                                   (CAMPAIGNS / "20270102-grid", "core", "--grid"),
+                                   (CORE / "campaigns/20270101-balanced", "core", "--core"),
+                                   (CAMPAIGNS / "20270102-ratio", "ratio", "--ratio"),
+                                   (CAMPAIGNS / "20270101-mirror", "comparison", None)):
+            def report(path, out, flag=flag):
+                table = str(out / "report.md")
+                record.main([table, flag, str(path)] if flag else [str(path), table])
+
+            with tempfile.TemporaryDirectory() as tmp:
+                _, path = self.rerun(source, name, Path(tmp), lambda deck: deck)
+                report(path, Path(tmp))
+            for what, (old, new) in {**changes, **own.get(name, {})}.items():
+                with (self.subTest(source=source.name, what=what),
+                      tempfile.TemporaryDirectory() as tmp):
+                    changed, path = self.rerun(source, name, Path(tmp),
+                                               lambda deck, old=old, new=new: deck.replace(old, new))
+                    self.assertTrue(changed)
+                    with self.assertRaisesRegex(ValueError, "generated timing bench|more than devices"):
+                        report(path, Path(tmp))
+                    self.assertFalse((Path(tmp) / "report.md").exists())
+
+    def test_core_labels_must_name_their_own_copy(self):
+        good = (RESIZE / "core.body.spice").read_text()
+        legs = record.core_legs("core", good)
+        params = dut.load().param_lines()
+        self.assertEqual(timing.body_for(legs, params), good)
+        for label, other, reason in (("pex", "devonly", "wired"), ("devonly", "pex", "unwired"),
+                                     ("graded", "devonly", "drawn plan"),
+                                     ("devonly", "graded", "extraction")):
+            with self.subTest(label=label, other=other):
+                deck = timing.body_for({**legs, label: legs[other]}, params)
+                with self.assertRaisesRegex(ValueError, f"{label} is not the {reason}"):
+                    record.core_legs("core", deck)
+        old = record.core_legs("core", (CAMPAIGNS / "20270102-grid/core.body.spice").read_text())
+        with self.assertRaisesRegex(ValueError, "different devices"):
+            record.core_legs("core", timing.body_for({**legs, "pex": old["pex"]}, params))
+
+    def test_sizing_labels_must_name_their_own_netlist(self):
+        texts = steps.legs(only=list(steps.ALL))
+        params = dut.load().param_lines()
+        stepcost.timing_table(RESIZE, texts)
+        for name, group, label in (("more", steps.MORE, steps.BOUND), ("steps", steps.STEPS, "sw2")):
+            legs = {leg: texts[leg] for leg in group}
+            swapped = timing.body_for({**legs, label: texts["mt6_sw2"]}, params, with_mirror=True)
+            for what, change in (("circuit", lambda _, deck=swapped: deck),
+                                 ("overdrive", lambda d: d.replace("dv_tiny=0.1m", "dv_tiny=0.5m"))):
+                with self.subTest(name, what=what), tempfile.TemporaryDirectory() as tmp:
+                    for other in ("steps", "more"):
+                        edit = change if other == name else (lambda deck: deck)
+                        changed, _ = self.rerun(RESIZE, other, Path(tmp), edit)
+                        self.assertEqual(changed, other == name)
+                    with self.assertRaisesRegex(ValueError, f"{name}: deck differs"):
+                        stepcost.timing_table(Path(tmp), texts)
+
+    def test_residues_over_different_windows_are_never_compared(self):
+        after = cost.campaign(self.VERIF)
+        self.assertEqual(set(after["windows"].values()), {"29 to 55 ns"})
+        source = RESIZE / "kick-ff"
+        rows = cost.probe_tables(after, [source / "kickback.envelope.json"])
+        rows = [row for row in rows if row.startswith("| ff/125/1.32 |")]
+        self.assertIn("| 3.45 | 29 to 55 ns |", rows[0])
+        self.assertIn("| 2.89 | 29 to 60 ns |", rows[1])
+
+        def residue(lines):
+            return next(row for row in lines if row.startswith("| Kickback residue"))
+
+        self.assertIn(", 29 to 55 ns (µV)", residue(cost.latch_tables(after, after)))
+        self.assertIn("| 45 of 45 |", residue(cost.control_tables(after)))
+        mixed = copy.deepcopy(after)
+        mixed["windows"]["kickback"] = "29 to 60 ns"
+        row = residue(cost.latch_tables(after, mixed))
+        self.assertIn("before 29 to 55 ns, after 29 to 60 ns", row)
+        self.assertTrue(row.endswith("| different windows | 0 of 45 |"))
+        row = residue(cost.control_tables(mixed))
+        self.assertIn("full step 29 to 60 ns, half step 29 to 55 ns", row)
+        self.assertTrue(row.endswith("| different windows | — | 0 of 45 |"))
+        # The charge keeps one definition in both requests, so it still compares.
+        self.assertIn("| +0.00 to +0.00 | 45 of 45 |",
+                      next(r for r in cost.latch_tables(after, mixed) if "Kickback charge" in r))
+        # The window comes from the request, so the request must be the run's own.
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("kickback.envelope.json", "kickback.body.spice"):
+                shutil.copy(source / name, tmp)
+            shutil.copy(self.VERIF / "kickback.request.json", tmp)
+            with self.assertRaisesRegex(SystemExit, "request identity"):
+                cost.probe_tables(after, [Path(tmp) / "kickback.envelope.json"])
+
+    def test_a_point_that_did_not_run_is_marked_in_both_grid_tables(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            _, path = self.rerun(RESIZE, "core", out, lambda deck: deck)
+            env = json.loads(path.read_bytes())
+            corner = next(c for c in env["corners"] if record.point(c) == "ss/-40/1.08")
+            corner["status"] = "error"
+            for m in corner["measurements"]:
+                m["value"] = None
+            path.write_text(json.dumps(env))
+            record.main([str(out / "report.md"), "--grid", str(path)])
+            lines = (out / "report.md").read_text().splitlines()
+        self.assertEqual(sum(" | 44 | 0 | 1 | " in row for row in lines), 9)
+        rows = [row for row in lines if row.startswith("| ss/-40/1.08 |")]
+        self.assertEqual(rows, ["| ss/-40/1.08 |" + " error |" * 9,
+                                "| ss/-40/1.08 | did not run |" + " — |" * 5])
 
     def test_core_grade_needs_the_45_specified_points(self):
         good = json.loads((RESIZE / "core.envelope.json").read_bytes())

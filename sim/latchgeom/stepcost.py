@@ -40,7 +40,7 @@ CORNERS = ["ss/-40/1.32", "ss/-40/1.08", "tt/27/1.20"]
 
 
 def envelope(path: Path) -> tuple[dict, str, str]:
-    """Hash the exact deck and result bytes used by the report."""
+    """Hash the exact deck and result bytes used by the report. The caller checks the legs."""
     raw = path.read_bytes()
     env = json.loads(raw)
     body = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
@@ -68,14 +68,15 @@ def leg_table(texts: dict[str, str]) -> list[str]:
     return lines
 
 
-def timing_table(campaign: Path) -> list[str]:
+def timing_table(campaign: Path, texts: dict[str, str]) -> list[str]:
     lines = ["", "## Decision time at three corners", "",
              "Schematic, one card per finger, no wires. Slower of rising and falling `dout`. "
              "The tail current is a DC replica of XMB and MT at 0.4 V drain bias."]
     rows: dict[str, dict[str, str]] = {}
     for name, legs in (("steps", steps.STEPS), ("more", steps.MORE)):
         path = campaign / f"{name}.envelope.json"
-        env, _, digest = envelope(path)
+        env, deck, digest = envelope(path)
+        timing.check_deck(name, deck, {leg: texts[leg] for leg in legs}, with_mirror=True)
         request = timing.request_for(name, legs, with_mirror=True)
         request["options"]["timeout_s"] = steps.TIMING_TIMEOUT_S
         build.check_identity(name, env, request)
@@ -101,7 +102,7 @@ def timing_table(campaign: Path) -> list[str]:
     return lines
 
 
-def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list[str]]:
+def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list[str], str | None]:
     env, deck, digest = envelope(path)
     name = path.name.split(".")[0]
     bench = "regeneration" if name.startswith("regen") else "kickback"
@@ -111,11 +112,12 @@ def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list
     compare.check_applied(name, env, CORNERS)
     expected = (build.request_for(name, bench, False, build.STEP) if leg == steps.BOUND
                 else steps.leg_request(name, bench))
-    compare.check_request(path.parent, name, env, expected)
+    request = compare.check_request(path.parent, name, env, expected)
+    window = compare.residue_window(request) if bench == "kickback" else None
     # The 45-point campaign of the bound leg is read at the same three corners.
     data = compare.values(env)
     data = {c: data[c] for c in CORNERS}
-    return data, [(env["environment"].get("remote") or {}).get("job_id"), digest]
+    return data, [(env["environment"].get("remote") or {}).get("job_id"), digest], window
 
 
 def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
@@ -124,8 +126,9 @@ def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
              "establish a fresh decision or a 60 ns residue. "
              "Power is the supply integral of one instance with its 20 µA reference, over one "
              "30 ns cycle at 50 mV.", "",
-             "| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Peak at 1 kΩ (mV) | Average power (µW) |",
-             "|---|---|---|---|---|---|"]
+             "| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Residue window "
+             "| Peak at 1 kΩ (mV) | Average power (µW) |",
+             "|---|---|---|---|---|---|---|"]
     notes = []
     for leg in (*steps.KICKED, steps.BOUND):
         if leg == steps.BOUND:
@@ -134,13 +137,16 @@ def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
             kick_path = campaign / f"kick_{leg}.envelope.json"
             regen_path = campaign / f"regen_{leg}.envelope.json"
         # A request that never ran has no envelope. Its cells say so; nothing is filled in.
-        kick, kick_id = kick_values(kick_path, leg, texts) if kick_path.is_file() else (None, None)
-        regen, regen_id = kick_values(regen_path, leg, texts) if regen_path.is_file() else (None, None)
+        kick, kick_id, window = (kick_values(kick_path, leg, texts) if kick_path.is_file()
+                                 else (None, None, "not run"))
+        regen, regen_id, _ = (kick_values(regen_path, leg, texts) if regen_path.is_file()
+                              else (None, None, None))
         if kick:
             notes.extend(f"- `{leg}` {note}" for note in cost.qualification(kick))
             compare.screen_outputs(kick)
         for corner in CORNERS:
             cells = [record_number(kick[corner].get(q)) if kick else "not run" for q in KICK]
+            cells.insert(2, window)
             cells.append(record_number(regen[corner].get("p_avg_uw")) if regen else "not run")
             lines.append(f"| `{leg}` | {corner} | " + " | ".join(cells) + " |")
         said = [f"{name} job `{ident[0]}` envelope `{ident[1]}`" if ident else f"{name}: no envelope, not run"
@@ -246,7 +252,7 @@ def main(argv: list[str] | None = None) -> None:
     lines = ["# Sizing steps from the DR-0005 netlist", "",
              "GENERATED by `sim/latchgeom/stepcost.py`. Schematic runs with one card per finger. "
              "Mismatch is on only in the offset section.", "",
-             *leg_table(texts), *timing_table(campaign),
+             *leg_table(texts), *timing_table(campaign, texts),
              *cost_table(campaign, args.bound.resolve(), texts),
              *noise_table(campaign, args.noise_dr0005.resolve()),
              *offset_table(campaign)]

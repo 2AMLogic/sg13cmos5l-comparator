@@ -392,8 +392,16 @@ python3 sim/latchgeom/record.py "$G/comparison.envelope.json" sim/build/grid-tab
 
 `--grid` counts, for each leg, the points that meet, miss and have no value
 for rows 6 to 8, then lists every point and every flip without a value. It
-needs the deck beside the envelope. It refuses a repeated point or one that
-is not among the 45, and reports an absent one as having no value.
+refuses a repeated point or one that is not among the 45, and reports an
+absent one as having no value.
+
+The overdrives, clock, bias sources and netlists are in the deck, outside
+the request identity. Every timing table therefore needs `<name>.body.spice`
+beside the envelope, and rebuilds it with `timing.py`. Sizing and mirror
+legs are rebuilt from the frozen DR-0005 export. The copies of a core grid
+are read back from its deck, since an older core is no longer in the tree.
+They must hold the same devices, and only `pex` may have wires. Keep the
+request beside the envelope too, except for `--grid`, which uses the builder's.
 
 The reports of `record.py`, `cost.py` and `stepcost.py` state one test
 setting, 20 µA into `ibias` and 0.600 V common mode. klt applies a corner's
@@ -409,6 +417,10 @@ request identity against the generated timing, noise and corrected offset
 probes. For power, keep the regeneration request beside the deck and envelope.
 The three-point and 45-point tables check the request against the builder,
 including the 30–60 ns supply integral, before using `p_avg_uw`.
+
+The archived kickback requests measure the residue from 29 to 55 ns and the
+current one from 29 to 60 ns, under one name. `cost.py` and `stepcost.py`
+label the window and give no difference or half-step change between the two.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
 decision time, τ, kickback diagnostics (charge, residue, peak excursion) and power at each

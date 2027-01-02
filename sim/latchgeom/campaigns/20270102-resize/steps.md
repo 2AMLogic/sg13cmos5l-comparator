@@ -68,23 +68,23 @@ Schematic, one card per finger, no wires. Slower of rising and falling `dout`. T
 
 Schematic kickback diagnostics only. The legacy 55 ns output screen cannot establish a fresh decision or a 60 ns residue. Power is the supply integral of one instance with its 20 µA reference, over one 30 ns cycle at 50 mV.
 
-| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Peak at 1 kΩ (mV) | Average power (µW) |
-|---|---|---|---|---|---|
-| `dr0005` | ss/-40/1.32 | 25.51 | 13.27 | 107.08 | 35.36 |
-| `dr0005` | ss/-40/1.08 | 23.40 | 13.75 | 87.35 | 27.73 |
-| `dr0005` | tt/27/1.20 | 27.18 | 10.05 | 114.80 | 32.22 |
-| `sw2` | ss/-40/1.32 | 22.86 | 13.08 | 104.32 | 34.08 |
-| `sw2` | ss/-40/1.08 | 21.07 | 13.65 | 85.94 | 26.90 |
-| `sw2` | tt/27/1.20 | 24.78 | 10.30 | 113.39 | 31.01 |
-| `mt6_sw2` | ss/-40/1.32 | 22.40 | 13.12 | 103.18 | 33.97 |
-| `mt6_sw2` | ss/-40/1.08 | 20.74 | 13.46 | 85.23 | 26.86 |
-| `mt6_sw2` | tt/27/1.20 | 24.35 | 10.22 | 112.39 | 30.90 |
-| `mt8_sw2` | ss/-40/1.32 | 22.07 | 13.11 | 102.40 | 33.90 |
-| `mt8_sw2` | ss/-40/1.08 | 20.50 | 13.49 | 84.73 | 26.83 |
-| `mt8_sw2` | tt/27/1.20 | 24.05 | 10.31 | 111.67 | 30.84 |
-| `mt8_sw2_l2` | ss/-40/1.32 | 22.06 | 13.12 | 102.17 | 33.94 |
-| `mt8_sw2_l2` | ss/-40/1.08 | 20.50 | 13.51 | 84.46 | 26.86 |
-| `mt8_sw2_l2` | tt/27/1.20 | 24.04 | 10.15 | 111.46 | 30.87 |
+| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Residue window | Peak at 1 kΩ (mV) | Average power (µW) |
+|---|---|---|---|---|---|---|
+| `dr0005` | ss/-40/1.32 | 25.51 | 13.27 | 29 to 55 ns | 107.08 | 35.36 |
+| `dr0005` | ss/-40/1.08 | 23.40 | 13.75 | 29 to 55 ns | 87.35 | 27.73 |
+| `dr0005` | tt/27/1.20 | 27.18 | 10.05 | 29 to 55 ns | 114.80 | 32.22 |
+| `sw2` | ss/-40/1.32 | 22.86 | 13.08 | 29 to 55 ns | 104.32 | 34.08 |
+| `sw2` | ss/-40/1.08 | 21.07 | 13.65 | 29 to 55 ns | 85.94 | 26.90 |
+| `sw2` | tt/27/1.20 | 24.78 | 10.30 | 29 to 55 ns | 113.39 | 31.01 |
+| `mt6_sw2` | ss/-40/1.32 | 22.40 | 13.12 | 29 to 55 ns | 103.18 | 33.97 |
+| `mt6_sw2` | ss/-40/1.08 | 20.74 | 13.46 | 29 to 55 ns | 85.23 | 26.86 |
+| `mt6_sw2` | tt/27/1.20 | 24.35 | 10.22 | 29 to 55 ns | 112.39 | 30.90 |
+| `mt8_sw2` | ss/-40/1.32 | 22.07 | 13.11 | 29 to 55 ns | 102.40 | 33.90 |
+| `mt8_sw2` | ss/-40/1.08 | 20.50 | 13.49 | 29 to 55 ns | 84.73 | 26.83 |
+| `mt8_sw2` | tt/27/1.20 | 24.05 | 10.31 | 29 to 55 ns | 111.67 | 30.84 |
+| `mt8_sw2_l2` | ss/-40/1.32 | 22.06 | 13.12 | 29 to 55 ns | 102.17 | 33.94 |
+| `mt8_sw2_l2` | ss/-40/1.08 | 20.50 | 13.51 | 29 to 55 ns | 84.46 | 26.86 |
+| `mt8_sw2_l2` | tt/27/1.20 | 24.04 | 10.15 | 29 to 55 ns | 111.46 | 30.87 |
 
 - `dr0005` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
 - `dr0005` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
