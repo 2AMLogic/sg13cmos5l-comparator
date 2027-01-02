@@ -3,12 +3,16 @@
 
     python3 sim/kltsim/offset.py build  <campaign-dir> main controls
     python3 sim/kltsim/offset.py build  <campaign-dir> cm --points <id> ...
-    python3 sim/kltsim/offset.py reduce <campaign-dir> [--record <file.md>]
+    python3 sim/kltsim/offset.py reduce <campaign-dir> [--tables <file.md>]
+    python3 sim/kltsim/offset.py decks  <campaign-dir>
 
 ``build`` writes ``<part>.body.spice`` and ``<part>.request.json``. ``reduce``
 reads ``<part>.envelope.json`` (or ``.json.gz``) and writes ``samples.csv``,
-``summary.json`` and, with ``--record``, the Markdown record. How the parts are
-submitted, and every rule applied here, is in
+``summary.json`` and, with ``--tables``, the generated tables of the record.
+``decks`` reads the per-draw decks the fleet returned (``artifacts/<part>/``)
+and writes ``decks.json``: which model section, body, temperature and seed
+each draw ran with. How the parts are submitted, and every rule applied here,
+is in
 ``sim/comparator-offset-transient-mc/README.md``.
 """
 
@@ -676,6 +680,77 @@ def _paired(parts, rows, seeds_main, role) -> dict:
     return out
 
 
+# ---- returned decks -------------------------------------------------------
+
+_DECK_DIR = re.compile(r"mos_(tt|ff|ss|fs|sf)_mismatch_(\d)p(\d+)V_(m?\d+)C_mc(\d+)")
+
+
+def read_deck(text: str) -> dict:
+    """What one generated per-draw deck says it runs."""
+    out: dict = {"sections": [], "includes": [], "seeds": [], "temps": []}
+    for raw in text.splitlines():
+        tokens = raw.split()
+        head = tokens[0].lower() if tokens else ""
+        if head == ".lib" and len(tokens) >= 3:
+            out["sections"].append((Path(tokens[1]).name, tokens[2]))
+        elif head == ".include" and len(tokens) >= 2:
+            out["includes"].append(Path(tokens[1].strip('"')).name)
+        elif head == ".temp" and len(tokens) >= 2:
+            out["temps"].append(float(tokens[1]))
+        elif head in (".options", ".option"):
+            out["seeds"] += [int(x.split("=", 1)[1]) for x in tokens[1:]
+                             if x.lower().startswith("seed=")]
+    return out
+
+
+def check_decks(campaign: Path) -> dict:
+    """Every returned deck against its part: the ``mos_<corner>_mismatch``
+    section of its own corner and no other, the part's body and no other
+    include, the point's temperature, and the seed ``samples.csv`` records for
+    that draw. A draw with no returned deck is counted, not guessed."""
+    seeds: dict[tuple[str, str, int], str] = {}
+    with (campaign / "samples.csv").open(newline="") as fh:
+        for row in csv.DictReader(fh):
+            if row["sample_index"] != "":
+                seeds[(row["part"], row["point"], int(row["sample_index"]))] = row["rndseed"]
+    lib_name = Path(json.loads((REPO / "sim" / "pdk.json").read_text())["model_lib"]).name
+    report = {}
+    for req_path in sorted(campaign.glob("*.request.json")):
+        part = req_path.name[:-len(".request.json")]
+        root = campaign / "artifacts" / part
+        if not root.is_dir():
+            continue
+        r = {"decks": 0, "own_mismatch_section": 0, "part_body_included": 0, "temperature": 0,
+             "seed_as_recorded": 0, "all_four": 0, "distinct_seeds_per_point": {}, "bad": []}
+        per_point: dict[str, set[int]] = {}
+        for deck in sorted(root.glob("*/corner.cir")):
+            m = _DECK_DIR.fullmatch(deck.parent.name)
+            if not m:
+                r["bad"].append(deck.parent.name)
+                continue
+            proc, temp = m[1], -int(m[4][1:]) if m[4].startswith("m") else int(m[4])
+            point, k = point_id(proc, temp, float(f"{m[2]}.{m[3]}")), int(m[5])
+            d = read_deck(deck.read_text())
+            ok = [d["sections"] == [(lib_name, f"mos_{proc}_mismatch")],
+                  d["includes"] == [f"{part}.body.spice"],
+                  d["temps"] == [float(temp)],
+                  len(d["seeds"]) == 1 and str(d["seeds"][0]) == seeds.get((part, point, k))]
+            r["decks"] += 1
+            for key, good in zip(("own_mismatch_section", "part_body_included", "temperature",
+                                  "seed_as_recorded"), ok):
+                r[key] += good
+            r["all_four"] += all(ok)
+            if not all(ok) and len(r["bad"]) < 20:
+                r["bad"].append(deck.parent.name)
+            per_point.setdefault(point, set()).update(d["seeds"])
+        r["points"] = len(per_point)
+        r["distinct_seeds_per_point"] = sorted({len(v) for v in per_point.values()})
+        r["seed_sets_equal_across_points"] = len({frozenset(v) for v in per_point.values()}) <= 1
+        report[part] = r
+    (campaign / "decks.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+    return report
+
+
 # ---- record ---------------------------------------------------------------
 
 def _f(x, nd=3):
@@ -816,7 +891,15 @@ def main(argv: list[str]) -> int:
     r = sub.add_parser("reduce")
     r.add_argument("campaign", type=Path)
     r.add_argument("--tables", type=Path, help="write the generated tables to this file")
+    d = sub.add_parser("decks")
+    d.add_argument("campaign", type=Path)
     args = ap.parse_args(argv)
+    if args.cmd == "decks":
+        for part, r in check_decks(args.campaign).items():
+            print(f"{part}: {r['all_four']} of {r['decks']} decks name their own mismatch section, "
+                  f"include {part}.body.spice, set the point's temperature and carry the recorded "
+                  f"seed; {r['points']} points, seeds per point {r['distinct_seeds_per_point']}")
+        return 0
     if args.cmd == "build":
         for path in build(args.campaign, args.groups, args.points, args.step_uv, args.span_uv,
                           args.tag, args.tmax):

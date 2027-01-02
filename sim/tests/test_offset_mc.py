@@ -326,5 +326,42 @@ class ReduceTest(unittest.TestCase):
                 offset.build(campaign, ["controls"], [], 500, 30_000, "", "")
 
 
+class DeckCheckTest(unittest.TestCase):
+    """`decks`: what each returned per-draw deck ran with."""
+
+    DECK = ("* klt sim -- generated corner deck, do not edit\n.options seed={seed}\n"
+            ".param mc_sample_index=0\n.lib /opt/pdk/ihp-sg13cmos5l/libs.tech/ngspice/models/"
+            "cornerMOSlv.lib {section}\n.include /somewhere/else/{body}\n.temp {temp}\n.end\n")
+
+    def test_reads_section_body_temperature_and_seed(self):
+        d = offset.read_deck(self.DECK.format(seed=7, section="mos_ff_mismatch",
+                                              body="main.ff.body.spice", temp=-40))
+        self.assertEqual(d, {"sections": [("cornerMOSlv.lib", "mos_ff_mismatch")],
+                             "includes": ["main.ff.body.spice"], "seeds": [7], "temps": [-40.0]})
+
+    def test_counts_a_deck_that_ran_something_else(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign = Path(tmp)
+            offset.build(campaign, ["rerun"], ["ff_-40c_1.08v"], 500, 30_000, "t", "")
+            fake_envelope(campaign, "rerun_t", lambda *a: 1.2)
+            offset.reduce(campaign)
+            root = campaign / "artifacts" / "rerun_t"
+            wrong = {3: {"section": "mos_ff"}, 4: {"body": "other.body.spice"},
+                     5: {"temp": 27}, 6: {"seed": 1}}
+            for k in range(8):
+                fields = {"seed": 1000 + k, "section": "mos_ff_mismatch",
+                          "body": "rerun_t.body.spice", "temp": -40, **wrong.get(k, {})}
+                d = root / f"mos_ff_mismatch_1p080V_m40C_mc{k}"
+                d.mkdir(parents=True)
+                (d / "corner.cir").write_text(self.DECK.format(**fields))
+            r = offset.check_decks(campaign)["rerun_t"]
+            self.assertEqual((r["decks"], r["all_four"], r["points"]), (8, 4, 1))
+            self.assertEqual((r["own_mismatch_section"], r["part_body_included"],
+                              r["temperature"], r["seed_as_recorded"]), (7, 7, 7, 7))
+            self.assertEqual(sorted(r["bad"]), [f"mos_ff_mismatch_1p080V_m40C_mc{k}"
+                                                for k in (3, 4, 5, 6)])
+            self.assertEqual(json.loads((campaign / "decks.json").read_text())["rerun_t"], r)
+
+
 if __name__ == "__main__":
     unittest.main()
