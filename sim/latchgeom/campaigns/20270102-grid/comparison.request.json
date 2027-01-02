@@ -1,0 +1,625 @@
+{
+  "engine": "ngspice",
+  "netlist": "comparison.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.32,
+          "vsupa": 1.32
+        }
+      },
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08,
+          "vsupa": 1.08
+        }
+      },
+      {
+        "process": "mos_tt",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2,
+          "vsupa": 1.2
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "5p 60n"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "vdda_meas",
+      "spice": ".meas tran vdda_meas find v(vdda) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "baseline_ids",
+      "spice": ".meas tran baseline_ids find i(vds_baseline) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "baseline_rise_50_first",
+      "spice": ".meas tran baseline_rise_50_first find v(baseline_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_50_end",
+      "spice": ".meas tran baseline_rise_50_end find v(baseline_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_50_td",
+      "spice": ".meas tran baseline_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(baseline_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "baseline_rise_1_first",
+      "spice": ".meas tran baseline_rise_1_first find v(baseline_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_1_end",
+      "spice": ".meas tran baseline_rise_1_end find v(baseline_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_1_td",
+      "spice": ".meas tran baseline_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(baseline_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "baseline_rise_01_first",
+      "spice": ".meas tran baseline_rise_01_first find v(baseline_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_01_end",
+      "spice": ".meas tran baseline_rise_01_end find v(baseline_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "baseline_rise_01_td",
+      "spice": ".meas tran baseline_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(baseline_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt_ids",
+      "spice": ".meas tran mt_ids find i(vds_mt) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "mt_rise_50_first",
+      "spice": ".meas tran mt_rise_50_first find v(mt_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_50_end",
+      "spice": ".meas tran mt_rise_50_end find v(mt_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_50_td",
+      "spice": ".meas tran mt_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(mt_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt_rise_1_first",
+      "spice": ".meas tran mt_rise_1_first find v(mt_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_1_end",
+      "spice": ".meas tran mt_rise_1_end find v(mt_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_1_td",
+      "spice": ".meas tran mt_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(mt_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt_rise_01_first",
+      "spice": ".meas tran mt_rise_01_first find v(mt_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_01_end",
+      "spice": ".meas tran mt_rise_01_end find v(mt_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt_rise_01_td",
+      "spice": ".meas tran mt_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(mt_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "others_ids",
+      "spice": ".meas tran others_ids find i(vds_others) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "others_rise_50_first",
+      "spice": ".meas tran others_rise_50_first find v(others_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_50_end",
+      "spice": ".meas tran others_rise_50_end find v(others_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_50_td",
+      "spice": ".meas tran others_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(others_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "others_rise_1_first",
+      "spice": ".meas tran others_rise_1_first find v(others_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_1_end",
+      "spice": ".meas tran others_rise_1_end find v(others_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_1_td",
+      "spice": ".meas tran others_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(others_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "others_rise_01_first",
+      "spice": ".meas tran others_rise_01_first find v(others_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_01_end",
+      "spice": ".meas tran others_rise_01_end find v(others_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "others_rise_01_td",
+      "spice": ".meas tran others_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(others_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "fingers_ids",
+      "spice": ".meas tran fingers_ids find i(vds_fingers) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "fingers_rise_50_first",
+      "spice": ".meas tran fingers_rise_50_first find v(fingers_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_50_end",
+      "spice": ".meas tran fingers_rise_50_end find v(fingers_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_50_td",
+      "spice": ".meas tran fingers_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(fingers_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "fingers_rise_1_first",
+      "spice": ".meas tran fingers_rise_1_first find v(fingers_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_1_end",
+      "spice": ".meas tran fingers_rise_1_end find v(fingers_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_1_td",
+      "spice": ".meas tran fingers_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(fingers_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "fingers_rise_01_first",
+      "spice": ".meas tran fingers_rise_01_first find v(fingers_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_01_end",
+      "spice": ".meas tran fingers_rise_01_end find v(fingers_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "fingers_rise_01_td",
+      "spice": ".meas tran fingers_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(fingers_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "junctions_ids",
+      "spice": ".meas tran junctions_ids find i(vds_junctions) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "junctions_rise_50_first",
+      "spice": ".meas tran junctions_rise_50_first find v(junctions_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_50_end",
+      "spice": ".meas tran junctions_rise_50_end find v(junctions_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_50_td",
+      "spice": ".meas tran junctions_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(junctions_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "junctions_rise_1_first",
+      "spice": ".meas tran junctions_rise_1_first find v(junctions_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_1_end",
+      "spice": ".meas tran junctions_rise_1_end find v(junctions_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_1_td",
+      "spice": ".meas tran junctions_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(junctions_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "junctions_rise_01_first",
+      "spice": ".meas tran junctions_rise_01_first find v(junctions_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_01_end",
+      "spice": ".meas tran junctions_rise_01_end find v(junctions_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "junctions_rise_01_td",
+      "spice": ".meas tran junctions_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(junctions_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "both_ids",
+      "spice": ".meas tran both_ids find i(vds_both) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "both_rise_50_first",
+      "spice": ".meas tran both_rise_50_first find v(both_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_50_end",
+      "spice": ".meas tran both_rise_50_end find v(both_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_50_td",
+      "spice": ".meas tran both_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(both_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "both_rise_1_first",
+      "spice": ".meas tran both_rise_1_first find v(both_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_1_end",
+      "spice": ".meas tran both_rise_1_end find v(both_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_1_td",
+      "spice": ".meas tran both_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(both_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "both_rise_01_first",
+      "spice": ".meas tran both_rise_01_first find v(both_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_01_end",
+      "spice": ".meas tran both_rise_01_end find v(both_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "both_rise_01_td",
+      "spice": ".meas tran both_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(both_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_group_ids",
+      "spice": ".meas tran old_group_ids find i(vds_old_group) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "old_group_rise_50_first",
+      "spice": ".meas tran old_group_rise_50_first find v(old_group_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_50_end",
+      "spice": ".meas tran old_group_rise_50_end find v(old_group_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_50_td",
+      "spice": ".meas tran old_group_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(old_group_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_group_rise_1_first",
+      "spice": ".meas tran old_group_rise_1_first find v(old_group_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_1_end",
+      "spice": ".meas tran old_group_rise_1_end find v(old_group_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_1_td",
+      "spice": ".meas tran old_group_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(old_group_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_group_rise_01_first",
+      "spice": ".meas tran old_group_rise_01_first find v(old_group_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_01_end",
+      "spice": ".meas tran old_group_rise_01_end find v(old_group_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_group_rise_01_td",
+      "spice": ".meas tran old_group_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(old_group_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_split_ids",
+      "spice": ".meas tran old_split_ids find i(vds_old_split) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "old_split_rise_50_first",
+      "spice": ".meas tran old_split_rise_50_first find v(old_split_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_50_end",
+      "spice": ".meas tran old_split_rise_50_end find v(old_split_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_50_td",
+      "spice": ".meas tran old_split_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(old_split_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_split_rise_1_first",
+      "spice": ".meas tran old_split_rise_1_first find v(old_split_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_1_end",
+      "spice": ".meas tran old_split_rise_1_end find v(old_split_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_1_td",
+      "spice": ".meas tran old_split_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(old_split_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "old_split_rise_01_first",
+      "spice": ".meas tran old_split_rise_01_first find v(old_split_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_01_end",
+      "spice": ".meas tran old_split_rise_01_end find v(old_split_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "old_split_rise_01_td",
+      "spice": ".meas tran old_split_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(old_split_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "minimum_ids",
+      "spice": ".meas tran minimum_ids find i(vds_minimum) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "minimum_rise_50_first",
+      "spice": ".meas tran minimum_rise_50_first find v(minimum_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_50_end",
+      "spice": ".meas tran minimum_rise_50_end find v(minimum_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_50_td",
+      "spice": ".meas tran minimum_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(minimum_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "minimum_rise_1_first",
+      "spice": ".meas tran minimum_rise_1_first find v(minimum_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_1_end",
+      "spice": ".meas tran minimum_rise_1_end find v(minimum_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_1_td",
+      "spice": ".meas tran minimum_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(minimum_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "minimum_rise_01_first",
+      "spice": ".meas tran minimum_rise_01_first find v(minimum_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_01_end",
+      "spice": ".meas tran minimum_rise_01_end find v(minimum_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "minimum_rise_01_td",
+      "spice": ".meas tran minimum_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(minimum_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "matched_ids",
+      "spice": ".meas tran matched_ids find i(vds_matched) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "matched_rise_50_first",
+      "spice": ".meas tran matched_rise_50_first find v(matched_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_50_end",
+      "spice": ".meas tran matched_rise_50_end find v(matched_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_50_td",
+      "spice": ".meas tran matched_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(matched_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "matched_rise_1_first",
+      "spice": ".meas tran matched_rise_1_first find v(matched_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_1_end",
+      "spice": ".meas tran matched_rise_1_end find v(matched_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_1_td",
+      "spice": ".meas tran matched_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(matched_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "matched_rise_01_first",
+      "spice": ".meas tran matched_rise_01_first find v(matched_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_01_end",
+      "spice": ".meas tran matched_rise_01_end find v(matched_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "matched_rise_01_td",
+      "spice": ".meas tran matched_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(matched_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mixed_ids",
+      "spice": ".meas tran mixed_ids find i(vds_mixed) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "mixed_rise_50_first",
+      "spice": ".meas tran mixed_rise_50_first find v(mixed_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_50_end",
+      "spice": ".meas tran mixed_rise_50_end find v(mixed_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_50_td",
+      "spice": ".meas tran mixed_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(mixed_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mixed_rise_1_first",
+      "spice": ".meas tran mixed_rise_1_first find v(mixed_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_1_end",
+      "spice": ".meas tran mixed_rise_1_end find v(mixed_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_1_td",
+      "spice": ".meas tran mixed_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(mixed_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mixed_rise_01_first",
+      "spice": ".meas tran mixed_rise_01_first find v(mixed_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_01_end",
+      "spice": ".meas tran mixed_rise_01_end find v(mixed_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mixed_rise_01_td",
+      "spice": ".meas tran mixed_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(mixed_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 600,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "batch": {
+    "launch_timeout_s": 3000
+  }
+}

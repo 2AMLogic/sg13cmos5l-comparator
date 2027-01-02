@@ -6,6 +6,11 @@
 
 Pass report.json for batch results. All interpretation belongs in a separate
 record. A missing measurement cannot turn into a zero delay or a pass.
+
+--grid takes a core envelope of the whole 45-point grid and writes the count
+of points met, missed and without a value for rows 6 to 8, then every point.
+--ratio takes the two-direction envelope of ``separate.py --ratio``.
+The comparison envelope may be left out when only the other tables are wanted.
 """
 
 from __future__ import annotations
@@ -77,18 +82,30 @@ def result(value, limit, scale=1e9):
     return f"{number} ({'met' if value <= limit else 'miss'})"
 
 
-def table(envelope, core=False):
+ROWS = (("50 mV", 1.5e-9, 1e9, "ns"), ("0.1 mV", 2e-9, 1e9, "ns"), ("τ", 250, 1, "ps"))
+CORE_LEGS = ("graded", "devonly", "pex")
+DIGITS = {"ns": ".4f", "ps": ".1f"}
+
+
+def applied(corner):
+    """Measurements of a corner, once its supplies and temperature are verified."""
+    m = values(corner)
+    for probe, expected in [("vdd_meas", corner["supply_v"]["vsup"]),
+                            ("vdda_meas", corner["supply_v"]["vsupa"]),
+                            ("temp_meas", corner["temperature_c"])]:
+        if not measured(m.get(probe)) or not math.isclose(m[probe], expected, abs_tol=1e-5):
+            raise ValueError(f"unverified {probe} at {point(corner)}")
+    return m
+
+
+def table(envelope, core=False, edges=None):
+    edges = edges or (("rise", "fall") if core else ("rise",))
     bias_header = "" if core else " MT (µA) |"
     rows = [f"| Corner | Leg | Edge |{bias_header} 50 mV (ns) | 1 mV (ns) | 0.1 mV (ns) | τ (ps) |",
             "|" + "---|" * (7 if core else 8)]
     for c in envelope["corners"]:
-        m = values(c)
-        for probe, expected in [("vdd_meas", c["supply_v"]["vsup"]),
-                                ("vdda_meas", c["supply_v"]["vsupa"]),
-                                ("temp_meas", c["temperature_c"])]:
-            if not measured(m.get(probe)) or not math.isclose(m[probe], expected, abs_tol=1e-5):
-                raise ValueError(f"unverified {probe} at {point(c)}")
-        legs = (["graded", "devonly", "pex"] if core else
+        m = applied(c)
+        legs = (list(CORE_LEGS) if core else
                 list(dict.fromkeys(n.partition("_rise_")[0].removesuffix("_ids")
                                    for n in m if "_rise_" in n or n.endswith("_ids"))))
         if not legs:
@@ -97,15 +114,71 @@ def table(envelope, core=False):
             current = m.get(leg + "_ids")
             bias = "" if core else (f" {-current * 1e6:.2f} |" if measured(current) else " missing |")
             timings = []
-            for edge in (("rise", "fall") if core else ("rise",)):
+            for edge in edges:
                 cells, delays = timing(m, leg, edge)
                 timings.append(delays)
                 rows.append(f"| {point(c)} | {leg} | {edge} |{bias} " + " | ".join(cells) + " |")
-            if core:
+            if len(edges) == 2:
                 td50, td01, tau = (slower(a, b) for a, b in zip(*timings))
-                rows.append(f"| {point(c)} | {leg} | slower | {result(td50, 1.5e-9)} | — | "
+                rows.append(f"| {point(c)} | {leg} | slower |{bias} {result(td50, 1.5e-9)} | — | "
                             f"{result(td01, 2e-9)} | {result(tau, 250, scale=1)} |")
     return rows
+
+
+def graded(m, leg):
+    """Rows 6 to 8 of one leg at one point: the slower delays, the larger τ, and why not."""
+    timings, problems = [], []
+    for edge in ("rise", "fall"):
+        cells, delays = timing(m, leg, edge)
+        timings.append(delays)
+        flips = [f"{edge} {mv} mV: {cell}" for mv, cell in zip(DRIVES.values(), cells)
+                 if not cell[0].isdigit()]
+        problems += flips or ([f"{edge}: τ fit not positive"] if delays[2] is None else [])
+    return [slower(a, b) for a, b in zip(*timings)], problems
+
+
+def grid(envelope):
+    """Rows 6 to 8 over every point of a core envelope. No value is not a pass."""
+    points = {}
+    for c in envelope["corners"]:
+        # klt marks a point "error" when one crossing is never reached. Such a
+        # point ran and keeps its other flips. One with no reading at all did not.
+        if not any(measured(v) for v in values(c).values()):
+            points[point(c)] = None
+            continue
+        m = applied(c)
+        points[point(c)] = {leg: graded(m, leg) for leg in CORE_LEGS}
+    n = len(points)
+    lines = [f"{n} points. A point counts for a row only with a valid flip in both directions.",
+             "", "| Leg | Row | Limit | Met | Missed | No value | Slowest point | Value |",
+             "|---|---|---|---|---|---|---|---|"]
+    for leg in CORE_LEGS:
+        for i, (name, limit, scale, unit) in enumerate(ROWS):
+            have = {k: v[leg][0][i] for k, v in points.items() if v and v[leg][0][i] is not None}
+            met = sum(v <= limit for v in have.values())
+            worst = max(have, key=lambda k: (have[k], k)) if have else None
+            value = "—" if worst is None else f"{have[worst] * scale:{DIGITS[unit]}} {unit}"
+            lines.append(f"| {leg} | {name} | {limit * scale:g} {unit} | {met} | {len(have) - met} | "
+                         f"{n - len(have)} | {worst or '—'} | {value} |")
+    head = " | ".join(f"{leg} {name}" for name, *_ in ROWS for leg in CORE_LEGS)
+    lines += ["", "Slower of the two directions at each point: delays in ns, τ in ps.", "",
+              f"| Corner | {head} |", "|---|" + "---|" * 9]
+    for key, legs in points.items():
+        cells = ["error" if legs is None else
+                 "no value" if legs[leg][0][i] is None else
+                 f"{legs[leg][0][i] * scale:{DIGITS[unit]}}"
+                 for i, (_, _, scale, unit) in enumerate(ROWS) for leg in CORE_LEGS]
+        lines.append(f"| {key} | " + " | ".join(cells) + " |")
+    bad = [(key, leg, why) for key, legs in points.items() if legs
+           for leg in CORE_LEGS for why in legs[leg][1]]
+    errors = [key for key, legs in points.items() if legs is None]
+    lines += ["", f"Flips without a value: {len(bad)}. Points that did not run: {len(errors)}."]
+    if errors:
+        lines += ["", "Did not run: " + ", ".join(errors) + "."]
+    if bad:
+        lines += ["", "| Corner | Leg | Flip and cause |", "|---|---|---|",
+                  *(f"| {key} | {leg} | {why} |" for key, leg, why in bad)]
+    return lines
 
 
 def ranking(envelope):
@@ -155,12 +228,22 @@ def switch(envelope):
     return rows
 
 
+def fleet(env):
+    """The fleet job, its instance and the worker's PDK stamp, for a batch envelope."""
+    remote = env.get("remote")
+    if not remote:
+        return ""
+    stamp = ((remote.get("worker_environment") or {}).get("pdk") or {}).get("stamp_text")
+    return (f", job `{remote.get('job_id')}` on {remote.get('instance_type')}, "
+            f"worker PDK stamp `{stamp}`")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("comparison", type=Path)
+    parser.add_argument("comparison", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
     parser.add_argument("--core", type=Path, action="append", default=[])
-    for key in ("rank", "switch"):
+    for key in ("rank", "switch", "grid", "ratio"):
         parser.add_argument("--" + key, type=Path)
     args = parser.parse_args()
     pin = json.loads((Path(__file__).parents[1] / "pdk.json").read_text())
@@ -175,6 +258,10 @@ def main():
         (args.switch, "Switch control", switch),
         *((path, f"Core comparison, {path.parent.name}", lambda e: table(e, core=True))
           for path in args.core),
+        (args.ratio, "Mirror and switch finger count, both directions",
+         lambda e: table(e, edges=("rise", "fall"))),
+        (args.grid, "Rows 6 to 8 on the core, 45 points", grid),
+        (args.grid, "Every flip of the 45-point core run", lambda e: table(e, core=True)),
         (args.rank, "1 fF sensitivity of the 50 mV rising delay in ps", ranking),
     ]:
         if path:
@@ -184,7 +271,7 @@ def main():
             lines.extend(["", f"## {title}", "",
                           f"`{path.name}` SHA-256 `{hashlib.sha256(raw).hexdigest()}`", "",
                           (f"ngspice {env['engine_version']}, {env['backend']['resolved']}, "
-                          f"netlist SHA-256 `{env['netlist_sha256']}`"), "", *report(e)])
+                          f"netlist SHA-256 `{env['netlist_sha256']}`{fleet(env)}"), "", *report(e)])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as f:
         f.write("\n".join(lines) + "\n")

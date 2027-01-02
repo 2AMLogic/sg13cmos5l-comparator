@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 3,
+  "max_in_flight": 3,
+  "submitted": 0,
+  "refused": 3,
+  "refused_codes": [
+    "batch_launch_unknown"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "comparison.request.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "batch backend failed: batch-fleet-provision.sh launch timed out after 900.0s. Job klt-sim-4bd08c0e388bc894433ae08b76bc may still start. Set the per-launch limit with batch.launch_timeout_s in the testbench JSON. Check `klt sim comparison.request.json --job-status klt-sim-4bd08c0e388bc894433ae08b76bc`, collect with `klt sim comparison.request.json --attach klt-sim-4bd08c0e388bc894433ae08b76bc --backend batch --hosts 1 --capacity-retries 2 -o artifacts/comparison`, or cancel with `klt sim comparison.request.json --cancel klt-sim-4bd08c0e388bc894433ae08b76bc`. Without a matching receipt or shard map, `--resume` can submit a new job.",
+        "code": "batch_launch_unknown",
+        "job_id": "klt-sim-4bd08c0e388bc894433ae08b76bc"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-4bd08c0e388bc894433ae08b76bc",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "core.request.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "batch backend failed: batch-fleet-provision.sh launch timed out after 900.0s. Job klt-sim-6db83a3b6dd0da26f1f739909c3c may still start. Set the per-launch limit with batch.launch_timeout_s in the testbench JSON. Check `klt sim core.request.json --job-status klt-sim-6db83a3b6dd0da26f1f739909c3c`, collect with `klt sim core.request.json --attach klt-sim-6db83a3b6dd0da26f1f739909c3c --backend batch --hosts 1 --capacity-retries 2 -o artifacts/core`, or cancel with `klt sim core.request.json --cancel klt-sim-6db83a3b6dd0da26f1f739909c3c`. Without a matching receipt or shard map, `--resume` can submit a new job.",
+        "code": "batch_launch_unknown",
+        "job_id": "klt-sim-6db83a3b6dd0da26f1f739909c3c"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-6db83a3b6dd0da26f1f739909c3c",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "request": "rank_nodes.request.json",
+      "status": "error",
+      "exit_code": 1,
+      "job_id": null,
+      "job_ids": [],
+      "report": null,
+      "error": {
+        "message": "batch backend failed: batch-fleet-provision.sh launch timed out after 900.0s. Job klt-sim-b5dab7f4aeb2e5e9be664af9cc00 may still start. Set the per-launch limit with batch.launch_timeout_s in the testbench JSON. Check `klt sim rank_nodes.request.json --job-status klt-sim-b5dab7f4aeb2e5e9be664af9cc00`, collect with `klt sim rank_nodes.request.json --attach klt-sim-b5dab7f4aeb2e5e9be664af9cc00 --backend batch --hosts 1 --capacity-retries 2 -o artifacts/rank_nodes`, or cancel with `klt sim rank_nodes.request.json --cancel klt-sim-b5dab7f4aeb2e5e9be664af9cc00`. Without a matching receipt or shard map, `--resume` can submit a new job.",
+        "code": "batch_launch_unknown",
+        "job_id": "klt-sim-b5dab7f4aeb2e5e9be664af9cc00"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-b5dab7f4aeb2e5e9be664af9cc00",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

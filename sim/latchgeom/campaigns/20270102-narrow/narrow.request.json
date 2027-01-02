@@ -1,0 +1,360 @@
+{
+  "engine": "ngspice",
+  "netlist": "narrow.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.32,
+          "vsupa": 1.32
+        }
+      },
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08,
+          "vsupa": 1.08
+        }
+      },
+      {
+        "process": "mos_tt",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2,
+          "vsupa": 1.2
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "5p 60n"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "vdda_meas",
+      "spice": ".meas tran vdda_meas find v(vdda) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "bound_ids",
+      "spice": ".meas tran bound_ids find i(vds_bound) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "bound_rise_50_first",
+      "spice": ".meas tran bound_rise_50_first find v(bound_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_50_end",
+      "spice": ".meas tran bound_rise_50_end find v(bound_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_50_td",
+      "spice": ".meas tran bound_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(bound_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "bound_rise_1_first",
+      "spice": ".meas tran bound_rise_1_first find v(bound_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_1_end",
+      "spice": ".meas tran bound_rise_1_end find v(bound_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_1_td",
+      "spice": ".meas tran bound_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(bound_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "bound_rise_01_first",
+      "spice": ".meas tran bound_rise_01_first find v(bound_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_01_end",
+      "spice": ".meas tran bound_rise_01_end find v(bound_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_rise_01_td",
+      "spice": ".meas tran bound_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(bound_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "bound_fall_50_first",
+      "spice": ".meas tran bound_fall_50_first find v(bound_fall_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_50_end",
+      "spice": ".meas tran bound_fall_50_end find v(bound_fall_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_50_td",
+      "spice": ".meas tran bound_fall_50_td trig v(clkn) val=0.5 rise=2 targ v(bound_fall_50) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "bound_fall_1_first",
+      "spice": ".meas tran bound_fall_1_first find v(bound_fall_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_1_end",
+      "spice": ".meas tran bound_fall_1_end find v(bound_fall_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_1_td",
+      "spice": ".meas tran bound_fall_1_td trig v(clkn) val=0.5 rise=2 targ v(bound_fall_1) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "bound_fall_01_first",
+      "spice": ".meas tran bound_fall_01_first find v(bound_fall_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_01_end",
+      "spice": ".meas tran bound_fall_01_end find v(bound_fall_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "bound_fall_01_td",
+      "spice": ".meas tran bound_fall_01_td trig v(clkn) val=0.5 rise=2 targ v(bound_fall_01) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_ids",
+      "spice": ".meas tran sw2_ids find i(vds_sw2) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "sw2_rise_50_first",
+      "spice": ".meas tran sw2_rise_50_first find v(sw2_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_50_end",
+      "spice": ".meas tran sw2_rise_50_end find v(sw2_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_50_td",
+      "spice": ".meas tran sw2_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(sw2_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_rise_1_first",
+      "spice": ".meas tran sw2_rise_1_first find v(sw2_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_1_end",
+      "spice": ".meas tran sw2_rise_1_end find v(sw2_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_1_td",
+      "spice": ".meas tran sw2_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(sw2_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_rise_01_first",
+      "spice": ".meas tran sw2_rise_01_first find v(sw2_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_01_end",
+      "spice": ".meas tran sw2_rise_01_end find v(sw2_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_rise_01_td",
+      "spice": ".meas tran sw2_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(sw2_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_fall_50_first",
+      "spice": ".meas tran sw2_fall_50_first find v(sw2_fall_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_50_end",
+      "spice": ".meas tran sw2_fall_50_end find v(sw2_fall_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_50_td",
+      "spice": ".meas tran sw2_fall_50_td trig v(clkn) val=0.5 rise=2 targ v(sw2_fall_50) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_fall_1_first",
+      "spice": ".meas tran sw2_fall_1_first find v(sw2_fall_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_1_end",
+      "spice": ".meas tran sw2_fall_1_end find v(sw2_fall_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_1_td",
+      "spice": ".meas tran sw2_fall_1_td trig v(clkn) val=0.5 rise=2 targ v(sw2_fall_1) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "sw2_fall_01_first",
+      "spice": ".meas tran sw2_fall_01_first find v(sw2_fall_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_01_end",
+      "spice": ".meas tran sw2_fall_01_end find v(sw2_fall_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "sw2_fall_01_td",
+      "spice": ".meas tran sw2_fall_01_td trig v(clkn) val=0.5 rise=2 targ v(sw2_fall_01) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_ids",
+      "spice": ".meas tran mt6_sw2_ids find i(vds_mt6_sw2) at=25n",
+      "unit": "A"
+    },
+    {
+      "name": "mt6_sw2_rise_50_first",
+      "spice": ".meas tran mt6_sw2_rise_50_first find v(mt6_sw2_rise_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_50_end",
+      "spice": ".meas tran mt6_sw2_rise_50_end find v(mt6_sw2_rise_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_50_td",
+      "spice": ".meas tran mt6_sw2_rise_50_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_rise_50) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_rise_1_first",
+      "spice": ".meas tran mt6_sw2_rise_1_first find v(mt6_sw2_rise_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_1_end",
+      "spice": ".meas tran mt6_sw2_rise_1_end find v(mt6_sw2_rise_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_1_td",
+      "spice": ".meas tran mt6_sw2_rise_1_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_rise_1) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_rise_01_first",
+      "spice": ".meas tran mt6_sw2_rise_01_first find v(mt6_sw2_rise_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_01_end",
+      "spice": ".meas tran mt6_sw2_rise_01_end find v(mt6_sw2_rise_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_rise_01_td",
+      "spice": ".meas tran mt6_sw2_rise_01_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_rise_01) val=0.5 rise=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_fall_50_first",
+      "spice": ".meas tran mt6_sw2_fall_50_first find v(mt6_sw2_fall_50) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_50_end",
+      "spice": ".meas tran mt6_sw2_fall_50_end find v(mt6_sw2_fall_50) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_50_td",
+      "spice": ".meas tran mt6_sw2_fall_50_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_fall_50) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_fall_1_first",
+      "spice": ".meas tran mt6_sw2_fall_1_first find v(mt6_sw2_fall_1) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_1_end",
+      "spice": ".meas tran mt6_sw2_fall_1_end find v(mt6_sw2_fall_1) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_1_td",
+      "spice": ".meas tran mt6_sw2_fall_1_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_fall_1) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    },
+    {
+      "name": "mt6_sw2_fall_01_first",
+      "spice": ".meas tran mt6_sw2_fall_01_first find v(mt6_sw2_fall_01) at=18n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_01_end",
+      "spice": ".meas tran mt6_sw2_fall_01_end find v(mt6_sw2_fall_01) at=50n",
+      "unit": "V/V"
+    },
+    {
+      "name": "mt6_sw2_fall_01_td",
+      "spice": ".meas tran mt6_sw2_fall_01_td trig v(clkn) val=0.5 rise=2 targ v(mt6_sw2_fall_01) val=0.5 fall=1 td=40n",
+      "unit": "s"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 600,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "batch": {
+    "launch_timeout_s": 3000
+  }
+}
