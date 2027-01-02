@@ -114,6 +114,13 @@ def directions_csv(result: dict) -> str:
     return "\n".join(rows) + "\n"
 
 
+MISSING_RUN_NOTE = (
+    "Every unit of a run that did not happen is a missing point below, not a pass. "
+    "Without a control run, the rows it checks have no verdict at any point. Without a "
+    "half-step run, no verdict of that deck has been checked against the time step, "
+    "and none is final.")
+
+
 def render(result: dict) -> str:
     points = result["points"]
     every = g.grid_keys()
@@ -166,12 +173,22 @@ def render(result: dict) -> str:
         "|---|---|---|---|---|---|---|",
     ]
     for run, p in prov.items():
+        if p.get("not_obtained"):
+            out.append(f"| {run} | 0 of {18 if an.RUNS[run][1] else 270} | | **not run**: the "
+                       f"fleet refused it (`{p['not_obtained']['code']}`) | | | "
+                       f"`{p['envelope_sha256']}` |")
+            continue
         jobs = ", ".join(f"`{j}`" for j in p["job_ids"]) or "none ran"
         if p.get("unlaunched_shards"):
             jobs += f"; {p['unlaunched_shards']} shard(s) never launched"
         out.append(f"| {run} | {p['units']} | {p['errored']} | {jobs} | "
                    f"{p['engine_version']} | `{', '.join(p['worker_pdk_stamps'])}` | "
                    f"`{p['envelope_sha256']}` |")
+    absent = [run for run, p in prov.items() if p.get("not_obtained")]
+    if absent:
+        out += ["", "**This campaign is incomplete.** Not run: "
+                + ", ".join(f"`{r}`" for r in absent) + ". "
+                + MISSING_RUN_NOTE]
     if result.get("notes"):
         out += ["", "**How the runs went** (`notes.md` of the campaign, written by hand):",
                 "", result["notes"].strip()]

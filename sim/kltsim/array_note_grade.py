@@ -620,13 +620,39 @@ def withdraw(main: dict[str, dict], changes: list[dict]) -> None:
         block["verdict"] = "no verdict"
 
 
+def not_obtained(campaign: Path, run: str, envelope: dict) -> dict | None:
+    """A run the fleet never accepted. ``klt sim`` then writes an error report
+    with no unit in it: no job ran, so there is no worker to check, and every
+    unit of the run is missing. The deck and the request are still checked, so
+    the run that did not happen is the one this campaign asked for."""
+    err = envelope.get("error")
+    if not isinstance(err, dict) or "corners" in envelope:
+        return None
+    body = (campaign / f"{run}.body.spice").read_bytes()
+    if body != an.body_for(run, g0.campaign_dut(campaign)).encode():
+        raise SystemExit(f"{run}: netlist does not match the bench and the graded DUT")
+    raw_request = (campaign / f"{run}.request.json").read_bytes()
+    g0.validate_request(run, json.loads(raw_request), an)
+    return {
+        "not_obtained": {"code": str(err.get("code") or "error"),
+                         "message": str(err.get("message") or "")},
+        "job_ids": [], "unlaunched_shards": 0, "instance_types": [],
+        "runner_klt_versions": [], "client_klt_version": None, "worker_pdk_stamps": [],
+        "engine_version": None, "models_lib_sha256": None,
+        "netlist_sha256": hashlib.sha256(body).hexdigest(),
+        "request_sha256": hashlib.sha256(raw_request).hexdigest(),
+        "request_identity": None, "units": 0, "errored": 0,
+    }
+
+
 def evaluate(campaign: Path) -> dict:
     """Grade a campaign in memory from its envelopes, requests and decks."""
     evidence, data, errors = {}, {}, {}
     for run in an.RUNS:
         raw = g0.envelope_bytes(campaign, run)
         envelope = json.loads(raw)
-        evidence[run] = g0.provenance(campaign, run, envelope, bench=an)
+        evidence[run] = (not_obtained(campaign, run, envelope)
+                         or g0.provenance(campaign, run, envelope, bench=an))
         evidence[run]["envelope_sha256"] = hashlib.sha256(raw).hexdigest()
         data[run] = values(envelope)
         errors[run] = unit_errors(envelope)

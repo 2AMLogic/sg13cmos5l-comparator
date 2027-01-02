@@ -451,6 +451,47 @@ class GradingTest(unittest.TestCase):
         self.assertEqual(main[KEY]["r5"]["b0"]["verdict"], "pass")
 
 
+class RefusedRunTest(unittest.TestCase):
+    REFUSAL = {"schema_version": 1, "error": {"command": "sim", "code": "batch_no_capacity",
+                                              "message": "shared vCPU budget exceeded"}}
+
+    def test_a_run_the_fleet_refused_has_no_unit_and_keeps_its_deck_checked(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("builtins.print"):
+            campaign = Path(tmp)
+            an.build(campaign)
+            block = g.not_obtained(campaign, "array_r9_halfstep", self.REFUSAL)
+            self.assertEqual(block["not_obtained"]["code"], "batch_no_capacity")
+            self.assertEqual((block["units"], block["job_ids"]), (0, []))
+            self.assertIsNone(g.not_obtained(campaign, "array_r9_halfstep",
+                                             {"corners": [], "environment": {}}))
+            deck = campaign / "array_r9_halfstep.body.spice"
+            deck.write_text(deck.read_text() + "* edited\n")
+            with self.assertRaises(SystemExit):
+                g.not_obtained(campaign, "array_r9_halfstep", self.REFUSAL)
+
+    def test_a_refused_run_leaves_every_unit_missing_and_the_record_says_so(self):
+        self.assertEqual(g.values(self.REFUSAL), {})
+        self.assertEqual(g.unit_errors(self.REFUSAL), {})
+        main = g.grade_run({KEY: good_unit()}, {}, {}, {}, {})
+        self.assertEqual(main[KEY]["r9"]["verdict"], "no verdict")
+        steps = g.step_check(main, main, {"r56": [KEY], "r9": []})
+        self.assertEqual(len(steps["units_not_run"]["r9"]), 270)
+        result = {
+            "campaign": "example", "commit": "0" * 40, "pdk_revision": "r",
+            "dut": {"id": "d", "deck": "array.body.spice", "netlist_sha256": "0" * 64,
+                    "params": {"dut_ib": 2e-5}, "core": "core"},
+            "r9_times_ns": {"last_fall_ends": an.T_FALL_END, "readings": an.T_R9,
+                            "shorter_dwell_earlier_by": an.R9_EARLY_NS},
+            "provenance": {"array_r9": {"not_obtained": self.REFUSAL["error"],
+                                        "envelope_sha256": "0" * 64}},
+            "control": {}, "control_r9": {}, "control_invalidates": {},
+            "step_check": steps, "points": main}
+        text = record.render(result)
+        self.assertIn("| array_r9 | 0 of 270 | | **not run**: the fleet refused it "
+                      "(`batch_no_capacity`)", text)
+        self.assertIn("**This campaign is incomplete.** Not run: `array_r9`.", text)
+
+
 def run_deck(body: str, cards: list[dict], tran: str, vcm: float) -> dict:
     body = re.sub(r"^\.param dut_vcm=.*$", f".param dut_vcm={vcm}", body, flags=re.M)
     with tempfile.TemporaryDirectory() as tmp:

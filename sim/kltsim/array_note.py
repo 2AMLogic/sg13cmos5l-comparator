@@ -354,14 +354,21 @@ def r9_cards(control: bool) -> list[dict]:
 RUNS = {
     "array_control": ("r56", True, TRAN, 300, 1),
     "array_r9_control": ("r9", True, TRAN_R9, 300, 1),
-    # One unit of the 20-arm deck took 117 s on a loaded worker host at the
-    # nominal point, so 270 units are split to keep each job short.
-    "array": ("r56", False, TRAN, 900, 5),
+    # One unit of the 20-arm deck took 117 s on a worker host at the nominal
+    # point. Two and three jobs keep each inside the fleet's one-hour ceiling
+    # on a 16-vCPU instance. More jobs cost more than they save: every launch
+    # is several minutes of client CPU on a dispatch host (LAUNCH_TIMEOUT_S).
+    "array": ("r56", False, TRAN, 900, 2),
     "array_r9": ("r9", False, TRAN_R9, 300, 1),
-    "array_halfstep": ("r56", False, TRAN_HALF, 1800, 6),
+    "array_halfstep": ("r56", False, TRAN_HALF, 1800, 3),
     "array_r9_halfstep": ("r9", False, TRAN_R9_HALF, 600, 1),
 }
 DUT_RUNS = [run for run, spec in RUNS.items() if not spec[1]]
+#: How long one fleet launch command may run (klt's ``batch.launch_timeout_s``,
+#: default 900 s). On a dispatch host whose step is held to one CPU core, 15
+#: launches started together all ran past 900 s and none reached the fleet.
+#: The field is not part of the request digest.
+LAUNCH_TIMEOUT_S = 3600
 
 
 def body_for(name: str, dut: dut_mod.Dut) -> str:
@@ -395,6 +402,7 @@ def request_for(name: str) -> dict:
         "analysis": {"kind": "tran", "args": tran},
         "measurements": r56_cards() if deck == "r56" else r9_cards(control),
         "options": options,
+        "batch": {"launch_timeout_s": LAUNCH_TIMEOUT_S},
     }
     if hosts > 1:
         request["remote"] = {"hosts": hosts}

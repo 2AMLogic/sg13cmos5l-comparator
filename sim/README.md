@@ -231,8 +231,8 @@ build a new campaign with it.
 A campaign is six requests: `array` (R5 and R6, 20 DUT instances) and
 `array_r9`, each 270 units; the same two at half the maximum time step; and a
 control for each deck, 18 units. One unit of `array` takes about two minutes
-on a loaded host, so the builder splits it into five jobs and its half-step
-run into six.
+on a worker host, so the builder splits it into two jobs and its half-step
+run into three.
 
 ```sh
 source sim/env.sh
@@ -247,8 +247,23 @@ python3 sim/kltsim/array_note.py grade "$C" &&
   (cd "$C" && gzip -9n array*.envelope.json)
 ```
 
-The six requests are independent, so they may also be submitted side by
-side. The rules for `--resume`, `notes.md`, compression and identity checks
+**Do not start the requests side by side on a dispatch host.** A fleet
+launch is several minutes of client CPU, and a step there is held to one
+core. In the first attempt of `20270102-013849-48dc779`, 15 launches started
+together all ran past klt's 900 s limit and none reached the fleet. The
+requests now set `batch.launch_timeout_s` to one hour. Start the next request
+when the previous one's receipt or shard map shows its jobs launched; the
+runs themselves may overlap. A launch that times out is not repeated: cancel
+the job (`klt sim <request> --cancel <job id or shard map>`) and submit again.
+
+A single-job request that the fleet refuses for lack of budget
+(`batch_no_capacity`) ends with an error report and no receipt: keep the
+report under `refused/` and submit the request again. A sharded request is
+continued with `--resume`. If a run cannot be had at all, leave klt's error
+report as its envelope: `grade` then lists the run as not run and every unit
+of it as missing, and the record says the campaign is incomplete.
+
+The rules for `--resume`, `notes.md`, compression and identity checks
 are those of the first bench. `grade` writes `results.json`,
 `r9_directions.csv` (every pin, span and direction of R9 at every point) and
 `records/<id>.md`.
