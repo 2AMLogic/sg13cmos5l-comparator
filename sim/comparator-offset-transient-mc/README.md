@@ -414,6 +414,21 @@ of 12,100 draws. The record is
 [`records/20270102-010839-00a281d-interim-1.md`](records/20270102-010839-00a281d-interim-1.md).
 No rule above was changed.
 
+### The `main.fs` job that was not stopped ended by itself (03:28 UTC)
+
+Read after the record was committed: the fleet's status for
+`klt-sim-6c88ae3b255cbbc581d3482dc80a` changed to `done` at 03:28:31, after
+2,906 s on its worker. So the job ran its 900 draws to the end although its
+cancel had been recorded. Whether instance `i-05de352ced5a37a85` is gone was
+not checked from here; issue #6 asks the fleet's operator.
+
+Nothing of that job was collected or read, and the record holds no draw of
+it. Its results may still be on the fleet under that job name. A later
+session may collect them with `klt sim --attach` instead of running those
+draws again, and must then say so in its record: the request and the seeds
+are the committed ones, and the job's netlist hash and decks can be checked
+like any other job's. Until then `main.fs` counts as not run.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
