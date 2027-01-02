@@ -1,0 +1,24 @@
+{
+  "allocation_confirmed": true,
+  "attach_request_sha256": "49c4e854b5d1476fb0db6a73b8462e7c71b71405ca47e3c15fcbf6ebf0be10b3",
+  "completed_at": "2027-01-02T03:03:00.383644+00:00",
+  "corner_ids": [
+    "mos_ss/1.320V/-40C",
+    "mos_ss/1.080V/-40C",
+    "mos_tt/1.200V/27C"
+  ],
+  "job_id": "klt-sim-f8b94a163718aafe66fa7d72b14f",
+  "jobs_prefix": "jobs",
+  "launch_started_at": "2027-01-02T02:53:56.164594+00:00",
+  "launched_at": "2027-01-02T03:02:24.780624+00:00",
+  "netlist_closure": [],
+  "netlist_sha256": "3fd45339e701e770d7ca363c085694b9cfdea8b5f1dca44e614da5dde71bd051",
+  "profile": "batch-runner-submit",
+  "region": "us-east-1",
+  "request_sha256": "49c4e854b5d1476fb0db6a73b8462e7c71b71405ca47e3c15fcbf6ebf0be10b3",
+  "state": "failed",
+  "submitted_timeout_s": 900,
+  "unit_count": 3,
+  "units_request_sha256": "49c4e854b5d1476fb0db6a73b8462e7c71b71405ca47e3c15fcbf6ebf0be10b3",
+  "units_sha256": "317f1f4594e3bbd456a8ded198f125b06f6493b68851f9f16da3f2d43c43e59c"
+}
