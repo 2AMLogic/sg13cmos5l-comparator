@@ -314,13 +314,29 @@ one as written at 01:32. The 900-draw jobs of `main.fs`, `main.ss` and
 at that rate. A draw cut off by the limit is reported as not run and its
 point has no verdict.
 
-### The reducer applies the seed clause of the mismatch-off rule (02:10 UTC)
+### The reducer applies the seed clause of the mismatch-off rule (02:07 UTC)
 
 The Controls table says the mismatch-off control passes when, among other
 things, its seeds "equal the main run's seeds for draws 0–19". The reducer
 reported that comparison and did not use it. A main point is now graded only
 if it holds. Both controls had returned and no main draw had; the change can
 only withhold a verdict.
+
+### Common-mode parts withdrawn before they launched (02:25 UTC)
+
+By 02:21 the fleet counted 240 vCPU running and 800 vCPU "in flight"
+(launches admitted but not yet in its inventory), 112 vCPU over its budget of
+1,024; the in-flight figure had been 800 at 01:41 as well. Nothing new is
+admitted in that state. Twelve launches of this campaign were waiting, and
+`main.sf` had ended with both launches unfinished after 2,400 s.
+
+The 0.550 V and 0.650 V study is graded on the corners the rule picks from a
+complete main run, which this session will not have. So the four jobs of
+`cm_p050` and `cm_m050` were withdrawn with `klt sim --cancel`, none having
+launched, to leave what room there is to the main parts. Two `main.ff` jobs
+had been collected by then; their draws had not been reduced or looked at.
+The committed requests of both parts are unchanged and can be submitted
+again.
 
 ## Run
 
