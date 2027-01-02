@@ -10,6 +10,7 @@ record. A missing measurement cannot turn into a zero delay or a pass.
 --grid takes a core envelope of the whole 45-point grid and writes the count
 of points met, missed and without a value for rows 6 to 8, then every point.
 --ratio takes the two-direction envelope of ``separate.py --ratio``.
+The comparison envelope may be left out when only the other tables are wanted.
 """
 
 from __future__ import annotations
@@ -239,7 +240,7 @@ def fleet(env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("comparison", type=Path)
+    parser.add_argument("comparison", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
     parser.add_argument("--core", type=Path, action="append", default=[])
     for key in ("rank", "switch", "grid", "ratio"):
