@@ -62,9 +62,22 @@ class GeometryBenchTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             separate.main([tmp, "--ratio"])
             request = json.loads((Path(tmp) / "ratio.request.json").read_text())
-            self.assertEqual([p.name for p in Path(tmp).glob("*.request.json")], ["ratio.request.json"])
+            self.assertEqual(sorted(p.name for p in Path(tmp).glob("*.request.json")),
+                             ["kick_mt6.request.json", "kick_mt8.request.json", "ratio.request.json"])
             self.assertEqual(request["backend"], "batch")
             self.assertEqual(len(request["corners"]["units"]), 3)
+            for leg in separate.KICKED:
+                kick = json.loads((Path(tmp) / f"kick_{leg}.request.json").read_text())
+                self.assertEqual(kick["backend"], "batch")
+                self.assertIs(kick["options"]["require_pdk_match"], True)
+                self.assertEqual([(u["process"], u["temperature_c"], u["supply_v"]) for u in
+                                  kick["corners"]["units"]],
+                                 [(f"mos_{p}", t, {"vsup": v}) for p, t, v in timing.CORNERS])
+                # The deck names the copy and holds exactly that netlist.
+                held = build.embedded_dut(f"kick_{leg}", (Path(tmp) / kick["netlist"]).read_text())
+                self.assertEqual(held["netlist"], legs[leg])
+                self.assertTrue(held["id"].endswith("+" + leg))
+                self.assertNotEqual(held["sha256"], dut.load().netlist_sha256)
             names = {m["name"] for m in request["measurements"]}
             for leg in separate.RATIO:
                 self.assertIn(f"{leg}_ids", names)
@@ -409,6 +422,23 @@ class CostTest(unittest.TestCase):
         charge = next(row for row in cost.latch_tables(port, other)
                       if row.startswith("| Kickback charge"))
         self.assertIn("| +0.00 to +1.50 | 44 of 45 |", charge)
+
+    def test_probe_rows_sit_beside_the_campaign_and_name_their_netlist(self):
+        port = cost.campaign(self.PORT)
+        three = self.STUDY / "campaigns/20270101-three/baseline/kickback.envelope.json"
+        lines = cost.probe_tables(port, [three])
+        rows = [row for row in lines if row.startswith("| ss/-40/1.08 | ")]
+        # The same netlist on the same bench: the probe repeats the campaign's point.
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0], rows[1])
+        self.assertIn("| 23.49 | 14.63 | 87.67 |", rows[0])
+        self.assertEqual(sum(row.startswith("| ") and "/" in row.split("|")[1] for row in lines), 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            other = Path(tmp) / "kickback.envelope.json"
+            shutil.copy(three, other)
+            (Path(tmp) / "kickback.body.spice").write_text("* another deck\n")
+            with self.assertRaisesRegex(SystemExit, "another deck"):
+                cost.probe_tables(port, [other])
 
     def test_noise_of_the_recorded_baseline_reproduces_its_record(self):
         lines = cost.noise_tables(self.STUDY / "campaigns/20270101-three/baseline",
