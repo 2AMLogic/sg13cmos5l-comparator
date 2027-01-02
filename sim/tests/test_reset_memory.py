@@ -161,8 +161,17 @@ class DecisionTest(unittest.TestCase):
             probe.update({k: float(f"{v:.6g}") for k, v in pin_readings(stage, sign * VFO).items()})
             self.assertEqual(grade.arm_checks(probe, "pos", VDD, VFO, VCM), [])
 
+    def test_ground_limited_ff_probe_qualifies(self):
+        # Pin readings of posb2 from the ff, 125 °C, 1.32 V, 10.15 pF memory deck.
+        vdd, vcm = 1.32, 0.5
+        probe = arm(0.401401, "high", s2=1)
+        probe.update(vp_s1=-2.97304e-6, vn_s1=0.999995, d_s1=-0.999998)
+        probe.update(vp_s2=0.999996, vn_s2=-2.56957e-6, d_s2=0.999998)
+        probe.update(vp_t0=0.500001, vn_t0=0.500000)
+        self.assertEqual(grade.arm_checks(probe, "pos", vdd, rm.full_overdrive(vdd, vcm), vcm), [])
+
     def test_conditioning_levels_at_both_rails(self):
-        for vcm, shift in ((0.5, -1e-6), (0.7, 1e-6)):
+        for vcm, direction in ((0.5, -1), (0.7, 1)):
             vfo = rm.full_overdrive(VDD, vcm)
             for name, sign in (("pos", 1), ("neg", -1)):
                 probe = arm(1, "high", s2=sign)
@@ -171,12 +180,13 @@ class DecisionTest(unittest.TestCase):
                 probe.update(pin_readings("s2", sign * vfo, vcm))
                 self.assertEqual(grade.arm_checks(probe, name, VDD, vfo, vcm), [])
                 for stage in ("s1", "s2"):
-                    with self.subTest(vcm=vcm, name=name, stage=stage):
-                        moved = dict(probe)
-                        for pin in ("vp", "vn"):
-                            moved[f"{pin}_{stage}"] += shift
-                        bad = grade.arm_checks(moved, name, VDD, vfo, vcm)
-                        self.assertEqual(bad, [f"{stage.upper()} pin outside the supply rails"])
+                    error = f"{stage.upper()} pin outside the supply rails"
+                    for shift, expected in ((1e-6, []), (10e-6, []), (11e-6, [error]), (20e-6, [error])):
+                        with self.subTest(vcm=vcm, name=name, stage=stage, shift=shift):
+                            moved = dict(probe)
+                            for pin in ("vp", "vn"):
+                                moved[f"{pin}_{stage}"] += direction * shift
+                            self.assertEqual(grade.arm_checks(moved, name, VDD, vfo, vcm), expected)
 
     def test_decision_needs_latch_and_outputs(self):
         self.assertEqual(grade.decide(arm(1, "high"), VDD), "high")

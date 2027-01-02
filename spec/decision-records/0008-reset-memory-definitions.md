@@ -211,13 +211,19 @@ within the sum of one last printed digit per reading. Order probes by the
 direct differential at S3. Both pins can print as 0.600000 V even when
 their differential is 0.5 µV.
 
-The full-overdrive formula places one pin on ground or `VDD` at four of
-the nine supply and common-mode pairs. The 1 mV tolerance cannot extend
-the rail range. Each printed pin voltage must be between −1 nV and
-`VDD` + 1 nV. This numerical allowance is ten times the deck's `vntol`
-and accommodates small residuals at ground. At the upper rail the
-six-digit printout resolves only 10 µV. These checks apply to the readings
-at the rise and say nothing about excursions between readings.
+The full-overdrive formula targets ground or `VDD` on one pin at four of
+the nine supply and common-mode pairs. At S1 and each active S2, require
+each printed pin voltage to lie in **[−10 µV, `VDD` + 10 µV]**, inclusive.
+The 1 mV common-mode and 2 % differential checks apply independently.
+
+The [schematic bench check](https://github.com/2AMLogic/sg13cmos5l-comparator/pull/37#issuecomment-8299532064)
+at ff, 125 °C, 1.32 V, 10.15 pF and `V_CM` = 0.500 V gave −2.97304 µV
+and 0.999995 V at S1 for targets of 0 and 1 V. The grounded pin reached
+−2.73 µV at S2. The trim stops 1 ns before the rise, and the solver's
+`vntol` does not bound the pin's settling error. A 10 µV allowance at
+both rails covers these residuals and equals one printed step at the
+upper rail. It applies only at the sampled rises and says nothing about
+excursions between readings.
 
 **What the source check can show.** The simulator prints a measured value to
 six digits. Two extremes agree when they differ by no more than 1 nV plus 1.5

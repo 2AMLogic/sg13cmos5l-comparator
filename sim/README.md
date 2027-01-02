@@ -481,8 +481,9 @@ shift and does not enter R8), and the reference must repeat between the two
 runs. The latch must show a fresh decision even when the output polarity
 repeats. At S1 and each active S2 the grader checks the pin mean within
 1 mV of the requested common mode, the signed differential within 2 % and
-both pin voltages against the rails with 1 nV numerical slack on the
-printed readings. At every rise, including S3, the direct differential must
+both printed pin voltages from −10 µV through `VDD` + 10 µV. The rail
+allowance covers trim settling and the resolution of the upper-rail
+reading. At every rise, including S3, the direct differential must
 agree with the two pin readings to their printed precision. The search uses
 the direct differential at S3 to retain sub-microvolt differences.
 
