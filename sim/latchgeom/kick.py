@@ -48,6 +48,7 @@ POINTS = offset.POINTS
 LABELS = [f"{p}/{t}/{v:.2f}" for p, t, v in POINTS]
 CALIBRATION = "fresh_calibration"
 LIMITS = {9: 25.0, 10: 100.0}  # fC, uV
+DISPLACEMENTS = ("bd_disp_uv", "cd_disp_uv")
 
 #: line of the base bench -> what replaces it. Each must occur exactly once.
 CHANGES = {
@@ -162,20 +163,19 @@ def load(campaign: Path, name: str) -> tuple[dict, dict]:
 
 def calibration_issues(m: dict) -> list[str]:
     """Row 9's control: +30 fC at pulse end and at the peak, on each pin, within 1%."""
-    names = ("qp_end_fc", "qn_end_fc", "qkick_p_fc", "qkick_n_fc")
-    return drive_issues(m) + [f"failed {k}" for k in names
-                              if m.get(k) is None or not abs(m[k] - 30.0) <= 0.3]
+    return drive_issues(m) + [f"failed {k}" for k in compare.CALIBRATION_CHARGES
+                              if not compare.calibration_charge_ok(m.get(k))]
 
 
 def issues(m: dict, control: dict) -> dict[int, list[str]]:
     """Why a point has no verdict, for each row on its own."""
     out = compare.kickback_issues(m)
     drive = drive_issues(m)
-    signed = [k for k in ("qpmax", "qpmin", "qnmax", "qnmin", "qp29", "qn29")
-              if m.get(k) is None or not math.isfinite(m[k])]
-    out[9] += drive + [f"missing {k}" for k in signed] + [
-        f"calibration {why}" for why in calibration_issues(control)]
-    out[10] += drive + [f"missing {k}" for k in ("bd_disp_uv", "cd_disp_uv") if m.get(k) is None]
+    for row, names in ((9, ("qpmax", "qpmin", "qnmax", "qnmin", "qp29", "qn29")),
+                       (10, DISPLACEMENTS)):
+        out[row] += drive + [f"missing {k}" for k in names
+                             if m.get(k) is None or not math.isfinite(m[k])]
+    out[9] += [f"calibration {why}" for why in calibration_issues(control)]
     return out
 
 
@@ -238,9 +238,11 @@ def report(campaign: Path) -> list[str]:
                 f"| {delta(g('qkick_fc'), first[0], 2)} | {delta(g('qkick_fc'), prior[0], 2)} "
                 f"| {g('kick_1k_peak_mv'):.1f} / {g('kick_1k_vinn_peak_mv'):.1f} "
                 f"| {verdict(9, g('qkick_fc'), why[9])} |")
+            signed = " / ".join(f"{v:+.2f}" if math.isfinite(v) else "—" for v in map(g, DISPLACEMENTS))
+            difference = "—" if why[10] else f"{g('kick_sigdep_uv'):.2f}"
             residue.append(
                 f"| `{leg}` | {point} | {g('bd30') * 1e3:.5f} / {g('cd30') * 1e3:.4f} "
-                f"| {g('bd_disp_uv'):+.2f} / {g('cd_disp_uv'):+.2f} | {g('kick_sigdep_uv'):.2f} "
+                f"| {signed} | {difference} "
                 f"| {delta(g('kick_sigdep_uv'), first[1], 2)} | {delta(g('kick_sigdep_uv'), prior[1], 2)} "
                 f"| {verdict(10, g('kick_sigdep_uv'), why[10])} |")
             cells = []

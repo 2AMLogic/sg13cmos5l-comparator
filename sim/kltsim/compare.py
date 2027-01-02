@@ -50,6 +50,7 @@ PORT = VERIF / "campaigns" / "20261229-010234-6a87be4"
 INTO_DUT_PROBE = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff"
 #: The row 9 charge control, run on today's kickback circuit.
 CALIBRATION = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff-signed"
+CALIBRATION_CHARGES = ("qp_end_fc", "qn_end_fc", "qkick_p_fc", "qkick_n_fc")
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
 TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
@@ -168,6 +169,11 @@ def kickback_cards(deck: str) -> list[list[dict]]:
             json.loads((INTO_DUT_PROBE / "kickback.request.json").read_bytes())["measurements"]]
 
 
+def calibration_charge_ok(charge: float | None) -> bool:
+    """Include both endpoints of +30 fC ± 1% without rounding a subtraction."""
+    return charge is not None and 29.7 <= charge <= 30.3
+
+
 def check_calibration(directory: Path = CALIBRATION) -> dict[str, float]:
     """Row 9's charge control: +30 fC at the end of the pulse and at the peak, on each pin."""
     env = json.loads((directory / "calibration.envelope.json").read_bytes())
@@ -182,9 +188,9 @@ def check_calibration(directory: Path = CALIBRATION) -> dict[str, float]:
         raise SystemExit(str(error)) from error
     check_applied("calibration", env, ["ff/125/1.32"])
     (read,) = values(env).values()
-    charges = {name: read.get(name) for name in ("qp_end_fc", "qn_end_fc", "qkick_p_fc", "qkick_n_fc")}
+    charges = {name: read.get(name) for name in CALIBRATION_CHARGES}
     for name, charge in charges.items():
-        if charge is None or not abs(charge - 30.0) <= 0.3:
+        if not calibration_charge_ok(charge):
             raise SystemExit(f"calibration: {name}={charge}, expected +30 fC within 1%")
     return charges
 

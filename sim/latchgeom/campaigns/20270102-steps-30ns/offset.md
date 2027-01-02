@@ -61,19 +61,19 @@ Jobs and SHA-256 of the deck and uncompressed result.
 
 ## Interval of σ, resolution checks and change per step
 
-The 95 % interval assumes normal offsets. Limits are 15 mV and 8 mV (stretch) on |mean| + 3σ. Three points do not grade row 4. Changes are ± one standard error, with the steps treated as independent samples. They compare points that pass their controls.
+The 95 % interval assumes normal offsets. Limits are 15 mV and 8 mV (stretch) on |mean| + 3σ. Three points do not grade row 4. Changes require both designs to pass their controls and share the same mismatch seeds. ± is one standard error. For the mean, use the sample standard deviation of paired differences divided by √N. For σ, omit each seed from both samples in turn (paired jackknife).
 
 | Leg | Point | σ, 95 % interval (mV) | 15 mV | 8 mV | Distinct threshold pairs | Mean / σ from `dr0005` (mV) | Mean / σ from the step before (mV) |
 |---|---|---|---|---|---|---|---|
 | dr0005 | tt/27/1.20 | 2.797, 2.547 to 3.102 | within | not resolved | 200 of 200 | — | — |
 | dr0005 | ss/-40/1.08 | 2.813, 2.562 to 3.119 | within | not resolved | 200 of 200 | — | — |
 | dr0005 | ff/125/1.32 | 2.813, 2.562 to 3.119 | within | not resolved | 200 of 200 | — | — |
-| sw2 | tt/27/1.20 | 2.912, 2.651 to 3.229 | within | misses | 200 of 200 | -0.563 ± 0.285 / +0.115 ± 0.202 | -0.563 ± 0.285 / +0.115 ± 0.202 |
-| sw2 | ss/-40/1.08 | 2.884, 2.626 to 3.198 | within | not resolved | 200 of 200 | -0.573 ± 0.285 / +0.071 ± 0.202 | -0.573 ± 0.285 / +0.071 ± 0.202 |
-| sw2 | ff/125/1.32 | 2.991, 2.724 to 3.317 | within | misses | 200 of 200 | -0.532 ± 0.290 / +0.178 ± 0.206 | -0.532 ± 0.290 / +0.178 ± 0.206 |
-| mt8_sw2 | tt/27/1.20 | 2.923, 2.662 to 3.242 | within | misses | 200 of 200 | -0.540 ± 0.286 / +0.126 ± 0.203 | +0.023 ± 0.292 / +0.012 ± 0.207 |
-| mt8_sw2 | ss/-40/1.08 | 2.870, 2.614 to 3.183 | within | not resolved | 200 of 200 | -0.500 ± 0.284 / +0.057 ± 0.201 | +0.072 ± 0.288 / -0.014 ± 0.204 |
-| mt8_sw2 | ff/125/1.32 | 2.965, 2.700 to 3.288 | within | misses | 200 of 200 | -0.522 ± 0.289 / +0.152 ± 0.205 | +0.010 ± 0.298 / -0.026 ± 0.211 |
-| mt8_sw2_l2 | tt/27/1.20 | 2.858, 2.602 to 3.169 | within | not resolved | 200 of 200 | -0.233 ± 0.283 / +0.061 ± 0.200 | +0.307 ± 0.289 / -0.065 ± 0.205 |
-| mt8_sw2_l2 | ss/-40/1.08 | 2.855, 2.600 to 3.166 | within | not resolved | 200 of 200 | -0.228 ± 0.283 / +0.042 ± 0.201 | +0.273 ± 0.286 / -0.015 ± 0.203 |
-| mt8_sw2_l2 | ff/125/1.32 | 2.919, 2.658 to 3.237 | within | misses | 200 of 200 | -0.230 ± 0.287 / +0.106 ± 0.203 | +0.292 ± 0.294 / -0.046 ± 0.209 |
+| sw2 | tt/27/1.20 | 2.912, 2.651 to 3.229 | within | misses | 200 of 200 | -0.5625 ± 0.3471 / +0.115 ± 0.183 | -0.5625 ± 0.3471 / +0.115 ± 0.183 |
+| sw2 | ss/-40/1.08 | 2.884, 2.626 to 3.198 | within | not resolved | 200 of 200 | -0.5725 ± 0.3486 / +0.071 ± 0.179 | -0.5725 ± 0.3486 / +0.071 ± 0.179 |
+| sw2 | ff/125/1.32 | 2.991, 2.724 to 3.317 | within | misses | 200 of 200 | -0.5325 ± 0.3486 / +0.178 ± 0.193 | -0.5325 ± 0.3486 / +0.178 ± 0.193 |
+| mt8_sw2 | tt/27/1.20 | 2.923, 2.662 to 3.242 | within | misses | 200 of 200 | -0.5400 ± 0.3390 / +0.126 ± 0.181 | +0.0225 ± 0.3170 / +0.012 ± 0.203 |
+| mt8_sw2 | ss/-40/1.08 | 2.870, 2.614 to 3.183 | within | not resolved | 200 of 200 | -0.5000 ± 0.3392 / +0.057 ± 0.176 | +0.0725 ± 0.3107 / -0.014 ± 0.195 |
+| mt8_sw2 | ff/125/1.32 | 2.965, 2.700 to 3.288 | within | misses | 200 of 200 | -0.5225 ± 0.3358 / +0.152 ± 0.191 | +0.0100 ± 0.3232 / -0.026 ± 0.215 |
+| mt8_sw2_l2 | tt/27/1.20 | 2.858, 2.602 to 3.169 | within | not resolved | 200 of 200 | -0.2325 ± 0.3269 / +0.061 ± 0.191 | +0.3075 ± 0.1514 / -0.065 ± 0.154 |
+| mt8_sw2_l2 | ss/-40/1.08 | 2.855, 2.600 to 3.166 | within | not resolved | 200 of 200 | -0.2275 ± 0.3294 / +0.042 ± 0.186 | +0.2725 ± 0.1403 / -0.015 ± 0.145 |
+| mt8_sw2_l2 | ff/125/1.32 | 2.919, 2.658 to 3.237 | within | misses | 200 of 200 | -0.2300 ± 0.3301 / +0.106 ± 0.199 | +0.2925 ± 0.1630 / -0.046 ± 0.159 |

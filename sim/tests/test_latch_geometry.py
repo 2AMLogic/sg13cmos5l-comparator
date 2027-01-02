@@ -1203,11 +1203,26 @@ class ResizeRecordTest(unittest.TestCase):
                 self.assertFalse(row["controls_ok"], point)
                 self.assertNotIn("L", row)
                 self.assertNotIn("U", row)
-            # The fixture itself is sound: with distinct draws the same controls pass.
+
+    def test_replayed_offset_measurements_fail_even_with_spread_and_unique_seeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
             self.full_offset_campaign(Path(tmp), [0, 1, 2, 3])
-            row = offset.reduce_leg(Path(tmp), steps.BOUND)["points"]["tt/27/1.20"]
-            self.assertTrue(row["controls_ok"])
-            self.assertLess(row["L"], row["U"])
+            result = offset.reduce_leg(Path(tmp), steps.BOUND)
+        row = result["points"]["tt/27/1.20"]
+        self.assertGreater(row["sigma"], 0)
+        self.assertEqual(row["distinct_vth"], 4)
+        self.assertFalse(row["controls_ok"])
+        self.assertEqual(set(row["midpoints"]), set(range(1000, 1200)))
+        self.assertNotIn("se_sigma", row)
+        self.assertNotIn("L", row)
+        self.assertNotIn("U", row)
+        self.assertIn("repeated threshold pairs", "\n".join(offset.table([result])))
+        before = offset.reduce_leg(CAMPAIGNS / "20270102-steps-30ns", "mt8_sw2")
+        self.assertTrue(before["points"]["tt/27/1.20"]["controls_ok"])
+        lines = offset.comparison([before, result])
+        tt = next(line for line in lines if line.startswith(f"| {steps.BOUND} | tt/"))
+        self.assertIn("| — | no verdict | no verdict | 4 of 200 |", tt)
+        self.assertIn("none: this point has no statistic", tt)
 
     def test_one_mismatch_seed_cannot_serve_two_draws(self):
         with tempfile.TemporaryDirectory() as tmp:

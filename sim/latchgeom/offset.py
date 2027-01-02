@@ -34,7 +34,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from statistics import NormalDist
+from statistics import NormalDist, stdev
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
@@ -210,7 +210,7 @@ def statistic(mids: list[float]) -> dict:
             "U": abs(mu) + h + 3 * (sigma + e)}
 
 
-def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, dict]:
+def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, dict, dict[int, int]]:
     """Verify all three decks, corners, controls and shared random draws."""
     text = steps.legs(only=[leg])[leg]
     counts = PILOT_COUNTS if pilot else (N, N_OFF, N_SERIES)
@@ -225,7 +225,9 @@ def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, 
         data[key] = evidence.trials(env, req["corners"]["units"], count, SEED)
         for c in env["corners"]:
             mc = c["monte_carlo"]
-            seed = mc["mismatch_seed"]
+            seed = mc.get("mismatch_seed")
+            if type(seed) is not int:
+                raise ValueError(f"{name}: invalid mismatch seed")
             if mc.get("seed_scope") != "shared" or seeds.setdefault(mc["sample_index"], seed) != seed:
                 raise ValueError(f"{name}: mismatch draws are not paired")
         remote = env["environment"].get("remote") or {}
@@ -236,12 +238,12 @@ def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, 
     # An index keeps its seed across points and controls, and no two share one.
     if len(set(seeds.values())) != len(seeds):
         raise ValueError(f"offset_{leg}: one mismatch seed serves several draws")
-    return data, jobs
+    return data, jobs, seeds
 
 
 def late_crossings(campaign: Path, leg: str) -> dict:
     """Audit only. No 6 ns draw has the required clock or per-level samples."""
-    data, _ = runs(campaign, leg, legacy=True)
+    data, _, _ = runs(campaign, leg, legacy=True)
     late = {}
     for point, samples in data["main"].items():
         for k, m in samples.items():
@@ -253,26 +255,25 @@ def late_crossings(campaign: Path, leg: str) -> dict:
 
 def reduce_leg(campaign: Path, leg: str, *, pilot=False) -> dict:
     """Everything one leg's three envelopes say, with no control waived."""
-    data, jobs = runs(campaign, leg, pilot=pilot)
+    data, jobs, seeds = runs(campaign, leg, pilot=pilot)
     result = {"leg": leg, "points": {}, "off": {}, "series": None, "jobs": jobs,
               "pilot": pilot, "failures": []}
-    by_point = data["main"]
-    for point, samples in by_point.items():
-        mids, failed, same_vth = [], [], 0
+    for point, samples in data["main"].items():
+        midpoints, failed, same_vth, pairs = {}, [], 0, set()
         for k in sorted(samples):
             mid, why = interval(samples[k])
             if mid is None:
                 failed.append((k, why))
             else:
-                mids.append(mid)
+                midpoints[seeds[k]] = mid
             a, b = samples[k].get("vth_a"), samples[k].get("vth_b")
+            pairs.add((a, b))
             same_vth += a is None or b is None or not math.isfinite(a - b) or a == b
-        pairs = {(m.get("vth_a"), m.get("vth_b")) for m in samples.values()}
         row = {"draws": len(samples), "failed": failed, "equal_vth_pairs": same_vth,
-               "distinct_vth": len(pairs)}
+               "distinct_vth": len(pairs), "midpoints": midpoints}
         result["failures"].extend(("main", point, k, why) for k, why in failed)
         if not failed:
-            row.update(statistic(mids))
+            row.update(statistic(list(midpoints.values())))
         result["points"][point] = row
     for point, samples in data["off"].items():
         mids = []
@@ -288,7 +289,7 @@ def reduce_leg(campaign: Path, leg: str, *, pilot=False) -> dict:
     for point, samples in data["series"].items():
         shifts = []
         for k, m in samples.items():
-            a = interval(by_point[point][k])[0]
+            a = result["points"][point]["midpoints"].get(seeds[k])
             b, why = interval(m)
             if why:
                 result["failures"].append(("series", point, k, why))
@@ -299,13 +300,16 @@ def reduce_leg(campaign: Path, leg: str, *, pilot=False) -> dict:
                             "distinct_shifts": sorted({round(s * 1e6) for s in shifts})}
     for point, row in result["points"].items():
         off, series = result["off"][point], result["series"]
-        row["controls_ok"] = (not row["equal_vth_pairs"] and row.get("sigma", 0) > 0
+        row["controls_ok"] = (not row["equal_vth_pairs"] and row["distinct_vth"] == row["draws"]
+                              and row.get("sigma", 0) > 0
                               and off["distinct"] == 1 and off["no_interval"] == 0
                               and series["pairs"] == series["draws"]
                               and series["distinct_shifts"] == [-round(SERIES_V * 1e6)])
         if pilot or not row["controls_ok"]:
             row.pop("L", None)
             row.pop("U", None)
+        if not row["controls_ok"]:
+            row.pop("se_sigma", None)
     return result
 
 
@@ -325,8 +329,8 @@ def table(results: list[dict]) -> list[str]:
         for point, row in r["points"].items():
             if "sigma" in row:
                 bounds = f"{row['L'] * 1e3:.2f} | {row['U'] * 1e3:.2f}" if "L" in row else "— | —"
-                cells = (f"{row['mu'] * 1e3:+.3f} | {row['sigma'] * 1e3:.3f} ± "
-                         f"{row['se_sigma'] * 1e3:.3f} | {bounds}")
+                error = f" ± {row['se_sigma'] * 1e3:.3f}" if "se_sigma" in row else ""
+                cells = f"{row['mu'] * 1e3:+.3f} | {row['sigma'] * 1e3:.3f}{error} | {bounds}"
             else:
                 cells = "— | — | — | —"
             lines.append(f"| {r['leg']} | {point} | {row['draws']} | {len(row['failed'])} | "
@@ -334,6 +338,10 @@ def table(results: list[dict]) -> list[str]:
     lines += ["", "Controls.", "",
               "| Leg | Point | Control | Draws | Result |", "|---|---|---|---|---|"]
     for r in results:
+        for point, row in r["points"].items():
+            if row["distinct_vth"] != row["draws"]:
+                lines.append(f"| {r['leg']} | {point} | `mm_ok=1`, distinct draws | {row['draws']} | "
+                             f"failed, repeated threshold pairs ({row['distinct_vth']} distinct) |")
         for point, row in r["off"].items():
             value = "—" if row["value"] is None else f"{row['value'] * 1e3:+.3f} mV"
             lines.append(f"| {r['leg']} | {point} | `mm_ok=0`, same seeds | {row['draws']} | "
@@ -378,16 +386,35 @@ def resolution(row: dict, limit: float) -> str:
     return "within" if row["U"] <= limit else "misses" if row["L"] > limit else "not resolved"
 
 
-def comparison(results: list[dict]) -> list[str]:
-    """Interval of sigma, resolution check and change from DR-0005 and from the step before.
+def paired_errors(row: dict, other: dict) -> tuple[float, float] | None:
+    """Standard errors of Δmean and Δσ, pairing the two sets of midpoints by mismatch seed."""
+    a, b = row["midpoints"], other["midpoints"]
+    n = len(a)
+    if a.keys() != b.keys() or n != row["n"] or n != other["n"]:
+        return None
 
-    The steps do not share a die: a finger more or less reorders the draws.
-    The standard error of a difference therefore adds both sides in quadrature.
-    """
+    def omit(r: dict, value: float) -> float:
+        # Removing one observation reduces the centered sum of squares by n/(n−1) times
+        # its squared deviation. The remaining sample variance has n−2 degrees of freedom.
+        ss = (n - 1) * r["sigma"] ** 2 - n / (n - 1) * (value - r["mu"]) ** 2
+        return math.sqrt(max(0.0, ss) / (n - 2))
+
+    se_mean = stdev(a[k] - b[k] for k in a) / math.sqrt(n)
+    # Paired jackknife: omit the same seed on both sides of each difference.
+    changes = [omit(row, a[k]) - omit(other, b[k]) for k in a]
+    center = sum(changes) / n
+    se_sigma = math.sqrt((n - 1) / n * sum((d - center) ** 2 for d in changes))
+    return se_mean, se_sigma
+
+
+def comparison(results: list[dict]) -> list[str]:
+    """Interval of sigma, resolution check and change from DR-0005 and from the step before."""
     lines = ["## Interval of σ, resolution checks and change per step", "",
              "The 95 % interval assumes normal offsets. Limits are 15 mV and 8 mV (stretch) on "
-             "|mean| + 3σ. Three points do not grade row 4. Changes are ± one standard error, with "
-             "the steps treated as independent samples. They compare points that pass their controls.", "",
+             "|mean| + 3σ. Three points do not grade row 4. Changes require both designs to pass "
+             "their controls and share the same mismatch seeds. ± is one standard error. For the "
+             "mean, use the sample standard deviation of paired differences divided by √N. For σ, "
+             "omit each seed from both samples in turn (paired jackknife).", "",
              "| Leg | Point | σ, 95 % interval (mV) | 15 mV | 8 mV | Distinct threshold pairs "
              "| Mean / σ from `dr0005` (mV) | Mean / σ from the step before (mV) |",
              "|---|---|---|---|---|---|---|---|"]
@@ -400,16 +427,18 @@ def comparison(results: list[dict]) -> list[str]:
         for name, r in (("this point", row), (f"`{leg}`", other)):
             if "L" not in r:
                 return f"none: {name} has no statistic that passes its controls"
-        se_mu = math.hypot(*(r["sigma"] / math.sqrt(r["n"]) for r in (row, other)))
-        se_sigma = math.hypot(row["se_sigma"], other["se_sigma"])
-        return (f"{(row['mu'] - other['mu']) * 1e3:+.3f} ± {se_mu * 1e3:.3f} / "
+        errors = paired_errors(row, other)
+        if errors is None:
+            return f"none: mismatch seeds differ from `{leg}`"
+        se_mu, se_sigma = errors
+        return (f"{(row['mu'] - other['mu']) * 1e3:+.4f} ± {se_mu * 1e3:.4f} / "
                 f"{(row['sigma'] - other['sigma']) * 1e3:+.3f} ± {se_sigma * 1e3:.3f}")
 
     for r in results:
         place = steps.TAKEN.index(r["leg"]) if r["leg"] in steps.TAKEN else None
         for point, row in r["points"].items():
             span = "—"
-            if row.get("sigma"):
+            if "L" in row:
                 lo, hi = sigma_interval(row["sigma"], row["n"])
                 span = f"{row['sigma'] * 1e3:.3f}, {lo * 1e3:.3f} to {hi * 1e3:.3f}"
             cells = ["—", "—"] if not place else [
