@@ -255,14 +255,19 @@ the suggested shard sizes against the available capacity before submission.
 (900 s by default) and reports `batch_launch_unknown`. No job has started
 then. On a busy host the launch can take longer: on 2027-01-02 twelve of
 twelve launches ended that way. Set a longer limit in the request and
-submit it again with `--resume` and the same `-o`, which reuses a recorded
-job id. klt leaves this field out of the request identity.
+submit it again into a new `-o` directory. klt leaves this field out of the
+request identity.
 
 ```sh
 jq '.batch.launch_timeout_s = 3000' core.request.json > t && mv t core.request.json
-klt sim core.request.json --backend batch --resume --wait-for-capacity 600 \
-  -o artifacts/core --report-out core.envelope.json
+klt sim core.request.json --backend batch --wait-for-capacity 600 \
+  -o artifacts/core-r2 --report-out core.envelope.json
 ```
+
+`--resume` with the old directory does not launch again. It finds the
+receipt of the stopped launch, waits for that launch to be confirmed and
+fails after several minutes with "the recorded paid launch is still
+unconfirmed". The first job id stays `pending` and never ran.
 
 Keep grids on the fleet when capacity or credentials are unavailable.
 For a single ss/−40 °C/1.32 V diagnostic, pass `--probe` to either builder
