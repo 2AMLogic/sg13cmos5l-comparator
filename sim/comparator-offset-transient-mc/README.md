@@ -372,9 +372,32 @@ as cancelled and then failed ten times to terminate its instance
 the job. This session cannot terminate instances; the job stops by itself
 when it finishes or at the fleet's 3,600 s limit. It is reported to the
 fleet's operator in issue #6. Its draws stay unused here: `main.fs` is to be
-run again as a whole. Nothing of these three parts had
-returned, and no main draw had been reduced or looked at, when this was
-decided. Their committed requests are unchanged and can be submitted again.
+run again as a whole.
+
+Nothing of these three parts had returned, and no main draw had been reduced
+or looked at, when this was decided. Their committed requests are unchanged
+and can be submitted again.
+
+### First `main.tt` job withdrawn (02:45 UTC)
+
+`main.tt` runs as three jobs, one per supply. The job at 1.20 V launched at
+02:43:16 and the job at 1.32 V at 02:45:45. The job at 1.08 V
+(`klt-sim-017bffb82336a5ff7ab0cc4a58c9`, 600 draws) was still queued after
+three capacity refusals, behind the other two in its client's launch order.
+It was withdrawn at 02:45:46; the fleet recorded the cancel at 02:46:03.
+
+The reason was time. The two launches before it had spent 23 and 11 minutes
+in the launch step, and a 600-draw job then runs for about half an hour, so
+this one was not expected back before about 03:35.
+
+By hindsight the withdrawal was early. The 1.32 V job's launch step took
+two and a half minutes, which was read only after the cancel had been sent.
+Had the 1.08 V job launched as fast it could have returned by about 03:20.
+It was not submitted again: a withdrawn job keeps its name on the fleet, so
+that needs a new request, and no time was left to add one with care.
+
+So `tt_-40c_1.08v`, `tt_27c_1.08v` and `tt_125c_1.08v` have no draw in this
+campaign. No main draw had been reduced or looked at when this was decided.
 
 ## Run
 
