@@ -9,6 +9,7 @@ import json
 import math
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,7 @@ from layout.core import bench, stitch
 CAMPAIGNS = REPO / "sim/latchgeom/campaigns"
 CORE = REPO / "layout/core"
 RESIZE = CAMPAIGNS / "20270102-resize"
+SIGNED = RESIZE / "kick-ff-signed"
 
 
 PILOT = RESIZE / "offset-30ns"
@@ -289,7 +291,13 @@ class SizingStepTest(unittest.TestCase):
                 [f"{kind}_{leg}.body.spice" for kind in ("kick", "regen") for leg in steps.KICKED]))
             for name in built:
                 with self.subTest(deck=name):
-                    self.assertEqual((out / name).read_text(), (RESIZE / name).read_text())
+                    made = (out / name).read_text()
+                    if name.startswith("kick_"):
+                        # The recorded decks predate the corrected charge sign.
+                        leg = name.removeprefix("kick_").removesuffix(".body.spice")
+                        made = build.body_for(f"kick_{leg}", compare.INTO_DUT, False,
+                                              steps.binding_for(leg, steps.legs(only=[leg])[leg]))
+                    self.assertEqual(made, (RESIZE / name).read_text())
                     request = json.loads((out / name.replace(".body.spice", ".request.json")).read_text())
                     self.assertEqual(request["backend"], "batch")
                     self.assertIs(request["options"]["require_pdk_match"], True)
@@ -1299,15 +1307,84 @@ class ResizeRecordTest(unittest.TestCase):
         env = json.loads((RESIZE / "kick-ff/kickback.envelope.json").read_bytes())
         self.assertEqual(env["environment"]["netlist_sha256"],
                          hashlib.sha256((RESIZE / "kick-ff/kickback.body.spice").read_bytes()).hexdigest())
+        # The first probe has no excursion of vinn, so row 9 has no value.
         data = compare.values(env)
-        compare.gate_kickback(data)
+        self.assertIn("ff/125/1.32 row 9: missing kick_1k_vinn_peak_mv", compare.gate_kickback(data))
+        self.assertIsNone(data["ff/125/1.32"]["qkick_fc"])
+        after = cost.campaign(self.VERIF)
+        cost.probe_tables(after, [SIGNED / "kickback.envelope.json"])
+        data = compare.values(json.loads((SIGNED / "kickback.envelope.json").read_bytes()))
         ff = data["ff/125/1.32"]
+        compare.gate_kickback(data)
+        self.assertEqual(ff["qkick_fc"], max(ff["qkick_p_fc"], ff["qkick_n_fc"]))
         self.assertGreater(ff["qkick_fc"], 25)
+        self.assertGreater(ff["kick_1k_vinn_peak_mv"], ff["kick_1k_peak_mv"])
         self.assertIsNone(ff["kick_sigdep_uv"])
         archived = compare.values(json.loads((self.VERIF / "kickback.envelope.json").read_bytes()))
         self.assertEqual(len(compare.gate_kickback(archived)), 90)
         self.assertTrue(all(m["qkick_fc"] is None and m["kick_sigdep_uv"] is None
                             for m in archived.values()))
+
+    def test_kickback_cards_belong_to_the_charge_sign_of_their_deck(self):
+        """A deck of one sign with the other's request is refused, even with a matching identity."""
+        after = cost.campaign(self.VERIF)
+        for deck, cards in ((SIGNED, RESIZE / "kick-ff"), (RESIZE / "kick-ff", SIGNED)):
+            with self.subTest(deck=deck.name), tempfile.TemporaryDirectory() as tmp:
+                shutil.copy(deck / "kickback.body.spice", tmp)
+                shutil.copy(cards / "kickback.request.json", tmp)
+                env = json.loads((cards / "kickback.envelope.json").read_bytes())
+                env["environment"]["netlist_sha256"] = hashlib.sha256(
+                    (deck / "kickback.body.spice").read_bytes()).hexdigest()
+                path = Path(tmp) / "kickback.envelope.json"
+                path.write_text(json.dumps(env))
+                with self.assertRaisesRegex(SystemExit, "request does not match"):
+                    cost.probe_tables(after, [path])
+
+    def test_charge_calibration_checks_sign_and_peak_on_each_pin(self):
+        compare.check_calibration()
+        for name, value in (("qp_end_fc", -29.9851), ("qn_end_fc", -29.9851), ("qn_end_fc", None),
+                            ("qkick_p_fc", 30.31), ("qkick_n_fc", 29.69)):
+            with self.subTest(name=name, value=value), tempfile.TemporaryDirectory() as tmp:
+                for f in SIGNED.glob("calibration.*"):
+                    shutil.copy(f, tmp)
+                path = Path(tmp) / "calibration.envelope.json"
+                env = json.loads(path.read_bytes())
+                next(m for m in env["corners"][0]["measurements"] if m["name"] == name)["value"] = value
+                path.write_text(json.dumps(env))
+                with self.assertRaisesRegex(SystemExit, f"{name}=.*expected"):
+                    compare.check_calibration(Path(tmp))
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in SIGNED.glob("calibration.*"):
+                shutil.copy(f, tmp)
+            deck = Path(tmp) / "calibration.body.spice"
+            deck.write_text(deck.read_text().replace("'-i(vkp)'", "'i(vkp)'"))
+            path = Path(tmp) / "calibration.envelope.json"
+            env = json.loads(path.read_bytes())
+            env["environment"]["netlist_sha256"] = hashlib.sha256(deck.read_bytes()).hexdigest()
+            path.write_text(json.dumps(env))
+            with self.assertRaisesRegex(SystemExit, "current kickback bench"):
+                compare.check_calibration(Path(tmp))
+
+    @unittest.skipUnless(shutil.which("ngspice"), "ngspice unavailable")
+    def test_known_pulse_reads_positive_out_of_the_dut(self):
+        """Simulate the calibration on the current circuit and on the frozen one. No PDK needed."""
+        body, request = build.calibration()
+        frozen = (REPO / "sim/kltsim/benches" / f"{compare.INTO_DUT}.circuit.spice").read_text()
+        current = (REPO / "sim/kltsim/benches/kickback.circuit.spice").read_text()
+        self.assertEqual(body.count(current), 1)
+        for circuit, sign in ((current, 1), (frozen, -1)):
+            with self.subTest(sign=sign), tempfile.TemporaryDirectory() as tmp:
+                deck = Path(tmp) / "calibration.spice"
+                deck.write_text("\n".join([
+                    body.replace(current, circuit), ".tran " + request["analysis"]["args"],
+                    *(m["spice"] for m in request["measurements"]), ".end", ""]))
+                run = subprocess.run(["ngspice", "-b", str(deck)], cwd=tmp, text=True,
+                                     capture_output=True, check=True, timeout=120)
+                read = {k: float(v) for k, v in
+                        re.findall(r"^(\w+)\s+=\s+([-+.0-9eE]+)", run.stdout, re.MULTILINE)}
+                for pin in "pn":
+                    self.assertAlmostEqual(read[f"q{pin}_end_fc"], sign * 29.985, delta=0.01)
+                    self.assertAlmostEqual(read[f"qkick_{pin}_fc"], 30.0, delta=0.01)
 
     def test_committed_tables_are_what_the_envelopes_give(self):
         with tempfile.TemporaryDirectory() as tmp:

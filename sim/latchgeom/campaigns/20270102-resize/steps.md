@@ -68,7 +68,7 @@ Schematic, one card per finger, no wires. Slower of rising and falling `dout`. T
 
 Schematic kickback diagnostics only. The legacy 55 ns output screen cannot establish a fresh decision or a 60 ns residue. Power is the supply integral of one instance with its 20 µA reference, over one 30 ns cycle at 50 mV.
 
-| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Residue window | Peak at 1 kΩ (mV) | Average power (µW) |
+| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Residue window | Peak at 1 kΩ, `vinp` (mV) | Average power (µW) |
 |---|---|---|---|---|---|---|
 | `dr0005` | ss/-40/1.32 | 25.51 | 13.27 | 29 to 55 ns | 107.08 | 35.36 |
 | `dr0005` | ss/-40/1.08 | 23.40 | 13.75 | 29 to 55 ns | 87.35 | 27.73 |
@@ -86,27 +86,27 @@ Schematic kickback diagnostics only. The legacy 55 ns output screen cannot estab
 | `mt8_sw2_l2` | ss/-40/1.08 | 20.50 | 13.51 | 29 to 55 ns | 84.46 | 26.86 |
 | `mt8_sw2_l2` | tt/27/1.20 | 24.04 | 10.15 | 29 to 55 ns | 111.46 | 30.87 |
 
-- `dr0005` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `dr0005` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60, missing kick_1k_vinn_peak_mv).
 - `dr0005` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
 - `dr0005` kickback job `klt-sim-56d5f8cec4ee7da9b57e51ff5b90` envelope `51714febd87a6bde4dbe529ca25e406f721412e2ee6a730dce794955c7c3c91a`. regeneration job `klt-sim-ea31fdf168dfd639010c974f9213` envelope `4849f8d833f67217e32bae6684351479f25161422ae8f1be36fcabf1dc2ee6b7`
-- `sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60, missing kick_1k_vinn_peak_mv).
 - `sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
 - `sw2` kickback job `klt-sim-f9f34f9499aac29663b4c7b14062` envelope `647cdd9bd1c942dd051d663866b2f9e56f1790b2f4af6f02d13dc81aa6eeeb91`. regeneration job `klt-sim-b374da31759967f67ebb59fe9105` envelope `1403423f5bc73bb2545bdb6ddcaa7885eb3f57dd44570f8dd0d6953aae32d0b1`
-- `mt6_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt6_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60, missing kick_1k_vinn_peak_mv).
 - `mt6_sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
 - `mt6_sw2` kickback job `klt-sim-22b3805d19d5114082b17ea17a6e` envelope `5ceaf215d978efb0fbded8fbff2bcf03d74dccde0e00a6c4a934cb06db0a6191`. regeneration job `klt-sim-e7364d21655984314dffb1e8b4bc` envelope `c29d1dfe255cec45f84e017bc0d52ec6e63a40a6d8e803c905b6d79f9b970c9e`
-- `mt8_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt8_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60, missing kick_1k_vinn_peak_mv).
 - `mt8_sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
 - `mt8_sw2` kickback job `klt-sim-afd2971c1d8013ca0304c0d3b8b4` envelope `6b651df7d6ae4ba465876074b85f9c214c9d2050a97181452f04a1084a55ec27`. regeneration job `klt-sim-505b240623ef33ef036501c1ebbd` envelope `1df7c7b17f592793f5ca2f96176491388099558c272e64b3bd676930a3e81b39`
-- `mt8_sw2_l2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt8_sw2_l2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60, missing kick_1k_vinn_peak_mv).
 - `mt8_sw2_l2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
 - `mt8_sw2_l2` kickback job `klt-sim-a942b5e618567fcc44b59a7703e9` envelope `2d553800d04cc47eee8614a2f15ab9951fbc0c2dd3f4818d68b26850cfffe5cc`. regeneration job `klt-sim-c8f775d1618725d3c53f4db8225f` envelope `3c5606b9a1eb908d770a0b76fb280f18e40a82a0b9e9118fecbc83365a3abd19`
 
 ## Noise at three points
 
-Transient-noise bench of `sim/kltsim/topology.py`: 64 pilot trials choose the pair of rungs and 400 grading trials give σ, at every point. σ is the white-noise part only. ± is one standard error of the two-rung estimate. Each leg has its own source allocation, calibrated on its netlist at tt/27/1.20. `trnoise` sources do not follow the recorded seed, so a rerun draws other values. The next column adds the flicker bound of the topology study, √(σ² + 0.165²), as that study does. Three points are not a grade of row 5.
+Transient-noise bench of `sim/kltsim/topology.py`: 64 pilot trials choose the pair of rungs and 400 grading trials give σ, at every point. σ is the white-noise part only. ± is one standard error of the two-rung estimate. Each leg has its own source allocation, calibrated on its netlist at tt/27/1.20. `trnoise` sources do not follow the recorded seed, so a rerun draws other values. The next column adds the static-bias flicker estimate of the topology study, √(σ² + 0.165²), as that study does. Three points are not a grade of row 5.
 
-| Leg | Point | σ (mV) | With flicker bound (mV) | Pair (mV) | Change in σ from the leg above (mV) | Change / its standard error | Unresolved at 0 / ±0.2 / ±0.5 / ±1 mV |
+| Leg | Point | σ (mV) | With flicker estimate (mV) | Pair (mV) | Change in σ from the leg above (mV) | Change / its standard error | Unresolved at 0 / ±0.2 / ±0.5 / ±1 mV |
 |---|---|---|---|---|---|---|---|
 | `dr0005` | tt/27/1.20 | 0.265 ± 0.017 | 0.312 | ±0.2 | — | — | 0 / 0 / 0 / 0 of 400 each |
 | `dr0005` | ss/-40/1.08 | no value | — | — | — | — | 17 / 21 / 2 / 0 of 400 each |

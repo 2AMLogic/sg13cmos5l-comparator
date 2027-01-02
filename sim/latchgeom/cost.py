@@ -46,7 +46,7 @@ QUANTITIES = [
     ("tau_ps", "Regeneration time constant, rising `dout`", "ps", "regeneration", 250.0),
     ("qkick_fc", "Kickback charge diagnostic, worse side", "fC", "kickback", None),
     ("kick_sigdep_uv", "Kickback residue diagnostic", "µV", "kickback", None),
-    ("kick_1k_peak_mv", "Peak excursion diagnostic at 1 kΩ", "mV", "kickback", None),
+    ("kick_1k_peak_mv", "Peak excursion diagnostic at 1 kΩ, `vinp`", "mV", "kickback", None),
     ("p_avg_uw", "Average power, supply integral", "µW", "regeneration", None),
 ]
 RUNS = ("kickback", "regeneration")
@@ -204,7 +204,7 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
              "Kickback diagnostics only, with the same output screen. The copies change total width and are not a netlist "
              "of this repo.", "",
              "| Corner | Netlist | Charge, worse side (fC) | Residue (µV) | Residue window "
-             "| Peak at 1 kΩ (mV) |",
+             "| Peak at 1 kΩ, `vinp` (mV) |",
              "|---|---|---|---|---|---|"]
     rows, notes = {}, []
     for path in paths:

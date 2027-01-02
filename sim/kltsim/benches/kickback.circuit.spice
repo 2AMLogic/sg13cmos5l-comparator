@@ -17,10 +17,11 @@
 *    (vkp / vkn), so i(vkp) is exactly the DUT + input pin's own current.
 *    A behavioural current source integrates it onto a 1 pF capacitor
 *    (Bqp -> qp), so v(qp) [V] x 1000 is the running pin charge in fC. Sign:
-*    oriented so that v(qp) RISES when the DUT pushes charge INTO node apa
-*    (checked in the single-corner smoke: v(qp) - v(qp)@29ns peaks positive
-*    in the same window where v(ad) = v(apa) - v(asp) peaks positive). The
-*    sign does not enter the graded number, which is an absolute value. The
+*    positive OUT of the DUT, as spec row 9 requires. The ammeters read
+*    positive INTO the DUT, so Bqp / Bqn integrate the negated current and
+*    v(qp) RISES when the DUT pushes charge into node apa. The calibration
+*    (kickback.control_dut.spice) checks the sign and scale of both pins. The
+*    graded number is an absolute value. The
 *    request measures v(qp) at 29 ns (DR-0002's pre-decision reference) and
 *    its max/min over the 30 ... 45 ns window, so
 *        Q_kick = max_t |q(t) - q(29 ns)|,  t in [30 ns, 45 ns]
@@ -63,10 +64,10 @@ iba  vdd ibna dc {dut_ib}
 Xa   apa_pin ana_pin clk ibna douta doutba vdd 0 comparator_dut
 
 * ---- branch-A injected-charge integrators (new; see header item 2) ------
-Bqp  0 qp i = 'i(vkp)'
+Bqp  0 qp i = '-i(vkp)'
 Cqp  qp 0 1p
 Rqp  qp 0 1e9
-Bqn  0 qn i = 'i(vkn)'
+Bqn  0 qn i = '-i(vkn)'
 Cqn  qn 0 1p
 Rqn  qn 0 1e9
 
@@ -94,6 +95,7 @@ Xc   cpp cpn clk ibnc doutc doutbc vdd 0 comparator_dut
 
 * ---- near-zero-referenced probes (as in the original) -------------------
 Bad ad 0 v = 'v(apa)-v(asp)'
+Ban an 0 v = 'v(ana)-v(asn)'
 Bbd bd 0 v = 'v(bpp)-v(bpn)'
 Bcd cd 0 v = 'v(cpp)-v(cpn)'
 Bbc bc 0 v = '(v(bpp)+v(bpn))/2-v(cm)'

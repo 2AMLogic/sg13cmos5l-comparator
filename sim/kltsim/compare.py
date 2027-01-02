@@ -46,6 +46,10 @@ from kltsim import build
 VERIF = REPO / "sim" / "klt-corner-verification"
 REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
 PORT = VERIF / "campaigns" / "20261229-010234-6a87be4"
+#: The one probe of the 60 ns cards on the circuit that integrates charge into the DUT.
+INTO_DUT_PROBE = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff"
+#: The row 9 charge control, run on today's kickback circuit.
+CALIBRATION = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff-signed"
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
 TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
@@ -56,6 +60,7 @@ RUNS = list(build.RUNS)
 #: into ibias, 0.600 V common mode. A constant, so that a later change of
 #: sim/dut.json cannot relabel an archived run.
 OPERATING_POINT = {"dut_ib": 2e-05, "dut_vcm": 0.6}
+INTO_DUT = "kickback.into_dut"
 KICKBACK_GATES = {
     "qkick_fc": ("dout_1k_end",),
     "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
@@ -141,7 +146,8 @@ def bench_dut(name: str, deck: str, bench: str, reversed_: bool = False) -> dict
     binding = Dut(netlist=Path(f"{name}.body.spice"), dut_id=held["id"],
                   provenance="schematic", description="", params=OPERATING_POINT,
                   netlist_bytes=held["netlist"].encode(), netlist_sha256=held["sha256"])
-    if deck != build.body_for(name, bench, reversed_, binding):
+    circuits = (bench, INTO_DUT) if bench == "kickback" else (bench,)
+    if deck not in [build.body_for(name, circuit, reversed_, binding) for circuit in circuits]:
         raise SystemExit(f"{name}: different DUT or parameters from the generated {bench} bench")
     return held
 
@@ -152,6 +158,35 @@ def legacy_kickback_cards() -> list[dict]:
     They lack the fresh crossings and 60 ns readings needed to qualify either row.
     """
     return json.loads((PORT / "kickback.request.json").read_bytes())["measurements"]
+
+
+def kickback_cards(deck: str) -> list[list[dict]]:
+    """The measurement lists that belong to the charge sign of this deck."""
+    if "i = '-i(vkp)'" in deck:
+        return [build.request_for("kickback", *build.RUNS["kickback"])["measurements"]]
+    return [legacy_kickback_cards(),
+            json.loads((INTO_DUT_PROBE / "kickback.request.json").read_bytes())["measurements"]]
+
+
+def check_calibration(directory: Path = CALIBRATION) -> dict[str, float]:
+    """Row 9's charge control: +30 fC at the end of the pulse and at the peak, on each pin."""
+    env = json.loads((directory / "calibration.envelope.json").read_bytes())
+    deck = (directory / "calibration.body.spice").read_bytes()
+    request = json.loads((directory / "calibration.request.json").read_bytes())
+    if (hashlib.sha256(deck).hexdigest() != env["environment"]["netlist_sha256"]
+            or (deck.decode(), request) != build.calibration()):
+        raise SystemExit("calibration: not a run of the current kickback bench")
+    try:
+        build.check_identity("calibration", env, request)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    check_applied("calibration", env, ["ff/125/1.32"])
+    (read,) = values(env).values()
+    charges = {name: read.get(name) for name in ("qp_end_fc", "qn_end_fc", "qkick_p_fc", "qkick_n_fc")}
+    for name, charge in charges.items():
+        if charge is None or not abs(charge - 30.0) <= 0.3:
+            raise SystemExit(f"calibration: {name}={charge}, expected +30 fC within 1%")
+    return charges
 
 
 def residue_window(request: dict) -> str:
@@ -170,7 +205,8 @@ def probe_request(directory: Path, name: str, envelope: dict) -> dict:
     request = json.loads(path.read_bytes())
     expected = build.request_for(name, "kickback", False, build.STEP)
     if (request["analysis"] != expected["analysis"]
-            or request["measurements"] not in (expected["measurements"], legacy_kickback_cards())):
+            or request["measurements"] not in kickback_cards(
+                (directory / f"{name}.body.spice").read_text())):
         raise SystemExit(f"{name}: request does not match the generated bench")
     try:
         build.check_identity(name, envelope, request)
@@ -195,8 +231,11 @@ def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
             raise SystemExit(f"{name}: missing request identity")
         expected = dict(expected, models=expected["models"].copy(), options=expected["options"].copy())
         del expected["models"]["pdk_expect"], expected["options"]["require_pdk_match"]
-    if name.startswith("kick") and (legacy or request.get("measurements") != expected["measurements"]):
-        expected = dict(expected, measurements=legacy_kickback_cards())
+    if name.startswith("kick"):
+        cards = ([legacy_kickback_cards()] if legacy else
+                 kickback_cards((campaign / f"{name}.body.spice").read_text()))
+        asked = request.get("measurements")
+        expected = dict(expected, measurements=asked if asked in cards else cards[0])
     # Queue settings (e.g. launch_timeout_s) can differ between submissions.
     if {k: v for k, v in request.items() if k != "batch"} != expected:
         raise SystemExit(f"{name}: request does not match the generated bench")
@@ -358,7 +397,10 @@ def kickback_issues(m: dict) -> dict[int, list[str]]:
         check(row, prefix + "60", lambda v: v >= 0.9)
     check(10, "bd30", lambda v: 0.00098 <= v <= 0.00102)
     check(10, "cd30", lambda v: 0.098 <= v <= 0.102)
-    check(9, "qkick_fc", math.isfinite)
+    # Both pins: each charge peak and each voltage excursion. The excursion of vinn
+    # is measured only by the bench whose charge is positive out of the DUT.
+    for name in ("qkick_p_fc", "qkick_n_fc", "qkick_fc", "kick_1k_peak_mv", "kick_1k_vinn_peak_mv"):
+        check(9, name, math.isfinite)
     for name in ("bd0", "cd0", "bd60", "cd60", "kick_sigdep_uv"):
         check(10, name, math.isfinite)
     return issues
@@ -481,6 +523,8 @@ def main(argv: list[str]) -> int:
     # independently qualified observations may enter the spec grades below.
     kick = {k: m.copy() for k, m in data["kickback"].items()}
     kick_gates = gate_kickback(kick)
+    if any(m["qkick_fc"] is not None for m in kick.values()):
+        check_calibration()
     screen_outputs(data["kickback"])
     screen_outputs(data["kickback_halfstep"])
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "The clock starts rising at 30 ns. There is no temporary drive. Compare rows 9 and 10 only after independent waveform qualification in compare.py.",
+  "_comment": "The clock starts rising at 30 ns. There is no temporary drive. Compare rows 9 and 10 only after independent waveform qualification in compare.py. kick_1k_peak_mv is vinp's excursion and kick_1k_vinn_peak_mv is vinn's.",
   "options": {
     "timeout_s": 900
   },
@@ -37,6 +37,21 @@
     {
       "name": "kick_1k_neg_mv",
       "spice": ".meas tran kick_1k_neg_mv param='ad_neg*1e3'",
+      "unit": "mV"
+    },
+    {
+      "name": "an_pos",
+      "spice": ".meas tran an_pos max v(an) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "an_neg",
+      "spice": ".meas tran an_neg min v(an) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "kick_1k_vinn_peak_mv",
+      "spice": ".meas tran kick_1k_vinn_peak_mv param='max(abs(an_pos),abs(an_neg))*1e3'",
       "unit": "mV"
     },
     {

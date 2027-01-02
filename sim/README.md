@@ -122,6 +122,17 @@ requests check low at 29 and 30 ns, a rising crossing after 30 ns through
 has no value. The old 55 ns screen is retained for diagnostic comparisons
 with the sibling. It cannot qualify either row.
 
+Row 9 also needs the charge peak and the voltage excursion of both driven
+pins. Charge is positive out of the DUT. `kltsim/build.py:calibration` puts
+a known pulse in place of the DUT, and `compare.py` gives no row 9 grade
+unless the [stored run](latchgeom/campaigns/20270102-resize/kick-ff-signed/calibration.envelope.json)
+comes from the current bench and reads +30 fC within 1% at the end of the
+pulse and at the peak, on each pin. Rerun it after any change to the
+kickback circuit. Decks made before the sign was corrected integrate the
+current into the DUT. They replay from the frozen
+`benches/kickback.into_dut.circuit.spice` with their own requests, and
+cannot qualify for row 9.
+
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 

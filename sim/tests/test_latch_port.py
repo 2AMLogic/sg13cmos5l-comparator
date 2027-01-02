@@ -150,6 +150,8 @@ class LatchPortTest(unittest.TestCase):
 
     def test_kickback_gates_are_independent_and_include_the_threshold(self):
         valid = {"qkick_fc": 25.0, "kick_sigdep_uv": 30.0,
+                 "qkick_p_fc": 24.0, "qkick_n_fc": 25.0,
+                 "kick_1k_peak_mv": 139.0, "kick_1k_vinn_peak_mv": 142.0,
                  "bd30": 0.00098, "cd30": 0.102, "bd0": 0.001, "bd60": 0.001,
                  "cd0": 0.1, "cd60": 0.10003}
         for branch in ("1k", "float_small", "float_big"):
@@ -161,11 +163,14 @@ class LatchPortTest(unittest.TestCase):
         for name, value in (("dout_1k_edge", 0.101), ("dout_1k_rise", 30e-9),
                             ("dout_1k_60", 0.899), ("dout_float_small_pre", 1.0),
                             ("dout_float_big_rise", 45.1e-9), ("dout_float_small_60", None),
+                            ("qkick_p_fc", None), ("qkick_n_fc", float("nan")),
+                            ("kick_1k_peak_mv", None), ("kick_1k_vinn_peak_mv", None),
                             ("bd30", 0.000931), ("cd30", 0.103), ("bd60", float("nan"))):
             data = {"bad": {**valid, name: value}}
             self.assertEqual(len(compare.gate_kickback(data)), 1)
-            self.assertEqual(data["bad"]["qkick_fc"] is None, "1k" in name)
-            self.assertEqual(data["bad"]["kick_sigdep_uv"] is None, "1k" not in name)
+            self.assertEqual(data["bad"]["qkick_fc"] is None, "1k" in name or "qkick" in name)
+            self.assertEqual(data["bad"]["kick_sigdep_uv"] is None,
+                             not ("1k" in name or "qkick" in name))
 
     def test_legacy_diagnostic_screen_excludes_failed_decisions(self):
         campaign = compare.VERIF / "campaigns" / "20261229-010234-6a87be4"
@@ -219,6 +224,10 @@ class CampaignIdentityTest(unittest.TestCase):
         not a result for that DUT."""
         with contextlib.redirect_stdout(io.StringIO()):
             build.main([str(self.campaign / "fresh")])
+        # The archived kickback numbers belong to the circuit before its sign was corrected.
+        for run in ("kickback", "kickback_halfstep"):
+            (self.campaign / "fresh" / f"{run}.body.spice").write_text(
+                build.body_for(run, compare.INTO_DUT, False, dut.load()))
         for run in runs:
             shutil.copy(self.campaign / "fresh" / f"{run}.body.spice", self.campaign)
             # The archived observations still use the original 55 ns kickback cards.

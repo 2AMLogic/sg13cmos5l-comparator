@@ -1,0 +1,106 @@
+{
+  "engine": "ngspice",
+  "netlist": "calibration.body.spice",
+  "netlist_source": "schematic",
+  "backend": "local",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_ff",
+        "temperature_c": 125,
+        "supply_v": {
+          "vsup": 1.32
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "5p 60n"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "qp29",
+      "spice": ".meas tran qp29 find v(qp) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "qpmax",
+      "spice": ".meas tran qpmax max v(qp) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qpmin",
+      "spice": ".meas tran qpmin min v(qp) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qn29",
+      "spice": ".meas tran qn29 find v(qn) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "qnmax",
+      "spice": ".meas tran qnmax max v(qn) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qnmin",
+      "spice": ".meas tran qnmin min v(qn) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qkick_p_fc",
+      "spice": ".meas tran qkick_p_fc param='max(abs(qpmax-qp29),abs(qpmin-qp29))*1e3'",
+      "unit": "fC"
+    },
+    {
+      "name": "qkick_n_fc",
+      "spice": ".meas tran qkick_n_fc param='max(abs(qnmax-qn29),abs(qnmin-qn29))*1e3'",
+      "unit": "fC"
+    },
+    {
+      "name": "qp31",
+      "spice": ".meas tran qp31 find v(qp) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "qp_end_fc",
+      "spice": ".meas tran qp_end_fc param='(qp31-qp29)*1e3'",
+      "unit": "fC"
+    },
+    {
+      "name": "qn31",
+      "spice": ".meas tran qn31 find v(qn) at=31n",
+      "unit": "V"
+    },
+    {
+      "name": "qn_end_fc",
+      "spice": ".meas tran qn_end_fc param='(qn31-qn29)*1e3'",
+      "unit": "fC"
+    }
+  ],
+  "options": {
+    "timeout_s": 900,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  }
+}

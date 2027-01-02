@@ -127,7 +127,7 @@ def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
              "Power is the supply integral of one instance with its 20 µA reference, over one "
              "30 ns cycle at 50 mV.", "",
              "| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Residue window "
-             "| Peak at 1 kΩ (mV) | Average power (µW) |",
+             "| Peak at 1 kΩ, `vinp` (mV) | Average power (µW) |",
              "|---|---|---|---|---|---|---|"]
     notes = []
     for leg in (*steps.KICKED, steps.BOUND):
@@ -177,10 +177,10 @@ def noise_table(campaign: Path, dr0005: Path) -> list[str]:
              "point. σ is the white-noise part only. ± is one standard error of the two-rung "
              "estimate. Each leg has its own source allocation, calibrated on its netlist at "
              "tt/27/1.20. `trnoise` sources do not follow the recorded seed, so a rerun draws "
-             "other values. The next column adds the flicker bound of the topology study, "
+             "other values. The next column adds the static-bias flicker estimate of the topology study, "
              f"√(σ² + {noise_report.SIGMA_FLICKER_MV:.3f}²), as that study does. Three points are not "
              "a grade of row 5.", "",
-             "| Leg | Point | σ (mV) | With flicker bound (mV) | Pair (mV) | Change in σ from the leg above (mV) "
+             "| Leg | Point | σ (mV) | With flicker estimate (mV) | Pair (mV) | Change in σ from the leg above (mV) "
              "| Change / its standard error | Unresolved at 0 / ±0.2 / ±0.5 / ±1 mV |",
              "|---|---|---|---|---|---|---|---|"]
     controls = ["", "| Leg | Point | Trials | Distinct draws | Zero-noise control: samples, same decision "

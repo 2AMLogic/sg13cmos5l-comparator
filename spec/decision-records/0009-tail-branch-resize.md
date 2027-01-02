@@ -126,8 +126,8 @@ ss/−40 °C/1.08 V and ff/125 °C/1.32 V, listed in that order.
   ff/125 °C/1.32 V, about four standard errors of the difference. The step
   that restores the tail current carries it: +0.09 and +0.07 mV, 2.5 and
   2.7 standard errors. The other two steps moved σ by 1.6 standard errors
-  or less. With the flicker bound of
-  [DR-0004](0004-topology-comparison.md) the three points read 0.398,
+  or less. With the static-bias flicker estimate of
+  [DR-0004](0004-topology-comparison.md), 0.165 mV, the three points read 0.398,
   0.360 and 0.486 mV against row 5's 1.0 mV.
 - **The cold slow point now has a noise value.** On the DR-0005 netlist 21
   of 800 grading trials had not resolved when the bench read the output.
@@ -135,8 +135,10 @@ ss/−40 °C/1.08 V and ff/125 °C/1.32 V, listed in that order.
 - **Neither kickback row has a grid verdict.** The archived measurements
   lack the required pre-edge outputs, crossings, pin inputs at the edge
   and 60 ns endpoints. The corrected ff/125 °C/1.32 V probe measured
-  28.35 fC on a fresh driven decision. Both floating outputs were already
-  high and the inputs missed their tolerance, so row 10 has no value there.
+  28.35 fC on a fresh driven decision, a miss of row 9's 25 fC. The peak
+  excursions were 139.27 mV on `vinp` and 142.66 mV on `vinn`. Both
+  floating inputs missed their tolerance and one output was already high,
+  so row 10 has no value there.
 - **Power fell** by 0.9 to 2.6 µW at every point.
 - **Offset remains open.** The 200-draw runs used a 6 ns period with 2.9 ns
   high. Sixteen first crossings came after the clock had fallen fully.
