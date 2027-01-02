@@ -204,9 +204,12 @@ history at that point.
 **Pin tolerances.** The [consumer][note] asks for the actual levels at
 every rise. An equal shift of both pins leaves the differential unchanged.
 The 1 mV limit on their mean at S1 and S2 extends the common-mode tolerance
-at `t0` to the conditioning strobes. Keep the 2 % differential check and
-require the difference of the two printed voltages to agree with the direct
-differential reading within the sum of one last printed digit per reading.
+at `t0` to the conditioning strobes. The 2 % full-overdrive check applies
+to S1 and each active S2. At every rise, including S3, the difference of
+the two printed voltages must agree with the direct differential reading
+within the sum of one last printed digit per reading. Order probes by the
+direct differential at S3. Both pins can print as 0.600000 V even when
+their differential is 0.5 µV.
 
 The full-overdrive formula places one pin on ground or `VDD` at four of
 the nine supply and common-mode pairs. The 1 mV tolerance cannot extend
@@ -266,6 +269,8 @@ A **graded** bracket, one whose uncertainty enters R8, must also satisfy
 The graded brackets are the reference, negative and positive of the nominal
 run, and the nominal repeat in the long run. A missing graded bracket
 leaves the point without an R7 value and the record gives the reason.
+The three delayed histories (`lref`, `lneg`, `lpos`) require conditions 1
+to 3 at any width. Their full intervals enter only the long-reset diagnostic.
 
 **Why 4 µV.** For a reference bracket of width `w_r` and a bracket of width
 `w` after the decision, `U − L ≤ w_r + w`. At the limit that is 8 µV, 11 % of
@@ -311,9 +316,11 @@ reports `max(L₊, L₋)` and `max(U₊, U₋)`, each taken independently. Two e
   S1 is then 43.75 ns old in all three histories. The conditioned reset
   lasts 34.375 ns. Each probe trims from 3.0 to 1.0 ns before its own rise.
   For each sign report the signed change against the delayed
-  reference, its `L` and `U`, and the nominal change minus the
-  long-reset change, which estimates how much the extra reset removed. The
-  consumer's answer is that a shift which survives the long reset is R7 too,
+  reference, its `L` and `U`, and the nominal signed change minus the
+  long-reset signed change (`long_removed` in `results.json`). A nominal
+  shift of [−6, −4] µV and a delayed shift of [−11, −9] µV give a positive
+  difference of [3, 7] µV even though the magnitude increased.
+  The consumer's answer is that a shift which survives the long reset is R7 too,
   since the converter's next decision sees it, so a persistent shift does not
   withhold the point. A failed bracket for a delayed history leaves that
   sign without a diagnostic. A failed `lref` bracket removes both diagnostics.

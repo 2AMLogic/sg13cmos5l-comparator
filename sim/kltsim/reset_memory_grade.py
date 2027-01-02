@@ -98,6 +98,11 @@ def printed_step(value: float) -> float:
     return 0.0 if value == 0 else 10.0 ** (math.floor(math.log10(abs(value))) - 5)
 
 
+def pins_agree(vp: float, vn: float, diff: float) -> bool:
+    """Allow one last printed digit in each of the three simultaneous readings."""
+    return abs(vp - vn - diff) <= sum(printed_step(v) for v in (vp, vn, diff))
+
+
 def moved(high: float, low: float) -> bool:
     """Whether a held level moved, as far as its two printed extremes can show.
 
@@ -128,7 +133,7 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         vp, vn, diff = (arm[f"{node}_{stage}"] for node in ("vp", "vn", "d"))
         if abs(diff - sign * vfo) > PIN_TOLERANCE * vfo:
             bad.append(f"{label} pin level outside 2 % of the signed full overdrive")
-        if abs(vp - vn - diff) > sum(printed_step(v) for v in (vp, vn, diff)):
+        if not pins_agree(vp, vn, diff):
             bad.append(f"{stage.upper()} pin readings disagree with the differential")
         if abs((vp + vn) / 2 - vcm) > PIN_CM_V + 1e-15:
             bad.append(f"{stage.upper()} pin common mode more than 1 mV from target")
@@ -144,6 +149,8 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         bad.append("a source moved during the probed strobe")
     if max(abs(arm["vp_t0"] - vcm), abs(arm["vn_t0"] - vcm)) > PIN_CM_V:
         bad.append("a pin is more than 1 mV from the common mode at t0")
+    if not pins_agree(arm["vp_t0"], arm["vn_t0"], arm["d_t0"]):
+        bad.append("S3 pin readings disagree with the differential")
     if min(arm["lp_t0"], arm["ln_t0"]) < HIGH_FRACTION * vdd:
         bad.append("latch nodes not reset at t0")
     if cfg["s2"]:
@@ -188,10 +195,10 @@ def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float
         out.update({"low": None, "high": None, "valid": False, "unresolved": [],
                     "reason": "; ".join(failed)})
         return out
-    # the disturbance is a control: its interval bounds a shift and may be wide
-    control = rm.HISTORIES[history]["idis"]
-    out.update(bracket([(p["level_uv"], p["decision"]) for p in probes],
-                       None if control else rm.MAX_WIDTH_UV))
+    # Both runs use "ref" for the nominal reference. Only graded histories
+    # need a narrow bracket. All histories still need a single transition.
+    limit = rm.MAX_WIDTH_UV if history in ("ref", "neg", "pos") else None
+    out.update(bracket([(p["level_uv"], p["decision"]) for p in probes], limit))
     if out["low"] is not None and out["high"] is not None:
         out["width_uv"] = out["high"] - out["low"]
         out["wide"] = out["width_uv"] > rm.MAX_WIDTH_UV
@@ -270,12 +277,13 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
                 out["withheld"].append(
                     "repeat check: the reference brackets of the two runs are "
                     f"{controls['repeat']['L']:.3g} uV apart")
-            removed = {}
+            differences = {}
             for sign, key in (("neg", "long_neg"), ("pos", "long_pos")):
                 if out.get(sign) and controls.get(key):
                     n, g = out[sign]["signed"], controls[key]["signed"]
-                    removed[sign] = [n[0] - g[1], n[1] - g[0]]
-            out["long_removed"] = removed
+                    differences[sign] = [n[0] - g[1], n[1] - g[0]]
+            # Preserve the schema key for nominal minus delayed signed shifts.
+            out["long_removed"] = differences
     if not out["withheld"]:
         out["L_uv"] = max(out["neg"]["L"], out["pos"]["L"])
         out["U_uv"] = max(out["neg"]["U"], out["pos"]["U"])

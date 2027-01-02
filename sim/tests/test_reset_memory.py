@@ -87,11 +87,11 @@ def history(name, threshold_uv, **kwargs):
     return grade.grade_history(values, name, VDD, VFO, VCM)
 
 
-def run_values(run):
+def run_values(run, **thresholds):
     """A complete, qualified tt/27/1.20/10.15/0.600 corner."""
     values = {}
     for h in rm.RUNS[run]:
-        values.update(history_values(h, -30 if h == "dis" else 0))
+        values.update(history_values(h, thresholds.get(h, -30 if h == "dis" else 0)))
     values.update(vdd_meas=VDD, temp_meas=27.0, vcm_meas=VCM, cs_pf=10.15, vfo=1.02219)
     return values
 
@@ -260,16 +260,16 @@ class UnitTest(unittest.TestCase):
         self.assertEqual(unit["notes"], [])
         self.assertAlmostEqual(unit["L_uv"], 3.9)
         self.assertGreater(unit["controls"]["long_pos"]["L"], 0)
-        removed = unit["long_removed"]["pos"]
-        self.assertLess(removed[0], 0)
-        self.assertGreater(removed[1], 0)                 # nothing was removed
+        difference = unit["long_removed"]["pos"]
+        self.assertLess(difference[0], 0)
+        self.assertGreater(difference[1], 0)              # consistent with no change
 
-    def test_the_change_a_long_reset_removes_is_reported(self):
+    def test_signed_difference_uses_nominal_minus_delayed(self):
         unit = grade.grade_unit(*self.runs(pos=5.0))
         self.assertEqual(unit["controls"]["long_pos"]["L"], 0)
-        removed = unit["long_removed"]
-        self.assertGreater(removed["pos"][0], 0)           # the nominal shift is gone at long reset
-        self.assertGreater(removed["pos"][0], removed["neg"][1])
+        differences = unit["long_removed"]
+        self.assertGreater(differences["pos"][0], 0)
+        self.assertGreater(differences["pos"][0], differences["neg"][1])
         self.assertLessEqual(abs(unit["controls"]["long_pos"]["signed"][0]), 1.0)
 
     def test_a_long_reset_history_without_a_bracket_is_a_note_not_a_withholding(self):
@@ -303,6 +303,46 @@ class UnitTest(unittest.TestCase):
         unit = grade.grade_unit(memory, long)
         self.assertIsNone(unit["U_uv"])
         self.assertTrue(any(w.startswith("long run, ref") for w in unit["withheld"]))
+
+    def test_width_limit_applies_to_all_nominal_brackets_including_the_repeat(self):
+        for run, name in (("memory", "ref"), ("memory", "neg"), ("memory", "pos"), ("long", "ref")):
+            with self.subTest(run=run, history=name):
+                memory, long = self.runs()
+                target = memory if run == "memory" else long
+                target[name] = history(name, -24, estimate_uv=-30)
+                unit = grade.grade_unit(memory, long)
+                self.assertIsNone(unit["U_uv"])
+                self.assertIn("wider than 4 uV", unit["withheld"][0])
+
+    def test_wide_delayed_brackets_keep_both_diagnostics_without_changing_r7(self):
+        memory, long = self.runs(ref=0, neg=0, pos=0, again=0)
+        long["lref"] = history("lref", 0)
+        long["lneg"] = history("lneg", -24, estimate_uv=-30)
+        long["lpos"] = history("lpos", 24, estimate_uv=30)
+        unit = grade.grade_unit(memory, long)
+        self.assertEqual(unit["notes"], [])
+        self.assertEqual((unit["L_uv"], unit["U_uv"]), (0, 1))
+        self.assertEqual(unit["controls"]["long_neg"]["signed"], [-28.5, -19.5])
+        self.assertEqual(unit["controls"]["long_pos"]["signed"], [19.5, 28.5])
+        self.assertEqual(unit["long_removed"], {"neg": [18.5, 29.5], "pos": [-29.5, -18.5]})
+        long["lref"] = history("lref", -24, estimate_uv=-30)
+        unit = grade.grade_unit(memory, long)
+        self.assertEqual(unit["controls"]["long_neg"]["signed"], [-8, 8])
+        self.assertEqual(unit["controls"]["long_pos"]["signed"], [40, 56])
+        self.assertEqual((unit["L_uv"], unit["U_uv"]), (0, 1))
+
+    def test_wide_delayed_bracket_still_requires_one_transition(self):
+        def repeated(name, probe):
+            if name == "lnegb0":
+                probe.update(lp_cap=VDD, ln_cap=0, do_cap=VDD, dob_cap=0, do_hold=VDD, dob_hold=0)
+
+        memory, long = self.runs()
+        long["lneg"] = history("lneg", -24, estimate_uv=-30, edit=repeated)
+        unit = grade.grade_unit(memory, long)
+        self.assertIn("transitions repeat", unit["notes"][0])
+        self.assertIsNone(unit["controls"]["long_neg"])
+        self.assertNotIn("neg", unit["long_removed"])
+        self.assertIsNotNone(unit["U_uv"])
 
     def test_a_disturbance_bracketed_widely_still_controls_the_point(self):
         # the estimate missed by 6 uV: the finders at -20 and +20 uV both decide
@@ -555,6 +595,41 @@ class CampaignTest(unittest.TestCase):
     def write_reports(self):
         for run, report in self.reports.items():
             (self.campaign / f"{run}.envelope.json").write_text(json.dumps(report))
+
+    def test_s3_rounding_keeps_direct_differential_but_contradictions_withhold(self):
+        measures = self.reports["memory"]["corners"][0]["measurements"]
+        # Both pins print as 0.600000 V for the inner pair at ±0.5 µV.
+        for m in measures:
+            if m["name"].endswith(("_vp_t0", "_vn_t0")):
+                m["value"] = float(f"{m['value']:.6g}")
+        unit = grade.evaluate(self.campaign, self.reports)["units"][self.KEY]
+        self.assertEqual((unit["L_uv"], unit["U_uv"]), (0, 1))
+        for m in measures:
+            if m["name"].startswith("neg") and m["name"].endswith("_d_t0"):
+                m["value"] += 100e-6
+        unit = grade.evaluate(self.campaign, self.reports)["units"][self.KEY]
+        self.assertIsNone(unit["L_uv"])
+        self.assertIsNone(unit["U_uv"])
+        self.assertIn("negf0: S3 pin readings disagree", unit["withheld"][0])
+
+    def test_record_reports_signed_differences_for_both_histories(self):
+        # Both magnitudes increase, while nominal minus delayed has opposite signs.
+        for run, changes in (("memory", {"neg": -5, "pos": 5}), ("long", {"lneg": -10, "lpos": 10})):
+            values = run_values(run, **changes)
+            for m in self.reports[run]["corners"][0]["measurements"]:
+                m["value"] = values[m["name"]]
+        self.write_reports()
+        with mock.patch("builtins.print"):
+            grade.grade(self.campaign)
+        unit = json.loads(self.results.read_text())["units"][self.KEY]
+        record = self.record.read_text()
+        for sign, title, expected in (("neg", "negative", [3, 7]), ("pos", "positive", [-7, -3])):
+            self.assertGreater(unit["controls"][f"long_{sign}"]["L"], unit[sign]["U"])
+            for actual, want in zip(unit["long_removed"][sign], expected):
+                self.assertAlmostEqual(actual, want)
+            self.assertIn(f"**Signed difference, {title} history**", record)
+            self.assertIn(f"[{expected[0]:.3f}, {expected[1]:.3f}] µV", record)
+        self.assertNotIn("took part of the shift away", record)
 
     def test_grade_publishes_both_and_refused_regrade_changes_neither(self):
         self.write_reports()

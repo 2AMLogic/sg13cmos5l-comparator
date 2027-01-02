@@ -150,11 +150,12 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
             f"than {results['max_width_uv']:g} µV ({span(widths)} µV), marked `yes*` below and "
             "`disturbed_wide` in `results.json`. Each interval has one resolved "
             "low-to-high transition. Its `L` is a bound whatever its width. The "
-            "width limit is for the three graded brackets, whose uncertainty enters R8. "
+            "width limit applies to the three nominal brackets and the nominal repeat. "
             "Under DR-0008 as first written these units would be withheld.")
     add("- The delayed reference and both conditioned histories share the same S1 age "
         "at the probe (43.75 ns). Only the repeat check uses the nominal reference "
-        "of the long run (12.5 ns).")
+        "of the long run (12.5 ns). Delayed brackets may exceed 4 µV. Their full widths "
+        "contribute to the diagnostic intervals.")
     for key, title in (("long_neg", "negative"), ("long_pos", "positive")):
         got = [u["controls"][key] for u in units.values() if u["controls"].get(key)]
         zero = sum(1 for g in got if g["L"] == 0)
@@ -163,16 +164,19 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
             f"them, so the shift is within bracket uncertainty of zero there; `L` is "
             f"{span([g['L'] for g in got])} µV and `U` is {span([g['U'] for g in got])} µV. "
             "The signed change against the long-reset reference is in `results.json`.")
+    add("- The signed difference (`long_removed` in `results.json`) is the nominal signed shift "
+        "minus the long-reset signed shift. Its sign alone cannot establish a reduction in magnitude.")
     for sign, title in (("neg", "negative"), ("pos", "positive")):
-        removed = [r for u in units.values() for r in [u.get("long_removed", {}).get(sign)] if r]
-        if not removed:
+        differences = [u["long_removed"][sign] for u in units.values()
+                       if sign in u.get("long_removed", {})]
+        if not differences:
             continue
-        above = sum(1 for r in removed if r[0] > 0)
-        below = sum(1 for r in removed if r[1] < 0)
-        add(f"- **Removed by the long reset, {title}** (the nominal change minus the "
-            f"long-reset change): compared at {len(removed)} units. The interval lies above "
-            f"zero at {above} of them (the extra reset took part of the shift away), below "
-            f"zero at {below}, and holds zero at {len(removed) - above - below}.")
+        above = sum(1 for low, _ in differences if low > 0)
+        below = sum(1 for _, high in differences if high < 0)
+        add(f"- **Signed difference, {title} history** spans "
+            f"[{min(r[0] for r in differences):.3f}, {max(r[1] for r in differences):.3f}] µV "
+            f"across {len(differences)} units. The interval lies above zero at {above} units, "
+            f"below zero at {below}, and includes zero at {len(differences) - above - below}.")
     rep = [u["controls"]["repeat"] for u in units.values() if u["controls"].get("repeat")]
     add(f"- **Repeat** (the reference in both runs, a check on the fixture): compared at "
         f"{len(rep)} units. The brackets overlap at {sum(1 for r in rep if r['L'] == 0)}; "
@@ -191,10 +195,9 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
     times = [p["resolve_ns"] - (rm.times(h, 0 if p["arm"][-2] == "f" else 1)["t0"])
              for _, h, p in probes if p["resolve_ns"] is not None]
     add(f"- {len(probes)} probes had complete measurements. {len(failed)} failed a qualification check "
-        "(initialisation, pin differential, common mode and rail limits at S1 and each "
-        "active S2, preceding decision, both outputs holding the "
-        "decision and both latch nodes reset before each subsequent rise, sources still, "
-        "pins). The checks are those "
+        "(initialisation, pin voltages and differential at every rise, preceding decision, "
+        "both outputs holding the decision and both latch nodes reset before each subsequent "
+        "rise, sources still). The checks are those "
         "of DR-0008, read from each probe's own waveforms.")
     add(f"- {len(resolved)} probes resolved high or low by capture; "
         f"{len(probes) - len(resolved) - len(failed)} did not. {len(kept)} of the resolved "

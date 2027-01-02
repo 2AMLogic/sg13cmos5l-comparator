@@ -479,10 +479,16 @@ runs. The latch must show a fresh decision even when the output polarity
 repeats. At S1 and each active S2 the grader checks the pin mean within
 1 mV of the requested common mode, the signed differential within 2 % and
 both pin voltages against the rails with 1 nV numerical slack on the
-printed readings. The long run carries both the nominal repeat (`ref`) and
-a separate delayed reference (`lref`). The diagnostic compares `lneg` and `lpos` with
-`lref` and reports how much of the nominal shift the extra reset removed.
-A persistent shift still contributes in full to R7.
+printed readings. At every rise, including S3, the direct differential must
+agree with the two pin readings to their printed precision. The search uses
+the direct differential at S3 to retain sub-microvolt differences.
+
+The long run carries both the nominal repeat (`ref`, also limited to 4 µV)
+and a delayed reference (`lref`). The diagnostic compares `lneg` and `lpos`
+with `lref`. A single valid transition in any delayed history can give a
+wider interval. The `long_removed` field reports the nominal signed shift
+minus the delayed signed shift. Its sign alone cannot tell whether the
+magnitude decreased. A persistent shift still contributes in full to R7.
 
 ## Refusals
 
