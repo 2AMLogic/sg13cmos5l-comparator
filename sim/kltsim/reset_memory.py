@@ -33,17 +33,19 @@ each one measured.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
+import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
-sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from harness import dut as dut_mod  # noqa: E402
+from harness import dut as dut_mod
 
+REPO = dut_mod.REPO_ROOT
 EXPERIMENT = REPO / "sim" / "reset-memory"
 
 PROCESSES = ["tt", "ff", "ss", "sf", "fs"]
@@ -337,6 +339,8 @@ def measurement_cards(histories: list[str]) -> list[dict]:
             add(f"{n}_do_s1", f"find v(do{n}) at={t(s1 + CAPTURE)}", "V")
             add(f"{n}_dob_s1", f"find v(dob{n}) at={t(s1 + CAPTURE)}", "V")
             add(f"{n}_d_s1", f"find v(d{n}) at={t(s1)}", "V")
+            add(f"{n}_vp_s1", f"find v({n}p) at={t(s1)}", "V")
+            add(f"{n}_vn_s1", f"find v({n}n) at={t(s1)}", "V")
             add(f"{n}_tres", f"when v(sep{n})=0.5 rise=1 td={t(t0)}", "s", unreached=True)
             add(f"{n}_cal_max", f"max v(cal{tag}) from={t(t0 - STILL)} to={t(t0 + HIGH)}", "V")
             for pin in "pn":
@@ -345,6 +349,8 @@ def measurement_cards(histories: list[str]) -> list[dict]:
                         f"from={t(t0 - STILL)} to={t(t0 + HIGH)}", "V")
             if cfg["s2"]:
                 add(f"{n}_d_s2", f"find v(d{n}) at={t(s2)}", "V")
+                add(f"{n}_vp_s2", f"find v({n}p) at={t(s2)}", "V")
+                add(f"{n}_vn_s2", f"find v({n}n) at={t(s2)}", "V")
                 add(f"{n}_lp_pre_s2", f"find {lp} at={t(s2)}", "V")
                 add(f"{n}_ln_pre_s2", f"find {ln} at={t(s2)}", "V")
                 add(f"{n}_do_pre_s2", f"find v(do{n}) at={t(s2)}", "V")
@@ -442,21 +448,37 @@ def local_probe(request: dict, process: str, vdd: float, temp: float,
 HOSTS = {"memory": 5, "long": 6}
 
 
+@contextmanager
+def ungraded_campaign(campaign: Path):
+    """Serialize input changes with grading, from the first read through publication."""
+    fd = os.open(campaign, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise SystemExit(f"{campaign} is busy. Retry when the current operation finishes.") from exc
+        results = campaign / "results.json"
+        if results.exists() or results.is_symlink():
+            raise SystemExit(f"{results} exists. Use a new campaign directory.")
+        yield
+    finally:
+        os.close(fd)
+
+
 def build(outdir: Path, probe: tuple | None = None, pilot: bool = False) -> int:
-    if (outdir / "results.json").exists():
-        raise SystemExit(f"{outdir} is already graded. Build in a new campaign directory.")
     outdir.mkdir(parents=True, exist_ok=True)
-    dut = dut_mod.load()
-    for name, histories in RUNS.items():
-        (outdir / f"{name}.body.spice").write_text(body_for(name, histories, dut))
-        request = request_for(name, histories, HOSTS[name])
-        if probe:
-            request = local_probe(request, *probe)
-        if pilot:
-            request["corners"] = unit_list(PILOT_UNITS)
-            request["remote"] = {"hosts": 1}
-        (outdir / f"{name}.request.json").write_text(json.dumps(request, indent=2) + "\n")
-        print(outdir / f"{name}.request.json")
+    with ungraded_campaign(outdir):
+        dut = dut_mod.load()
+        for name, histories in RUNS.items():
+            (outdir / f"{name}.body.spice").write_text(body_for(name, histories, dut))
+            request = request_for(name, histories, HOSTS[name])
+            if probe:
+                request = local_probe(request, *probe)
+            if pilot:
+                request["corners"] = unit_list(PILOT_UNITS)
+                request["remote"] = {"hosts": 1}
+            (outdir / f"{name}.request.json").write_text(json.dumps(request, indent=2) + "\n")
+            print(outdir / f"{name}.request.json")
     return 0
 
 
@@ -471,6 +493,14 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "grade":
         from kltsim import reset_memory_grade
         return reset_memory_grade.grade(Path(argv[1]).resolve())
+    if len(argv) == 2 and argv[0] == "check-resume":
+        from kltsim import reset_memory_evidence
+        try:
+            summary = json.load(sys.stdin)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"Cannot read the batch set summary ({exc})") from exc
+        reset_memory_evidence.check_resume(Path(argv[1]), summary)
+        return 0
     if len(argv) == 3 and argv[0] == "reduce":
         from kltsim import reset_memory_grade
         print(reset_memory_grade.reduce_envelope(Path(argv[1]), Path(argv[2])))

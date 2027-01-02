@@ -191,7 +191,8 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
     times = [p["resolve_ns"] - (rm.times(h, 0 if p["arm"][-2] == "f" else 1)["t0"])
              for _, h, p in probes if p["resolve_ns"] is not None]
     add(f"- {len(probes)} probes had complete measurements. {len(failed)} failed a qualification check "
-        "(initialisation, preceding pin level and decision, both outputs holding the "
+        "(initialisation, pin differential, common mode and rail limits at S1 and each "
+        "active S2, preceding decision, both outputs holding the "
         "decision and both latch nodes reset before each subsequent rise, sources still, "
         "pins). The checks are those "
         "of DR-0007, read from each probe's own waveforms.")

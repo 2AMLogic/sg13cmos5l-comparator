@@ -14,8 +14,8 @@
 
 **Correction, 2027-01-02.** The [first campaign's bounds are withdrawn at
 all 270 units](../../sim/reset-memory/records/20270101-214757-67a5bf3-correction.md).
-It lacked part of the evidence for a fresh decision and used the nominal
-repeat in place of the delayed reference. The definitions below include
+It lacked the pin common mode at S1 and S2, part of the evidence for a
+fresh decision and the delayed reference. The definitions below include
 the corrected checks. The first version of this record preceded the run.
 [The consumer's answer](#the-consumers-answer) recounts the changes made
 during that run, before the omissions were found in review.
@@ -88,9 +88,11 @@ source sizes.
   ramp, the source stands still. Each run records the largest `cal` and the
   span of each source over that window, for the preceding and the probed
   strobe.
-- **Read (asked, point 3; confirmed).** The level of a probe is `vinp − vinn`
-  at its own pins at `t0`, the start of the probed rising ramp. The programmed
-  number is not used. Probes are ordered by this reading.
+- **Read (asked, point 3, confirmed).** Record both pin voltages and their
+  differential at the start of every rising ramp. S1 and each active S2
+  use those readings to verify full overdrive at the requested common mode.
+  Order the probes by `vinp − vinn` at their own pins at `t0`, the start of
+  the probed rising ramp.
 - **What this excludes.** Every probe's pins are set again before `t0`, in
   every history. Charge that the preceding strobe leaves on the source is
   therefore not in R7. R6 counts it, and R8 adds the two.
@@ -192,8 +194,23 @@ history at that point.
 | Preceding decision (negative, positive) | `vinp − vinn` at the start of S2's ramp within ±2 % of ±`V_FO`. At S2's capture the latch nodes and both outputs show a decision of that sign |
 | Outputs hold | Both outputs show S1's decision before S2 when present. At `t0` both show S2's decision, or S1's in the reference |
 | Sources still | `cal` is zero, and the largest and smallest value of each source agree as printed, from 1.0 ns before the ramp to the start of the falling ramp, for S2 and for S3. "As printed" is defined below |
-| Pins | Each pin within 1 mV of the common mode at `t0` |
+| Pins | At S1 and each active S2 the mean of the two pins is within 1 mV of `V_CM` and each pin is within the rails as defined below. At `t0` each pin is within 1 mV of `V_CM` |
 | Reset | `lp` and `ln` ≥ 90 % of supply before S2 when present and at `t0` |
+
+**Pin tolerances.** The [consumer][note] asks for the actual levels at
+every rise. An equal shift of both pins leaves the differential unchanged.
+The 1 mV limit on their mean at S1 and S2 extends the common-mode tolerance
+at `t0` to the conditioning strobes. Keep the 2 % differential check and
+require the difference of the two printed voltages to agree with the direct
+differential reading within the sum of one last printed digit per reading.
+
+The full-overdrive formula places one pin on ground or `VDD` at four of
+the nine supply and common-mode pairs. The 1 mV tolerance cannot extend
+the rail range. Each printed pin voltage must be between −1 nV and
+`VDD` + 1 nV. This numerical allowance is ten times the deck's `vntol`
+and accommodates small residuals at ground. At the upper rail the
+six-digit printout resolves only 10 µV. These checks apply to the readings
+at the rise and say nothing about excursions between readings.
 
 **What the source check can show.** The simulator prints a measured value to
 six digits. Two extremes agree when they differ by no more than 1 nV plus 1.5
@@ -359,7 +376,7 @@ were therefore not seen before the graded run.
 The table describes the original grader at `b8f7246`. The campaign used the
 decks built from `67a5bf3`. The grader changed after 162 `memory` units and
 135 `long` units had been read on a scratch copy. The initial interpretation
-missed two requirements in the consumer's note. The correction above
+missed checks in the consumer's note. The correction above
 supersedes the historical counts and requires new measurements.
 
 | Point | Asked | Consumer's answer | Taken as | Units moved |

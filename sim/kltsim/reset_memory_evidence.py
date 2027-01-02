@@ -43,7 +43,8 @@ def batch_jobs(campaign: Path, run: str, remote: dict) -> dict[str, dict]:
     return jobs
 
 
-def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelope: dict) -> list[str]:
+def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelope: dict,
+                   *, require_complete: bool = False) -> list[str]:
     """Tie each successful corner to its exact axes and a stamped worker."""
     env = envelope.get("environment") or {}
     if env.get("netlist_sha256") != digest:
@@ -59,11 +60,23 @@ def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelop
     # reports describe the whole run here, while --collect-partial includes
     # unlaunched corners as placeholders in corner_count.
     remaining = requested_corners(request)
+    count = len(remaining)
     remote = env.get("remote") or {}
     summary = remote.get("run") or {}
-    if (summary.get("total_units", envelope.get("corner_count")) != len(remaining)
+    if (summary.get("total_units", envelope.get("corner_count")) != count
             or summary.get("declared_hosts", rm.HOSTS[run]) != rm.HOSTS[run]):
         raise SystemExit(f"{run}: batch run does not match the requested grid")
+    corners = envelope.get("corners") or []
+    # Grading can withhold individual missing units. A successful resume
+    # must account for every one, including shards collected on earlier passes.
+    if require_complete and (
+            envelope.get("status") != "pass" or envelope.get("corner_count") != count
+            or envelope.get("passed") != count or len(corners) != count
+            or any(envelope.get(k) for k in ("failed", "errored", "inconclusive"))
+            or remote.get("unfinished_shards") or summary.get("complete") is not True
+            or summary.get("completed_units") != count
+            or any(c.get("status") != "pass" or c.get("engine_exit_code") != 0 for c in corners)):
+        raise SystemExit(f"{run}: incomplete batch report, expected {count} successful corners")
     jobs = batch_jobs(campaign, run, remote)
     pin = json.loads((rm.REPO / "sim" / "pdk.json").read_text())
     stamp = {"variant": pin["pdk"], "stamp_text": f"store:{pin['revision']}",
@@ -71,7 +84,7 @@ def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelop
              "stamp_scheme": "store-version-sha256", "stamp_scope": "executed"}
     assigned = {}
     cards = {card["name"] for card in request["measurements"]}
-    for corner in envelope.get("corners", []):
+    for corner in corners:
         try:
             key = unit_key(corner)
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
@@ -104,16 +117,41 @@ def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelop
     return list(assigned)
 
 
-def validate(campaign: Path, run: str, envelope: dict) -> list[str]:
-    """A body or measurement identity alone cannot distinguish a pilot."""
-    histories = rm.RUNS[run]
+def campaign_inputs(campaign: Path, run: str) -> tuple[dict, bytes]:
     try:
         request = json.loads((campaign / f"{run}.request.json").read_text())
         body = (campaign / f"{run}.body.spice").read_bytes()
     except (OSError, ValueError) as exc:
         raise SystemExit(f"{run}: cannot read campaign inputs ({exc})") from exc
+    return request, body
+
+
+def validate(campaign: Path, run: str, envelope: dict) -> list[str]:
+    """A body or measurement identity alone cannot distinguish a pilot."""
+    histories = rm.RUNS[run]
+    request, body = campaign_inputs(campaign, run)
     if request != rm.request_for(run, histories, rm.HOSTS[run]):
         raise SystemExit(f"{run}: request does not match the production batch bench")
     if body != rm.body_for(run, histories, rm.dut_mod.load()).encode():
         raise SystemExit(f"{run}: netlist does not match the bench and bound DUT")
     return check_envelope(campaign, run, request, hashlib.sha256(body).hexdigest(), envelope)
+
+
+def check_resume(campaign: Path, summary: dict) -> None:
+    """Require this invocation and both on-disk reports to show completion."""
+    members = summary.get("requests") or []
+    expected = {(f"{run}.request.json", f"artifacts/{run}/report.json") for run in rm.RUNS}
+    if (summary.get("status") != "pass" or len(members) != len(expected)
+            or {(m.get("request"), m.get("report")) for m in members} != expected
+            or any(m.get("status") != "pass" or m.get("exit_code") != 0 for m in members)):
+        raise SystemExit("Resume did not complete both requests")
+
+    for run in rm.RUNS:
+        request, body = campaign_inputs(campaign, run)
+        report = campaign / "artifacts" / run / "report.json"
+        try:
+            envelope = json.loads(report.read_bytes())
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"{run}: cannot verify resume ({exc})") from exc
+        check_envelope(campaign, run, request, hashlib.sha256(body).hexdigest(), envelope,
+                       require_complete=True)

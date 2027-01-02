@@ -24,7 +24,8 @@ UV = 1e6
 HIGH_FRACTION, LOW_FRACTION = 0.9, 0.1
 PIN_TOLERANCE = 0.02            # conditioning and initialising pin level
 STILL_V = 1e-9 + 1e-15          # a held source may move by this much
-PIN_CM_V = 1e-3                 # each pin from the common mode at t0
+PIN_CM_V = 1e-3                 # pin mean at S1/S2, each pin at t0
+RAIL_TOL_V = 1e-9               # numerical slack for a pin targeted at a rail
 RESOLUTION_UV = rm.MAX_WIDTH_UV
 MEAS_DIGITS = 1e-5              # relative resolution of a printed .meas value
 CLOCK_NS = 0.002                # measured clock times from their nominal values
@@ -111,18 +112,28 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
     cfg, bad = rm.HISTORIES[history], []
 
     required = ["d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_t0", "dob_t0",
-                "lp_s1", "ln_s1", "do_s1", "dob_s1", "d_s1",
+                "lp_s1", "ln_s1", "do_s1", "dob_s1", "d_s1", "vp_s1", "vn_s1",
                 "lp_cap", "ln_cap", "do_cap", "dob_cap", "do_hold", "dob_hold",
                 "cal_max", "sp_max", "sp_min", "sn_max", "sn_min"]
     if cfg["s2"]:
         required += ["lp_pre_s2", "ln_pre_s2", "do_pre_s2", "dob_pre_s2",
-                     "d_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
+                     "d_s2", "vp_s2", "vn_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
                      "sp_s2_max", "sp_s2_min", "sn_s2_max", "sn_s2_min"]
     missing = [f"{name} missing or non-finite" for name in required if not finite(arm.get(name))]
     if missing:
         return missing
-    if abs(arm["d_s1"] + vfo) > PIN_TOLERANCE * vfo:
-        bad.append("initialising pin level outside 2 % of -V_FO")
+    for stage, sign, label in (("s1", -1, "initialising"), ("s2", cfg["s2"], "preceding")):
+        if not sign:
+            continue  # no S2 rise in a reference history
+        vp, vn, diff = (arm[f"{node}_{stage}"] for node in ("vp", "vn", "d"))
+        if abs(diff - sign * vfo) > PIN_TOLERANCE * vfo:
+            bad.append(f"{label} pin level outside 2 % of the signed full overdrive")
+        if abs(vp - vn - diff) > sum(printed_step(v) for v in (vp, vn, diff)):
+            bad.append(f"{stage.upper()} pin readings disagree with the differential")
+        if abs((vp + vn) / 2 - vcm) > PIN_CM_V + 1e-15:
+            bad.append(f"{stage.upper()} pin common mode more than 1 mV from target")
+        if min(vp, vn) < -RAIL_TOL_V or max(vp, vn) > vdd + RAIL_TOL_V:
+            bad.append(f"{stage.upper()} pin outside the supply rails")
     if not at_rails(arm, "s1", vdd, False):
         bad.append("initialising decision did not leave dout low with matching latch nodes")
     if not at_rails(arm, "t0", vdd, cfg["s2"] > 0, outputs_only=True):
@@ -140,8 +151,6 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
             bad.append("latch nodes not reset before S2")
         if not at_rails(arm, "pre_s2", vdd, False, outputs_only=True):
             bad.append("outputs did not hold the initialising decision before S2")
-        if abs(arm["d_s2"] - cfg["s2"] * vfo) > PIN_TOLERANCE * vfo:
-            bad.append("preceding pin level outside 2 % of the full overdrive")
         if not at_rails(arm, "s2", vdd, cfg["s2"] > 0):
             bad.append("preceding decision missing or of the wrong sign")
         if arm["cal_s2_max"] != 0:
@@ -275,15 +284,18 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
 
 # ---- envelopes --------------------------------------------------------------
 
-def load_envelope(campaign: Path, run: str) -> dict | None:
-    if (campaign / f"{run}.envelope.json").exists() and (campaign / f"{run}.envelope.json.gz").exists():
+def load_envelope(campaign: Path, run: str) -> tuple[dict | None, str | None]:
+    """Parse and hash one snapshot. The digest covers the bytes as stored."""
+    candidates = (campaign / f"{run}.envelope.json", campaign / f"{run}.envelope.json.gz")
+    paths = [path for path in candidates if path.exists()]
+    if len(paths) > 1:
         raise SystemExit(f"{run}: keep only one envelope, full or reduced")
-    for name, opener in ((f"{run}.envelope.json", open), (f"{run}.envelope.json.gz", gzip.open)):
-        path = campaign / name
-        if path.exists():
-            with opener(path, "rt") as handle:
-                return json.load(handle)
-    return None
+    if not paths:
+        return None, None
+    path = paths[0]
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    return json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw), digest
 
 
 def reduce_envelope(source: Path, target: Path) -> str:
@@ -308,9 +320,15 @@ def reduce_envelope(source: Path, target: Path) -> str:
                             "dropped": ["coverage", "measurements",
                                         "corners[].artifacts",
                                         "corners[].measurements[] fields other than name, status and value"]}
-    with open(target, "wb") as raw_out, gzip.GzipFile(
-            filename="", fileobj=raw_out, mode="wb", compresslevel=9, mtime=0) as handle:
-        handle.write(json.dumps(keep, separators=(",", ":")).encode())
+    # Stage the complete gzip beside its destination. Only the rename needs
+    # the campaign lock, so independent reports can be compressed in parallel.
+    with TemporaryDirectory(dir=target.parent) as directory:
+        staged = Path(directory) / target.name
+        with staged.open("wb") as raw_out, gzip.GzipFile(
+                filename="", fileobj=raw_out, mode="wb", compresslevel=9, mtime=0) as handle:
+            handle.write(json.dumps(keep, separators=(",", ":")).encode())
+        with rm.ungraded_campaign(target.parent):
+            staged.replace(target)
     return digest
 
 
@@ -409,11 +427,6 @@ def evaluate(campaign: Path, envelopes: dict) -> dict:
         "campaign": campaign.name,
         "max_width_uv": rm.MAX_WIDTH_UV,
         "resolution_uv": RESOLUTION_UV,
-        "envelope_sha256": {
-            run: next((hashlib.sha256(p.read_bytes()).hexdigest()
-                       for p in (campaign / f"{run}.envelope.json",
-                                 campaign / f"{run}.envelope.json.gz") if p.exists()), None)
-            for run in rm.RUNS},
         "units": results,
     }
 
@@ -440,15 +453,18 @@ def grade(campaign: Path) -> int:
 
     results = campaign / "results.json"
     record = rm.EXPERIMENT / "records" / f"{campaign.name}.md"
-    for path in (results, record):
-        if path.exists() or path.is_symlink():
-            raise SystemExit(f"{path} exists. Grade a new campaign.")
-    envelopes = {run: load_envelope(campaign, run) for run in rm.RUNS}
-    out = evaluate(campaign, envelopes)
-    markdown = reset_memory_record.render(campaign, envelopes, out)
-    try:
-        publish(results, json.dumps(out, indent=1, allow_nan=False) + "\n", record, markdown)
-    except FileExistsError as exc:
-        raise SystemExit(f"Grade refused, destination already exists ({exc})") from exc
+    with rm.ungraded_campaign(campaign):
+        if record.exists() or record.is_symlink():
+            raise SystemExit(f"{record} exists. Grade a new campaign.")
+        envelopes, digests = {}, {}
+        for run in rm.RUNS:
+            envelopes[run], digests[run] = load_envelope(campaign, run)
+        out = evaluate(campaign, envelopes)
+        out["envelope_sha256"] = digests
+        markdown = reset_memory_record.render(campaign, envelopes, out)
+        try:
+            publish(results, json.dumps(out, indent=1, allow_nan=False) + "\n", record, markdown)
+        except FileExistsError as exc:
+            raise SystemExit(f"Grade refused, destination already exists ({exc})") from exc
     print(record)
     return 0

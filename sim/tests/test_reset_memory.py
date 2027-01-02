@@ -3,42 +3,50 @@
 Run from the repo root:  python3 -m unittest discover -s sim/tests
 """
 
+import gzip
 import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kltsim import reset_memory as rm  # noqa: E402
-from kltsim import reset_memory_evidence as evidence  # noqa: E402
-from kltsim import reset_memory_grade as grade  # noqa: E402
+from kltsim import reset_memory as rm
+from kltsim import reset_memory_evidence as evidence
+from kltsim import reset_memory_grade as grade
 
+REPO = rm.REPO
 VDD, VCM = 1.2, 0.6
 VFO = rm.full_overdrive(VDD, VCM)
+
+
+def pin_readings(stage, differential, vcm=VCM):
+    return {f"d_{stage}": differential, f"vp_{stage}": vcm + differential / 2,
+            f"vn_{stage}": vcm - differential / 2}
 
 
 def arm(level_uv, decision, s2=0):
     """Measurements of one qualifying probe that decides as named."""
     rails = {"high": (VDD, 0.0), "low": (0.0, VDD), "unresolved": (0.6, 0.55)}[decision]
     # before the probed strobe the outputs hold S1's decision, or S2's where there is one
-    out = {"d_t0": level_uv * 1e-6, "prog": level_uv * 1e-6, "vp_t0": VCM, "vn_t0": VCM,
+    out = {**pin_readings("t0", level_uv * 1e-6), "prog": level_uv * 1e-6,
            "lp_t0": VDD, "ln_t0": VDD, "do_t0": VDD if s2 > 0 else 0.0,
            "dob_t0": 0.0 if s2 > 0 else VDD,
            "lp_s1": 0.0, "ln_s1": VDD, "do_s1": 0.0, "dob_s1": VDD,
-           "d_s1": -VFO, "cal_max": 0.0, "sp_max": VCM, "sp_min": VCM, "sn_max": VCM,
+           **pin_readings("s1", -VFO), "cal_max": 0.0, "sp_max": VCM, "sp_min": VCM, "sn_max": VCM,
            "sn_min": VCM, "lp_cap": rails[0], "ln_cap": rails[1], "do_cap": rails[0],
            "dob_cap": rails[1], "do_hold": rails[0], "dob_hold": rails[1], "tres": 1e-9}
     if s2:
         up, down = (VDD, 0.0) if s2 > 0 else (0.0, VDD)
         out.update({"lp_pre_s2": VDD, "ln_pre_s2": VDD, "do_pre_s2": 0.0, "dob_pre_s2": VDD,
-                    "d_s2": s2 * VFO, "lp_s2": up, "ln_s2": down, "do_s2": up, "dob_s2": down,
+                    **pin_readings("s2", s2 * VFO), "lp_s2": up, "ln_s2": down,
+                    "do_s2": up, "dob_s2": down,
                     "cal_s2_max": 0.0, "sp_s2_max": VCM, "sp_s2_min": VCM,
                     "sn_s2_max": VCM, "sn_s2_min": VCM})
     return out
@@ -144,6 +152,32 @@ class ChangeTest(unittest.TestCase):
 
 
 class DecisionTest(unittest.TestCase):
+    def test_pin_checks_allow_rounding_and_the_common_mode_boundary(self):
+        probe = arm(1, "high", s2=1)
+        for stage, sign in (("s1", -1), ("s2", 1)):
+            pins = pin_readings(stage, sign * VFO, VCM + grade.PIN_CM_V)
+            probe.update(pins)
+            self.assertEqual(grade.arm_checks(probe, "pos", VDD, VFO, VCM), [])
+            probe.update({k: float(f"{v:.6g}") for k, v in pin_readings(stage, sign * VFO).items()})
+            self.assertEqual(grade.arm_checks(probe, "pos", VDD, VFO, VCM), [])
+
+    def test_conditioning_levels_at_both_rails(self):
+        for vcm, shift in ((0.5, -1e-6), (0.7, 1e-6)):
+            vfo = rm.full_overdrive(VDD, vcm)
+            for name, sign in (("pos", 1), ("neg", -1)):
+                probe = arm(1, "high", s2=sign)
+                probe.update(pin_readings("t0", 1e-6, vcm))
+                probe.update(pin_readings("s1", -vfo, vcm))
+                probe.update(pin_readings("s2", sign * vfo, vcm))
+                self.assertEqual(grade.arm_checks(probe, name, VDD, vfo, vcm), [])
+                for stage in ("s1", "s2"):
+                    with self.subTest(vcm=vcm, name=name, stage=stage):
+                        moved = dict(probe)
+                        for pin in ("vp", "vn"):
+                            moved[f"{pin}_{stage}"] += shift
+                        bad = grade.arm_checks(moved, name, VDD, vfo, vcm)
+                        self.assertEqual(bad, [f"{stage.upper()} pin outside the supply rails"])
+
     def test_decision_needs_latch_and_outputs(self):
         self.assertEqual(grade.decide(arm(1, "high"), VDD), "high")
         self.assertEqual(grade.decide(arm(1, "low"), VDD), "low")
@@ -154,6 +188,7 @@ class DecisionTest(unittest.TestCase):
     def test_checks_name_the_failure(self):
         cases = {
             "initialising pin level": {"d_s1": -0.9 * VFO},
+            "pin readings disagree": {"vp_s1": VCM, "vn_s1": VCM},
             "did not leave dout low": {"do_s1": VDD},
             "trim on": {"cal_max": 1.0},
             "source moved": {"sp_max": VCM + 2e-6},   # two units of the sixth digit
@@ -365,6 +400,21 @@ class EnvelopeTest(unittest.TestCase):
         graded, why = grade.grade_run("memory", self.corner(), self.UNIT)
         self.assertIsNone(why)
         self.assertEqual(sorted(graded), sorted(rm.RUNS["memory"]))
+        self.assertTrue(all(h["valid"] for h in graded.values()))
+
+    def test_common_shift_with_correct_overdrive_withholds_the_unit(self):
+        repeat, _ = grade.grade_run("long", {"status": "pass", "exit": 0,
+                                             "values": run_values("long")}, self.UNIT)
+        for probe, stage in (("refb1", "s1"), ("posf0", "s2"), ("negb2", "s2")):
+            with self.subTest(probe=probe, stage=stage):
+                corner = self.corner()
+                for pin in ("vp", "vn"):
+                    corner["values"][f"{probe}_{pin}_{stage}"] += 0.00591
+                memory, why = grade.grade_run("memory", corner, self.UNIT)
+                self.assertIsNone(why)
+                unit = grade.grade_unit(memory, repeat)
+                self.assertIsNone(unit["U_uv"])
+                self.assertIn(f"{probe}: {stage.upper()} pin common mode", unit["withheld"][0])
 
     def test_wrong_corner_or_missing_unit_has_a_reason(self):
         for edit, reason in (({"vdd_meas": 1.08}, "corner not applied"),
@@ -389,6 +439,7 @@ class EnvelopeTest(unittest.TestCase):
 
     def test_bad_readings_are_missing_evidence_not_unresolved_probes(self):
         for name in ("refb1_lp_cap", "refb2_dob_hold", "negb1_ln_pre_s2", "disf1_ln_s1",
+                     "refb1_vp_s1", "posf0_vn_s2",
                      "posb2_dob_t0", "vfo", "temp_meas", "ckpos1_low", "ref_est_min"):
             for bad in (None, float("nan"), float("inf"), float("-inf"), False, "0", "absent"):
                 with self.subTest(measurement=name, bad=bad):
@@ -443,7 +494,8 @@ class EnvelopeTest(unittest.TestCase):
             source.write_text(json.dumps(full))
             digest = grade.reduce_envelope(source, target)
             self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
-            reduced = grade.load_envelope(Path(tmp), "memory")
+            reduced, stored_digest = grade.load_envelope(Path(tmp), "memory")
+            self.assertEqual(stored_digest, hashlib.sha256(target.read_bytes()).hexdigest())
             again = Path(tmp) / "again.gz"
             grade.reduce_envelope(source, again)
             self.assertEqual(target.read_bytes(), again.read_bytes())
@@ -518,6 +570,60 @@ class CampaignTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "exists"):
             grade.grade(self.campaign)
         self.assertEqual(before, (self.results.read_bytes(), self.record.read_bytes()))
+
+    def test_reduction_cannot_swap_the_evidence_under_a_grade(self):
+        source = self.campaign / "report.json"
+        memory = self.campaign / "memory.envelope.json.gz"
+        long = self.campaign / "long.envelope.json"
+        source.write_text(json.dumps(self.reports["memory"]))
+        grade.reduce_envelope(source, memory)
+        long.write_text(json.dumps(self.reports["long"]))
+        expected = {run: hashlib.sha256(path.read_bytes()).hexdigest()
+                    for run, path in (("memory", memory), ("long", long))}
+        self.reports["memory"]["corners"][0].update(status="error", engine_exit_code=4)
+        source.write_text(json.dumps(self.reports["memory"]))
+        load = grade.load_envelope
+
+        def race(campaign, run):
+            snapshot = load(campaign, run)
+            if run == "memory":
+                with self.assertRaisesRegex(SystemExit, "busy"):
+                    grade.reduce_envelope(source, memory)
+            return snapshot
+
+        with mock.patch.object(grade, "load_envelope", race), mock.patch("builtins.print"):
+            self.assertEqual(grade.grade(self.campaign), 0)
+        result = json.loads(self.results.read_text())
+        self.assertEqual(result["units"][self.KEY]["U_uv"], 1.0)
+        self.assertEqual(result["envelope_sha256"], expected)
+        for digest in expected.values():
+            self.assertIn(digest, self.record.read_text())
+        with self.assertRaisesRegex(SystemExit, "results.json exists"):
+            grade.reduce_envelope(source, memory)
+        self.assertEqual(hashlib.sha256(memory.read_bytes()).hexdigest(), expected["memory"])
+
+    def test_digest_and_measurements_share_one_read_of_each_envelope(self):
+        self.write_reports()
+        full = self.campaign / "memory.envelope.json"
+        reduced = self.campaign / "long.envelope.json.gz"
+        grade.reduce_envelope(self.campaign / "long.envelope.json", reduced)
+        (self.campaign / "long.envelope.json").unlink()
+        expected = {full: full.read_bytes(), reduced: reduced.read_bytes()}
+        read = Path.read_bytes
+        seen = set()
+
+        def read_once(path):
+            if path in expected:
+                self.assertNotIn(path, seen)
+                seen.add(path)
+            return read(path)
+
+        with mock.patch.object(Path, "read_bytes", read_once), mock.patch("builtins.print"):
+            grade.grade(self.campaign)
+        self.assertEqual(seen, set(expected))
+        self.assertEqual(json.loads(self.results.read_text())["envelope_sha256"],
+                         {p.name.split(".")[0]: hashlib.sha256(b).hexdigest()
+                          for p, b in expected.items()})
 
     def test_either_existing_output_blocks_publication(self):
         self.record.parent.mkdir()
@@ -621,6 +727,94 @@ class CampaignTest(unittest.TestCase):
                 self.assertIn("absent", next(iter(results.values()))["withheld"][0])
 
 
+class ResumeTest(unittest.TestCase):
+    """Run the real wrapper with a scratch PDK tree and a stub batch client."""
+
+    archive = rm.EXPERIMENT / "campaigns" / "20270101-214757-67a5bf3"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.log = self.root / "resume.log"
+        pin = json.loads((REPO / "sim" / "pdk.json").read_text())
+        (self.root / pin["pdk"] / "libs.tech/ngspice").mkdir(parents=True)
+        (self.root / pin["sibling"] / "libs.tech/ngspice/models").mkdir(parents=True)
+        (self.root / ".pdk-revision").write_text(pin["revision"])
+        self.client = self.root / "klt"
+        self.client.write_text('#!/bin/bash\necho "$SUMMARY"\nexit "$STATUS"\n')
+        self.client.chmod(0o755)
+        self.summary = {"status": "pass", "requests": [
+            {"request": f"{run}.request.json", "report": f"artifacts/{run}/report.json",
+             "status": "pass", "exit_code": 0}
+            for run in rm.RUNS]}
+
+    def reports(self, partial=()):
+        for run in rm.RUNS:
+            for suffix in (".request.json", ".body.spice"):
+                name = run + suffix
+                (self.root / name).symlink_to(self.archive / name)
+            target = self.root / "artifacts" / run
+            target.mkdir(parents=True)
+            history = "batch-run-history.json"
+            (target / history).symlink_to(self.archive / "artifacts" / run / history)
+            source = self.archive / "partial" if run in partial else self.archive
+            with gzip.open(source / f"{run}.envelope.json.gz") as envelope:
+                (target / "report.json").write_bytes(envelope.read())
+
+    def resume(self, status=0):
+        env = dict(os.environ, PDK_ROOT=str(self.root), PATH=f"{self.root}:{os.environ['PATH']}",
+                   STATUS=str(status), SUMMARY=json.dumps(self.summary))
+        return subprocess.run([rm.EXPERIMENT / "resume-until-done.sh", self.root, "+1 minute"],
+                              env=env, text=True, capture_output=True, check=False, timeout=10)
+
+    def test_environment_refusal_stops_before_the_client(self):
+        (self.root / ".pdk-revision").write_text("wrong")
+        result = self.resume()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PDK_REVISION_MISMATCH", result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_failed_client_propagates_its_exit_despite_stale_reports(self):
+        self.reports(partial=rm.RUNS)
+        self.assertEqual(self.resume(status=4).returncode, 4)
+        log = self.log.read_text()
+        self.assertIn("resume exit 4", log)
+        self.assertNotIn("resume exit 0", log)
+        self.assertNotIn("both requests complete", log)
+
+    def test_only_a_capacity_refusal_retries(self):
+        self.reports()
+        sleep = self.root / "sleep"
+        sleep.write_text("#!/bin/bash\ntouch retried\n")
+        sleep.chmod(0o755)
+        self.client.write_text("""#!/bin/bash
+if [[ ! -f retried ]]; then
+  echo '{"status":"error","refused_codes":["batch_no_capacity"]}'
+  exit 4
+fi
+echo "$SUMMARY"
+""")
+        self.assertEqual(self.resume().returncode, 0, self.log.read_text())
+        self.assertEqual(re.findall("resume exit ([0-9]+)", self.log.read_text()), ["4", "0"])
+
+    def test_even_a_successful_client_cannot_accept_a_partial_second_report(self):
+        self.reports(partial=("long",))
+        self.assertNotEqual(self.resume().returncode, 0)
+        self.assertIn("long: incomplete batch report", self.log.read_text())
+        self.assertNotIn("both requests complete", self.log.read_text())
+
+    def test_both_requests_must_have_completed_in_the_current_set(self):
+        self.reports()
+        with mock.patch.dict(self.summary, requests=self.summary["requests"][:1]):
+            self.assertNotEqual(self.resume().returncode, 0)
+        with mock.patch.dict(self.summary["requests"][1], report="artifacts/memory/report.json"):
+            self.assertNotEqual(self.resume().returncode, 0)
+        self.assertNotIn("both requests complete", self.log.read_text())
+        self.assertEqual(self.resume().returncode, 0, self.log.read_text())
+        self.assertIn("both requests complete", self.log.read_text())
+
+
 class ArchivedCampaignTest(unittest.TestCase):
     def test_withdrawal_covers_every_saved_corner_including_resumed_jobs(self):
         campaign = rm.EXPERIMENT / "campaigns" / "20270101-214757-67a5bf3"
@@ -630,7 +824,8 @@ class ArchivedCampaignTest(unittest.TestCase):
         keys = {grade.unit_key(*u) for u in grade.units()}
         self.assertEqual(set(correction["units"]), keys)
         for run, count in (("memory", 10), ("long", 9)):
-            env = grade.load_envelope(campaign, run)
+            env, digest_on_disk = grade.load_envelope(campaign, run)
+            self.assertEqual(digest_on_disk, correction["envelope_sha256"][run])
             req = json.loads((campaign / f"{run}.request.json").read_text())
             body = (campaign / f"{run}.body.spice").read_bytes()
             digest = hashlib.sha256(body).hexdigest()
@@ -645,7 +840,8 @@ class ArchivedCampaignTest(unittest.TestCase):
                 key = grade.unit_key(*unit)
                 histories, reason = grade.grade_run(run, values[key], unit)
                 self.assertIsNone(histories)
-                for missing in ("refb1_lp_s1", "refb1_ln_s1", "refb1_dob_t0",
+                for missing in ("refb1_lp_s1", "refb1_ln_s1", "refb1_dob_t0", "refb1_vp_s1",
+                                "posf0_vn_s2" if run == "memory" else "lposf0_vn_s2",
                                 "negb1_lp_pre_s2" if run == "memory" else "lrefb1_d_t0"):
                     self.assertIn(missing, reason)
                 row = correction["units"][key]
@@ -665,6 +861,14 @@ class DeckTest(unittest.TestCase):
                 for arm_spec in rm.arms(h):
                     name = arm_spec["name"]
                     tm = rm.times(h, arm_spec["group"])
+                    for stage in ("s1", "s2", "t0"):
+                        for pin in "pn":
+                            card = f"{name}_v{pin}_{stage}"
+                            if stage == "s2" and not rm.HISTORIES[h]["s2"]:
+                                self.assertNotIn(card, lines)
+                            else:
+                                self.assertEqual(lines[card], f".meas tran {card} find v({name}{pin}) "
+                                                 f"at={rm.t(tm[stage])}")
                     nodes = {"lp": f"x{name}.x1.lp", "ln": f"x{name}.x1.ln",
                              "do": f"do{name}", "dob": f"dob{name}"}
                     samples = {"s1": tm["s1"] + rm.CAPTURE, "t0": tm["t0"],

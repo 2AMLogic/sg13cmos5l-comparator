@@ -339,8 +339,11 @@ Mismatch is off in all of these runs. None of them is an offset result.
 **All 270 units of the first campaign are withheld.** See the
 [correction](reset-memory/records/20270101-214757-67a5bf3-correction.md)
 and [corrected results](reset-memory/campaigns/20270101-214757-67a5bf3/results.json).
-The original deck lacks readings needed to establish the preceding decision
-and a delayed reference. Use a new campaign ID for the revised bench.
+The original deck lacks a delayed reference and readings needed to verify
+the preceding decision and the pin common mode at S1 and S2. Use a new
+campaign ID for the revised bench. Sampling both pins at S1 and every active
+S2 adds 84 readings per `memory` unit and 72 per `long` unit to the requests
+at `9bbc885`, bringing the totals to 1,057 and 949 respectively.
 
 Threshold change after a full-overdrive decision one period earlier, at the
 SAR ADC profile's strobe, source and load (R7). The definitions are
@@ -364,13 +367,26 @@ done
 PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C
 ```
 
+If submission stops for capacity, resume before reducing either report.
+Run `sim/reset-memory/resume-until-done.sh "$C" "$CAP"` with `CAP` set to
+the UTC deadline for starting another pass (`YYYY-MM-DDTHH:MM:SSZ`). Use a
+`klt` client with `--retry-interrupted` and batch run summaries. The helper
+retries capacity refusals only. Check `$C/resume.log` for client exits and
+the batch summary. Success requires both requests to pass in that invocation
+and both reports to show the complete requested grids on verified workers.
+This checks collection. The grader still qualifies each measurement.
+
 `reduce` keeps what grading reads from the tool's report: the counts, the
 environment and provenance blocks and, for each corner, its identity, status,
 diagnostics, job and the name, status and value of every measurement. It drops the
 coverage section and the per-measurement limit fields, which are most of a
 report of about 100 MB, and stores the SHA-256 of the full report in
 `reduced_from`. The grader also reads a full report saved as
-`<run>.envelope.json`. Keep just one envelope per run.
+`<run>.envelope.json`. Keep just one envelope per run. The recorded SHA-256
+covers the exact bytes read for grading, including gzip compression.
+Reduction stages a complete file before replacing an envelope. The builder,
+reducer and grader lock the campaign directory to prevent changes during
+grading and refuse changes once `results.json` exists.
 
 `grade` writes `results.json` beside the requests and the record under
 `reset-memory/records/`. It refuses to overwrite either output. Both runs are 270
@@ -392,8 +408,11 @@ of the same unit pass: a stated imbalance must move the threshold by more than
 the search resolution, on an interval that may be wider than 4 µV (it bounds a
 shift and does not enter R8), and the reference must repeat between the two
 runs. The latch must show a fresh decision even when the output polarity
-repeats. The long run carries both the nominal repeat (`ref`) and a separate
-delayed reference (`lref`). The diagnostic compares `lneg` and `lpos` with
+repeats. At S1 and each active S2 the grader checks the pin mean within
+1 mV of the requested common mode, the signed differential within 2 % and
+both pin voltages against the rails with 1 nV numerical slack on the
+printed readings. The long run carries both the nominal repeat (`ref`) and
+a separate delayed reference (`lref`). The diagnostic compares `lneg` and `lpos` with
 `lref` and reports how much of the nominal shift the extra reset removed.
 A persistent shift still contributes in full to R7.
 
