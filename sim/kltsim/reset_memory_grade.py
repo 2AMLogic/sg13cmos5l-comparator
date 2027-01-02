@@ -230,6 +230,8 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
                 out["withheld"].append(f"{h}: {memory[h]['reason']}")
         out["neg"] = pair(memory["ref"], memory["neg"])
         out["pos"] = pair(memory["ref"], memory["pos"])
+        # T(+) - T(-), reported beside R7 and left out of it (the consumer's reading)
+        out["spread"] = pair(memory["neg"], memory["pos"])
         nominal, disturbed = out["pos"], pair(memory["ref"], memory["dis"])
         controls["disturbed"] = disturbed
         out["disturbed_wide"] = bool(memory["dis"].get("wide"))

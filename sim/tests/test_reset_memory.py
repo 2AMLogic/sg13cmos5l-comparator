@@ -168,6 +168,17 @@ class UnitTest(unittest.TestCase):
         self.assertEqual(unit["U_uv"], max(unit["neg"]["U"], unit["pos"]["U"]))
         self.assertGreater(unit["U_uv"], 0)
 
+    def test_the_spread_between_the_signs_is_reported_and_not_graded(self):
+        unit = grade.grade_unit(*self.runs(neg=-0.3, pos=0.3))
+        spread = unit["spread"]
+        # negative bracket (-0.8, 0.2), positive bracket (-0.2, 0.8)
+        self.assertAlmostEqual(spread["signed"][0], -0.4)
+        self.assertAlmostEqual(spread["signed"][1], 1.6)
+        self.assertEqual(spread["L"], 0.0)
+        self.assertAlmostEqual(spread["U"], 1.6)
+        self.assertEqual(unit["withheld"], [])
+        self.assertEqual(unit["L_uv"], max(unit["neg"]["L"], unit["pos"]["L"]))
+
     def test_identical_brackets_bound_the_change_by_their_width(self):
         unit = grade.grade_unit(*self.runs(ref=0.1, neg=0.1, pos=0.1))
         self.assertEqual(unit["L_uv"], 0)

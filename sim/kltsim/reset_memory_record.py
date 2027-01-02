@@ -131,6 +131,13 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
                   for h in (u["memory"]["ref"], u["memory"]["neg"], u["memory"]["pos"])]
         add(f"- Bracket widths of the graded histories: {span(widths)} µV "
             f"(limit {results['max_width_uv']:g} µV).")
+        spread = [u["spread"] for u in valued.values() if u.get("spread")]
+        if spread:
+            add(f"- The spread `T₊ − T₋` between the two conditioned thresholds lies in "
+                f"[{min(s['signed'][0] for s in spread):.3f}, "
+                f"{max(s['signed'][1] for s in spread):.3f}] µV over its outermost units "
+                f"(largest `U` {max(s['U'] for s in spread):.3f} µV). It is reported beside "
+                "R7 and left out of it, as the consumer asks.")
     add("")
     add("`L` = 0 with `U` above zero means that the brackets overlap: the change is at "
         "most `U`. It does not mean that the change is zero.")
@@ -177,8 +184,8 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
         below = sum(1 for r in removed if r[1] < 0)
         add(f"- **Removed by the long reset, {title}** (the nominal change minus the "
             f"long-reset change): compared at {len(removed)} units. The interval lies above "
-            f"zero at {above} of them, where the extra reset took part of the shift away, "
-            f"below zero at {below}, and holds zero at {len(removed) - above - below}.")
+            f"zero at {above} of them (the extra reset took part of the shift away), below "
+            f"zero at {below}, and holds zero at {len(removed) - above - below}.")
     rep = [u["controls"]["repeat"] for u in units.values() if u["controls"].get("repeat")]
     add(f"- **Repeat** (the reference in both runs, a check on the fixture): compared at "
         f"{len(rep)} units. The brackets overlap at {sum(1 for r in rep if r['L'] == 0)}; "
