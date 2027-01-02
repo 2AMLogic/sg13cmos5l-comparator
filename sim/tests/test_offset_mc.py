@@ -92,12 +92,21 @@ class CardCheckTest(unittest.TestCase):
             text, info = offset.body("t", self.dut, mm_ok=mm_ok, span_uv=30_000, step_uv=500)
             cards = offset.mos_cards(text)
             self.assertEqual(info["mos_cards"], len(cards))
-            self.assertEqual(len(cards), 34)  # 32 in design/comparator.spice + 2 probes
+            # counted here without offset.mos_cards: every card of the bound
+            # netlist that names a transistor model, and the two probes
+            in_dut = sum(1 for line in self.dut.netlist_bytes.decode().splitlines()
+                         if line[:1] in "xX" and " sg13_lv_" in line)
+            self.assertEqual(len(cards), in_dut + 2)
+            # design/comparator.fingers.spice (DR-0005): 40 finger cards and 12
+            # output-stage cards in `comparator`, 7 in the unused analog
+            # sub-model, the bias diode, and the 2 probes
+            self.assertEqual(len(cards), 62)
             self.assertEqual({value for _, _, value in cards}, {str(mm_ok)})
 
     def test_refuses_a_card_without_it(self):
         text, _ = offset.body("t", self.dut, mm_ok=1, span_uv=30_000, step_uv=500)
-        card = "XM1 np vinp tail vss sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1"
+        card = ("XM1_F1 np vinp tail vss sg13_lv_nmos w=6u l=0.34u ng=1 m=1 "
+                "as=3p ad=1.5p ps=13u pd=6.5u mm_ok=1")
         self.assertEqual(text.count(card), 1)
         for bad in (text.replace(card, card[:-len(" mm_ok=1")]),
                     text.replace(card, card[:-1] + "0"),

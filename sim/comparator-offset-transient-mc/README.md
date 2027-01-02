@@ -18,7 +18,9 @@ date and a reason; the old text stays.
 ## Bench
 
 - One `comparator_dut` from `design/comparator.spice`, 20 µA into `ibias`,
-  10 fF on `dout` and on `doutb`.
+  10 fF on `dout` and on `doutb`. (That file was the bound netlist for the
+  first campaign. The bench takes whatever `sim/dut.json` binds; see
+  "Second campaign" below for the netlist from 2027-01-02.)
 - Clock of row 2: 30 ns period, 10 ns high, 100 ps edges, swinging to the
   supply.
 - Differential input `vinp − vinn`: a rising staircase, one level per clock
@@ -220,12 +222,76 @@ record gives the commit and time of each.
   the control's point have not all returned, the tables say the control is not
   complete. They printed FAIL. It gets no pass either way.
 
+## Second campaign: the per-finger netlist (2027-01-02)
+
+Written before any simulation of the second campaign. One local draw was run
+first to see that the deck still simulates (tt, 27 °C, 1.20 V, sample 0); it
+is not part of the campaign.
+
+### Why a second campaign
+
+`main` rebound `sim/dut.json` from `design/comparator.spice` to
+`design/comparator.fingers.spice`
+([DR-0005](../../spec/decision-records/0005-finger-and-junction-netlist.md)):
+one card per drawn finger with junction areas, and the tail device MT as four
+10 µm fingers. Issue #6 asks for the offset run again when the circuit
+changes. Campaign `20270101-202238-4912022` measured the earlier netlist,
+returned 3,800 of 12,100 draws and graded nothing; it stays as it is. Draws
+of the two netlists are never put in one population, one table or one
+control pairing.
+
+### What is the same
+
+Every rule under "Rules fixed before the first run": the statistic and
+verdict, the statuses of a draw that does not count, the seed, the 0.5 mV
+step and declared resolution, the ±30 mV span, the four controls and their
+pass conditions, the corner rule and pass rule of the 0.550 V and 0.650 V
+study, the rerun rule, and where the raw data goes. The reducer's rules from
+"Changes made after the first part returned" apply from the start. The
+bench circuit template is unchanged, byte for byte.
+
+These rules were written before any offset result existed. The second
+campaign starts after the first one's partial numbers had been seen (14
+complete points of the earlier netlist, all inside 15 mV and outside 8 mV if
+graded). No rule was changed after seeing them.
+
+### What is different
+
+- **The netlist.** `design/comparator.fingers.spice`, binding id
+  `comparator-sg13g2-d0e54c9-matched-mirror`. The body's first lines carry
+  its sha256.
+- **62 transistor cards, not 34.** 40 finger cards and 12 output-stage cards
+  in `comparator`, 7 in `comparator_dut_analog` (in the file, not
+  instantiated by this bench), the bias diode, and the two probes. Each
+  finger is its own card with `mm_ok=1` and draws its own mismatch value, as
+  separate fingers do. The card check covers all 62.
+- **The probe is not resized.** `XPA` and `XPB` stay one 12 µm card each.
+  Each side of the input pair is now two 6 µm fingers. The probe only shows
+  that two equal cards draw different values; its size does not enter the
+  offset.
+- **The 0.550 V and 0.650 V candidates** are again every process corner at
+  125 °C and 1.08 V, submitted with the main run for the reason given under
+  "Changes made before any result". The first campaign's partial numbers had
+  `ff_125c_1.08v` largest and the other four candidates not yet run. The
+  corner rule, applied to this campaign's own main run, decides which of
+  them count.
+- **Order and split.** The mismatch-off control is submitted first, since no
+  point is graded without it. Main parts are split into three jobs of 600
+  draws (`--hosts 3`): more cards make a draw slower, and a fleet job is
+  stopped at 3,600 s. The controls and the two common-mode parts use two jobs
+  each, the known-offset control one.
+- **Rerun setting, fixed now.** If a point is left without a verdict by a
+  draw that ngspice aborted, its rerun under the rerun rule uses a maximum
+  time step of 50 ps (`--tmax 50p`) and changes nothing else. Whether there is
+  time to run it is decided when the main run has returned; the record says
+  which points were rerun and which were not.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
 main run is 9,000 draws and the fleet's whole-job limit is 3,600 s, so each
-main part is split into two jobs (`--hosts 2`; use `--hosts 1` for the
-controls). Start a few parts at a time: each job launch is a script on the
+main part is split into jobs (`--hosts 2` for the first campaign's netlist,
+`--hosts 3` for the per-finger netlist; fewer for the controls). Start a few parts at a time: each job launch is a script on the
 submitting host.
 
 ```sh
