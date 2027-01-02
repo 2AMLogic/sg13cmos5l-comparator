@@ -2,17 +2,17 @@
   "status": "extracted",
   "deck": "sg13cmos5l",
   "top": "comparator_core",
-  "netlist_sha256": "62cf1678e505233c518d5150f5ca543a9acb6c6669f8c9b078a9acc66cb90e1e",
+  "netlist_sha256": "e7db4bff394874b59bed8d66e08014e88cc59fdc7d36ff61acab594773355896",
   "provenance": {
     "input": {
-      "content_hash": "sha256:99f9bf85a16ff7110ddbf9b544fb2d1f28c240129ad611908adbbf700370c05f",
+      "content_hash": "sha256:dbfa784bc83fa7e0f5834e75c12722034357850efde76bf95ef9510247ba8403",
       "role": "layout"
     },
-    "klt_git_commit": "1c500df0554f0fe634b5a2dceeb1c97c0bdf8c49",
+    "klt_git_commit": "1bfd9c4d15aa1a21c85081df7fb852e48400dbb7",
     "klayout_version": "0.30.14"
   },
   "parasitics": {
-    "r_count": 160,
+    "r_count": 136,
     "c_count": 12,
     "cc_count": 22,
     "substrate_dc_tie": {

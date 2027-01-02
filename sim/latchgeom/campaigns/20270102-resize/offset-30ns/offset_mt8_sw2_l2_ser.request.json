@@ -1,0 +1,883 @@
+{
+  "engine": "ngspice",
+  "netlist": "offset_mt8_sw2_l2_ser.body.spice",
+  "netlist_source": "schematic",
+  "backend": "local",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_tt_mismatch",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2
+        },
+        "params": {
+          "vser": 0.0005
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "10p 2.4299999999999996e-06 0 50p"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "unit": "V",
+      "spice": ".meas tran vdd_meas find v(vdd) at=0.5n"
+    },
+    {
+      "name": "temp_meas",
+      "unit": "C",
+      "spice": ".meas tran temp_meas find v(tcheck) at=0.5n"
+    },
+    {
+      "name": "vth_a",
+      "unit": "V",
+      "spice": ".meas tran vth_a find @n.x0.x1.xm1_f1.nsg13_lv_nmos[vth] at=0.5n"
+    },
+    {
+      "name": "vth_b",
+      "unit": "V",
+      "spice": ".meas tran vth_b find @n.x0.x1.xm2_f1.nsg13_lv_nmos[vth] at=0.5n"
+    },
+    {
+      "name": "d_0",
+      "unit": "V/V",
+      "spice": ".meas tran d_0 find v(dn) at=1.100000e-08"
+    },
+    {
+      "name": "db_0",
+      "unit": "V/V",
+      "spice": ".meas tran db_0 find v(dbn) at=1.100000e-08"
+    },
+    {
+      "name": "d_1",
+      "unit": "V/V",
+      "spice": ".meas tran d_1 find v(dn) at=4.100000e-08"
+    },
+    {
+      "name": "db_1",
+      "unit": "V/V",
+      "spice": ".meas tran db_1 find v(dbn) at=4.100000e-08"
+    },
+    {
+      "name": "d_2",
+      "unit": "V/V",
+      "spice": ".meas tran d_2 find v(dn) at=7.100000e-08"
+    },
+    {
+      "name": "db_2",
+      "unit": "V/V",
+      "spice": ".meas tran db_2 find v(dbn) at=7.100000e-08"
+    },
+    {
+      "name": "d_3",
+      "unit": "V/V",
+      "spice": ".meas tran d_3 find v(dn) at=1.010000e-07"
+    },
+    {
+      "name": "db_3",
+      "unit": "V/V",
+      "spice": ".meas tran db_3 find v(dbn) at=1.010000e-07"
+    },
+    {
+      "name": "d_4",
+      "unit": "V/V",
+      "spice": ".meas tran d_4 find v(dn) at=1.310000e-07"
+    },
+    {
+      "name": "db_4",
+      "unit": "V/V",
+      "spice": ".meas tran db_4 find v(dbn) at=1.310000e-07"
+    },
+    {
+      "name": "d_5",
+      "unit": "V/V",
+      "spice": ".meas tran d_5 find v(dn) at=1.610000e-07"
+    },
+    {
+      "name": "db_5",
+      "unit": "V/V",
+      "spice": ".meas tran db_5 find v(dbn) at=1.610000e-07"
+    },
+    {
+      "name": "d_6",
+      "unit": "V/V",
+      "spice": ".meas tran d_6 find v(dn) at=1.910000e-07"
+    },
+    {
+      "name": "db_6",
+      "unit": "V/V",
+      "spice": ".meas tran db_6 find v(dbn) at=1.910000e-07"
+    },
+    {
+      "name": "d_7",
+      "unit": "V/V",
+      "spice": ".meas tran d_7 find v(dn) at=2.210000e-07"
+    },
+    {
+      "name": "db_7",
+      "unit": "V/V",
+      "spice": ".meas tran db_7 find v(dbn) at=2.210000e-07"
+    },
+    {
+      "name": "d_8",
+      "unit": "V/V",
+      "spice": ".meas tran d_8 find v(dn) at=2.510000e-07"
+    },
+    {
+      "name": "db_8",
+      "unit": "V/V",
+      "spice": ".meas tran db_8 find v(dbn) at=2.510000e-07"
+    },
+    {
+      "name": "d_9",
+      "unit": "V/V",
+      "spice": ".meas tran d_9 find v(dn) at=2.810000e-07"
+    },
+    {
+      "name": "db_9",
+      "unit": "V/V",
+      "spice": ".meas tran db_9 find v(dbn) at=2.810000e-07"
+    },
+    {
+      "name": "d_10",
+      "unit": "V/V",
+      "spice": ".meas tran d_10 find v(dn) at=3.110000e-07"
+    },
+    {
+      "name": "db_10",
+      "unit": "V/V",
+      "spice": ".meas tran db_10 find v(dbn) at=3.110000e-07"
+    },
+    {
+      "name": "d_11",
+      "unit": "V/V",
+      "spice": ".meas tran d_11 find v(dn) at=3.410000e-07"
+    },
+    {
+      "name": "db_11",
+      "unit": "V/V",
+      "spice": ".meas tran db_11 find v(dbn) at=3.410000e-07"
+    },
+    {
+      "name": "d_12",
+      "unit": "V/V",
+      "spice": ".meas tran d_12 find v(dn) at=3.710000e-07"
+    },
+    {
+      "name": "db_12",
+      "unit": "V/V",
+      "spice": ".meas tran db_12 find v(dbn) at=3.710000e-07"
+    },
+    {
+      "name": "d_13",
+      "unit": "V/V",
+      "spice": ".meas tran d_13 find v(dn) at=4.010000e-07"
+    },
+    {
+      "name": "db_13",
+      "unit": "V/V",
+      "spice": ".meas tran db_13 find v(dbn) at=4.010000e-07"
+    },
+    {
+      "name": "d_14",
+      "unit": "V/V",
+      "spice": ".meas tran d_14 find v(dn) at=4.310000e-07"
+    },
+    {
+      "name": "db_14",
+      "unit": "V/V",
+      "spice": ".meas tran db_14 find v(dbn) at=4.310000e-07"
+    },
+    {
+      "name": "d_15",
+      "unit": "V/V",
+      "spice": ".meas tran d_15 find v(dn) at=4.610000e-07"
+    },
+    {
+      "name": "db_15",
+      "unit": "V/V",
+      "spice": ".meas tran db_15 find v(dbn) at=4.610000e-07"
+    },
+    {
+      "name": "d_16",
+      "unit": "V/V",
+      "spice": ".meas tran d_16 find v(dn) at=4.910000e-07"
+    },
+    {
+      "name": "db_16",
+      "unit": "V/V",
+      "spice": ".meas tran db_16 find v(dbn) at=4.910000e-07"
+    },
+    {
+      "name": "d_17",
+      "unit": "V/V",
+      "spice": ".meas tran d_17 find v(dn) at=5.210000e-07"
+    },
+    {
+      "name": "db_17",
+      "unit": "V/V",
+      "spice": ".meas tran db_17 find v(dbn) at=5.210000e-07"
+    },
+    {
+      "name": "d_18",
+      "unit": "V/V",
+      "spice": ".meas tran d_18 find v(dn) at=5.510000e-07"
+    },
+    {
+      "name": "db_18",
+      "unit": "V/V",
+      "spice": ".meas tran db_18 find v(dbn) at=5.510000e-07"
+    },
+    {
+      "name": "d_19",
+      "unit": "V/V",
+      "spice": ".meas tran d_19 find v(dn) at=5.810000e-07"
+    },
+    {
+      "name": "db_19",
+      "unit": "V/V",
+      "spice": ".meas tran db_19 find v(dbn) at=5.810000e-07"
+    },
+    {
+      "name": "d_20",
+      "unit": "V/V",
+      "spice": ".meas tran d_20 find v(dn) at=6.110000e-07"
+    },
+    {
+      "name": "db_20",
+      "unit": "V/V",
+      "spice": ".meas tran db_20 find v(dbn) at=6.110000e-07"
+    },
+    {
+      "name": "d_21",
+      "unit": "V/V",
+      "spice": ".meas tran d_21 find v(dn) at=6.410000e-07"
+    },
+    {
+      "name": "db_21",
+      "unit": "V/V",
+      "spice": ".meas tran db_21 find v(dbn) at=6.410000e-07"
+    },
+    {
+      "name": "d_22",
+      "unit": "V/V",
+      "spice": ".meas tran d_22 find v(dn) at=6.710000e-07"
+    },
+    {
+      "name": "db_22",
+      "unit": "V/V",
+      "spice": ".meas tran db_22 find v(dbn) at=6.710000e-07"
+    },
+    {
+      "name": "d_23",
+      "unit": "V/V",
+      "spice": ".meas tran d_23 find v(dn) at=7.010000e-07"
+    },
+    {
+      "name": "db_23",
+      "unit": "V/V",
+      "spice": ".meas tran db_23 find v(dbn) at=7.010000e-07"
+    },
+    {
+      "name": "d_24",
+      "unit": "V/V",
+      "spice": ".meas tran d_24 find v(dn) at=7.310000e-07"
+    },
+    {
+      "name": "db_24",
+      "unit": "V/V",
+      "spice": ".meas tran db_24 find v(dbn) at=7.310000e-07"
+    },
+    {
+      "name": "d_25",
+      "unit": "V/V",
+      "spice": ".meas tran d_25 find v(dn) at=7.610000e-07"
+    },
+    {
+      "name": "db_25",
+      "unit": "V/V",
+      "spice": ".meas tran db_25 find v(dbn) at=7.610000e-07"
+    },
+    {
+      "name": "d_26",
+      "unit": "V/V",
+      "spice": ".meas tran d_26 find v(dn) at=7.910000e-07"
+    },
+    {
+      "name": "db_26",
+      "unit": "V/V",
+      "spice": ".meas tran db_26 find v(dbn) at=7.910000e-07"
+    },
+    {
+      "name": "d_27",
+      "unit": "V/V",
+      "spice": ".meas tran d_27 find v(dn) at=8.210000e-07"
+    },
+    {
+      "name": "db_27",
+      "unit": "V/V",
+      "spice": ".meas tran db_27 find v(dbn) at=8.210000e-07"
+    },
+    {
+      "name": "d_28",
+      "unit": "V/V",
+      "spice": ".meas tran d_28 find v(dn) at=8.510000e-07"
+    },
+    {
+      "name": "db_28",
+      "unit": "V/V",
+      "spice": ".meas tran db_28 find v(dbn) at=8.510000e-07"
+    },
+    {
+      "name": "d_29",
+      "unit": "V/V",
+      "spice": ".meas tran d_29 find v(dn) at=8.810000e-07"
+    },
+    {
+      "name": "db_29",
+      "unit": "V/V",
+      "spice": ".meas tran db_29 find v(dbn) at=8.810000e-07"
+    },
+    {
+      "name": "d_30",
+      "unit": "V/V",
+      "spice": ".meas tran d_30 find v(dn) at=9.110000e-07"
+    },
+    {
+      "name": "db_30",
+      "unit": "V/V",
+      "spice": ".meas tran db_30 find v(dbn) at=9.110000e-07"
+    },
+    {
+      "name": "d_31",
+      "unit": "V/V",
+      "spice": ".meas tran d_31 find v(dn) at=9.410000e-07"
+    },
+    {
+      "name": "db_31",
+      "unit": "V/V",
+      "spice": ".meas tran db_31 find v(dbn) at=9.410000e-07"
+    },
+    {
+      "name": "d_32",
+      "unit": "V/V",
+      "spice": ".meas tran d_32 find v(dn) at=9.710000e-07"
+    },
+    {
+      "name": "db_32",
+      "unit": "V/V",
+      "spice": ".meas tran db_32 find v(dbn) at=9.710000e-07"
+    },
+    {
+      "name": "d_33",
+      "unit": "V/V",
+      "spice": ".meas tran d_33 find v(dn) at=1.001000e-06"
+    },
+    {
+      "name": "db_33",
+      "unit": "V/V",
+      "spice": ".meas tran db_33 find v(dbn) at=1.001000e-06"
+    },
+    {
+      "name": "d_34",
+      "unit": "V/V",
+      "spice": ".meas tran d_34 find v(dn) at=1.031000e-06"
+    },
+    {
+      "name": "db_34",
+      "unit": "V/V",
+      "spice": ".meas tran db_34 find v(dbn) at=1.031000e-06"
+    },
+    {
+      "name": "d_35",
+      "unit": "V/V",
+      "spice": ".meas tran d_35 find v(dn) at=1.061000e-06"
+    },
+    {
+      "name": "db_35",
+      "unit": "V/V",
+      "spice": ".meas tran db_35 find v(dbn) at=1.061000e-06"
+    },
+    {
+      "name": "d_36",
+      "unit": "V/V",
+      "spice": ".meas tran d_36 find v(dn) at=1.091000e-06"
+    },
+    {
+      "name": "db_36",
+      "unit": "V/V",
+      "spice": ".meas tran db_36 find v(dbn) at=1.091000e-06"
+    },
+    {
+      "name": "d_37",
+      "unit": "V/V",
+      "spice": ".meas tran d_37 find v(dn) at=1.121000e-06"
+    },
+    {
+      "name": "db_37",
+      "unit": "V/V",
+      "spice": ".meas tran db_37 find v(dbn) at=1.121000e-06"
+    },
+    {
+      "name": "d_38",
+      "unit": "V/V",
+      "spice": ".meas tran d_38 find v(dn) at=1.151000e-06"
+    },
+    {
+      "name": "db_38",
+      "unit": "V/V",
+      "spice": ".meas tran db_38 find v(dbn) at=1.151000e-06"
+    },
+    {
+      "name": "d_39",
+      "unit": "V/V",
+      "spice": ".meas tran d_39 find v(dn) at=1.181000e-06"
+    },
+    {
+      "name": "db_39",
+      "unit": "V/V",
+      "spice": ".meas tran db_39 find v(dbn) at=1.181000e-06"
+    },
+    {
+      "name": "d_40",
+      "unit": "V/V",
+      "spice": ".meas tran d_40 find v(dn) at=1.211000e-06"
+    },
+    {
+      "name": "db_40",
+      "unit": "V/V",
+      "spice": ".meas tran db_40 find v(dbn) at=1.211000e-06"
+    },
+    {
+      "name": "d_41",
+      "unit": "V/V",
+      "spice": ".meas tran d_41 find v(dn) at=1.241000e-06"
+    },
+    {
+      "name": "db_41",
+      "unit": "V/V",
+      "spice": ".meas tran db_41 find v(dbn) at=1.241000e-06"
+    },
+    {
+      "name": "d_42",
+      "unit": "V/V",
+      "spice": ".meas tran d_42 find v(dn) at=1.271000e-06"
+    },
+    {
+      "name": "db_42",
+      "unit": "V/V",
+      "spice": ".meas tran db_42 find v(dbn) at=1.271000e-06"
+    },
+    {
+      "name": "d_43",
+      "unit": "V/V",
+      "spice": ".meas tran d_43 find v(dn) at=1.301000e-06"
+    },
+    {
+      "name": "db_43",
+      "unit": "V/V",
+      "spice": ".meas tran db_43 find v(dbn) at=1.301000e-06"
+    },
+    {
+      "name": "d_44",
+      "unit": "V/V",
+      "spice": ".meas tran d_44 find v(dn) at=1.331000e-06"
+    },
+    {
+      "name": "db_44",
+      "unit": "V/V",
+      "spice": ".meas tran db_44 find v(dbn) at=1.331000e-06"
+    },
+    {
+      "name": "d_45",
+      "unit": "V/V",
+      "spice": ".meas tran d_45 find v(dn) at=1.361000e-06"
+    },
+    {
+      "name": "db_45",
+      "unit": "V/V",
+      "spice": ".meas tran db_45 find v(dbn) at=1.361000e-06"
+    },
+    {
+      "name": "d_46",
+      "unit": "V/V",
+      "spice": ".meas tran d_46 find v(dn) at=1.391000e-06"
+    },
+    {
+      "name": "db_46",
+      "unit": "V/V",
+      "spice": ".meas tran db_46 find v(dbn) at=1.391000e-06"
+    },
+    {
+      "name": "d_47",
+      "unit": "V/V",
+      "spice": ".meas tran d_47 find v(dn) at=1.421000e-06"
+    },
+    {
+      "name": "db_47",
+      "unit": "V/V",
+      "spice": ".meas tran db_47 find v(dbn) at=1.421000e-06"
+    },
+    {
+      "name": "d_48",
+      "unit": "V/V",
+      "spice": ".meas tran d_48 find v(dn) at=1.451000e-06"
+    },
+    {
+      "name": "db_48",
+      "unit": "V/V",
+      "spice": ".meas tran db_48 find v(dbn) at=1.451000e-06"
+    },
+    {
+      "name": "d_49",
+      "unit": "V/V",
+      "spice": ".meas tran d_49 find v(dn) at=1.481000e-06"
+    },
+    {
+      "name": "db_49",
+      "unit": "V/V",
+      "spice": ".meas tran db_49 find v(dbn) at=1.481000e-06"
+    },
+    {
+      "name": "d_50",
+      "unit": "V/V",
+      "spice": ".meas tran d_50 find v(dn) at=1.511000e-06"
+    },
+    {
+      "name": "db_50",
+      "unit": "V/V",
+      "spice": ".meas tran db_50 find v(dbn) at=1.511000e-06"
+    },
+    {
+      "name": "d_51",
+      "unit": "V/V",
+      "spice": ".meas tran d_51 find v(dn) at=1.541000e-06"
+    },
+    {
+      "name": "db_51",
+      "unit": "V/V",
+      "spice": ".meas tran db_51 find v(dbn) at=1.541000e-06"
+    },
+    {
+      "name": "d_52",
+      "unit": "V/V",
+      "spice": ".meas tran d_52 find v(dn) at=1.571000e-06"
+    },
+    {
+      "name": "db_52",
+      "unit": "V/V",
+      "spice": ".meas tran db_52 find v(dbn) at=1.571000e-06"
+    },
+    {
+      "name": "d_53",
+      "unit": "V/V",
+      "spice": ".meas tran d_53 find v(dn) at=1.601000e-06"
+    },
+    {
+      "name": "db_53",
+      "unit": "V/V",
+      "spice": ".meas tran db_53 find v(dbn) at=1.601000e-06"
+    },
+    {
+      "name": "d_54",
+      "unit": "V/V",
+      "spice": ".meas tran d_54 find v(dn) at=1.631000e-06"
+    },
+    {
+      "name": "db_54",
+      "unit": "V/V",
+      "spice": ".meas tran db_54 find v(dbn) at=1.631000e-06"
+    },
+    {
+      "name": "d_55",
+      "unit": "V/V",
+      "spice": ".meas tran d_55 find v(dn) at=1.661000e-06"
+    },
+    {
+      "name": "db_55",
+      "unit": "V/V",
+      "spice": ".meas tran db_55 find v(dbn) at=1.661000e-06"
+    },
+    {
+      "name": "d_56",
+      "unit": "V/V",
+      "spice": ".meas tran d_56 find v(dn) at=1.691000e-06"
+    },
+    {
+      "name": "db_56",
+      "unit": "V/V",
+      "spice": ".meas tran db_56 find v(dbn) at=1.691000e-06"
+    },
+    {
+      "name": "d_57",
+      "unit": "V/V",
+      "spice": ".meas tran d_57 find v(dn) at=1.721000e-06"
+    },
+    {
+      "name": "db_57",
+      "unit": "V/V",
+      "spice": ".meas tran db_57 find v(dbn) at=1.721000e-06"
+    },
+    {
+      "name": "d_58",
+      "unit": "V/V",
+      "spice": ".meas tran d_58 find v(dn) at=1.751000e-06"
+    },
+    {
+      "name": "db_58",
+      "unit": "V/V",
+      "spice": ".meas tran db_58 find v(dbn) at=1.751000e-06"
+    },
+    {
+      "name": "d_59",
+      "unit": "V/V",
+      "spice": ".meas tran d_59 find v(dn) at=1.781000e-06"
+    },
+    {
+      "name": "db_59",
+      "unit": "V/V",
+      "spice": ".meas tran db_59 find v(dbn) at=1.781000e-06"
+    },
+    {
+      "name": "d_60",
+      "unit": "V/V",
+      "spice": ".meas tran d_60 find v(dn) at=1.811000e-06"
+    },
+    {
+      "name": "db_60",
+      "unit": "V/V",
+      "spice": ".meas tran db_60 find v(dbn) at=1.811000e-06"
+    },
+    {
+      "name": "d_61",
+      "unit": "V/V",
+      "spice": ".meas tran d_61 find v(dn) at=1.841000e-06"
+    },
+    {
+      "name": "db_61",
+      "unit": "V/V",
+      "spice": ".meas tran db_61 find v(dbn) at=1.841000e-06"
+    },
+    {
+      "name": "d_62",
+      "unit": "V/V",
+      "spice": ".meas tran d_62 find v(dn) at=1.871000e-06"
+    },
+    {
+      "name": "db_62",
+      "unit": "V/V",
+      "spice": ".meas tran db_62 find v(dbn) at=1.871000e-06"
+    },
+    {
+      "name": "d_63",
+      "unit": "V/V",
+      "spice": ".meas tran d_63 find v(dn) at=1.901000e-06"
+    },
+    {
+      "name": "db_63",
+      "unit": "V/V",
+      "spice": ".meas tran db_63 find v(dbn) at=1.901000e-06"
+    },
+    {
+      "name": "d_64",
+      "unit": "V/V",
+      "spice": ".meas tran d_64 find v(dn) at=1.931000e-06"
+    },
+    {
+      "name": "db_64",
+      "unit": "V/V",
+      "spice": ".meas tran db_64 find v(dbn) at=1.931000e-06"
+    },
+    {
+      "name": "d_65",
+      "unit": "V/V",
+      "spice": ".meas tran d_65 find v(dn) at=1.961000e-06"
+    },
+    {
+      "name": "db_65",
+      "unit": "V/V",
+      "spice": ".meas tran db_65 find v(dbn) at=1.961000e-06"
+    },
+    {
+      "name": "d_66",
+      "unit": "V/V",
+      "spice": ".meas tran d_66 find v(dn) at=1.991000e-06"
+    },
+    {
+      "name": "db_66",
+      "unit": "V/V",
+      "spice": ".meas tran db_66 find v(dbn) at=1.991000e-06"
+    },
+    {
+      "name": "d_67",
+      "unit": "V/V",
+      "spice": ".meas tran d_67 find v(dn) at=2.021000e-06"
+    },
+    {
+      "name": "db_67",
+      "unit": "V/V",
+      "spice": ".meas tran db_67 find v(dbn) at=2.021000e-06"
+    },
+    {
+      "name": "d_68",
+      "unit": "V/V",
+      "spice": ".meas tran d_68 find v(dn) at=2.051000e-06"
+    },
+    {
+      "name": "db_68",
+      "unit": "V/V",
+      "spice": ".meas tran db_68 find v(dbn) at=2.051000e-06"
+    },
+    {
+      "name": "d_69",
+      "unit": "V/V",
+      "spice": ".meas tran d_69 find v(dn) at=2.081000e-06"
+    },
+    {
+      "name": "db_69",
+      "unit": "V/V",
+      "spice": ".meas tran db_69 find v(dbn) at=2.081000e-06"
+    },
+    {
+      "name": "d_70",
+      "unit": "V/V",
+      "spice": ".meas tran d_70 find v(dn) at=2.111000e-06"
+    },
+    {
+      "name": "db_70",
+      "unit": "V/V",
+      "spice": ".meas tran db_70 find v(dbn) at=2.111000e-06"
+    },
+    {
+      "name": "d_71",
+      "unit": "V/V",
+      "spice": ".meas tran d_71 find v(dn) at=2.141000e-06"
+    },
+    {
+      "name": "db_71",
+      "unit": "V/V",
+      "spice": ".meas tran db_71 find v(dbn) at=2.141000e-06"
+    },
+    {
+      "name": "d_72",
+      "unit": "V/V",
+      "spice": ".meas tran d_72 find v(dn) at=2.171000e-06"
+    },
+    {
+      "name": "db_72",
+      "unit": "V/V",
+      "spice": ".meas tran db_72 find v(dbn) at=2.171000e-06"
+    },
+    {
+      "name": "d_73",
+      "unit": "V/V",
+      "spice": ".meas tran d_73 find v(dn) at=2.201000e-06"
+    },
+    {
+      "name": "db_73",
+      "unit": "V/V",
+      "spice": ".meas tran db_73 find v(dbn) at=2.201000e-06"
+    },
+    {
+      "name": "d_74",
+      "unit": "V/V",
+      "spice": ".meas tran d_74 find v(dn) at=2.231000e-06"
+    },
+    {
+      "name": "db_74",
+      "unit": "V/V",
+      "spice": ".meas tran db_74 find v(dbn) at=2.231000e-06"
+    },
+    {
+      "name": "d_75",
+      "unit": "V/V",
+      "spice": ".meas tran d_75 find v(dn) at=2.261000e-06"
+    },
+    {
+      "name": "db_75",
+      "unit": "V/V",
+      "spice": ".meas tran db_75 find v(dbn) at=2.261000e-06"
+    },
+    {
+      "name": "d_76",
+      "unit": "V/V",
+      "spice": ".meas tran d_76 find v(dn) at=2.291000e-06"
+    },
+    {
+      "name": "db_76",
+      "unit": "V/V",
+      "spice": ".meas tran db_76 find v(dbn) at=2.291000e-06"
+    },
+    {
+      "name": "d_77",
+      "unit": "V/V",
+      "spice": ".meas tran d_77 find v(dn) at=2.321000e-06"
+    },
+    {
+      "name": "db_77",
+      "unit": "V/V",
+      "spice": ".meas tran db_77 find v(dbn) at=2.321000e-06"
+    },
+    {
+      "name": "d_78",
+      "unit": "V/V",
+      "spice": ".meas tran d_78 find v(dn) at=2.351000e-06"
+    },
+    {
+      "name": "db_78",
+      "unit": "V/V",
+      "spice": ".meas tran db_78 find v(dbn) at=2.351000e-06"
+    },
+    {
+      "name": "d_79",
+      "unit": "V/V",
+      "spice": ".meas tran d_79 find v(dn) at=2.381000e-06"
+    },
+    {
+      "name": "db_79",
+      "unit": "V/V",
+      "spice": ".meas tran db_79 find v(dbn) at=2.381000e-06"
+    },
+    {
+      "name": "d_80",
+      "unit": "V/V",
+      "spice": ".meas tran d_80 find v(dn) at=2.411000e-06"
+    },
+    {
+      "name": "db_80",
+      "unit": "V/V",
+      "spice": ".meas tran db_80 find v(dbn) at=2.411000e-06"
+    }
+  ],
+  "options": {
+    "timeout_s": 300,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "v(vdd)",
+      "@n.x0.x1.xm1_f1.nsg13_lv_nmos[vth]",
+      "@n.x0.x1.xm2_f1.nsg13_lv_nmos[vth]"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "monte_carlo": {
+    "n": 4,
+    "seed": 20260916,
+    "vary": "mismatch",
+    "seed_scope": "shared"
+  }
+}

@@ -18,6 +18,7 @@ from pathlib import Path
 
 from kltsim import array_kickback as ak
 from kltsim import build, compare
+from kltsim.build import request_identity
 
 STILL_V = 1e-9            # "does not change": maximum - minimum, volts
 EVAL_NS = 3.125 - 0.05    # 50 % of the rise to the start of the falling ramp
@@ -528,24 +529,6 @@ def envelope_bytes(campaign: Path, run: str) -> bytes:
         raise SystemExit(f"{run}: conflicting {plain.name} and {packed.name}. "
                          "Keep only the final report before grading.")
     return raw
-
-
-def request_identity(request: dict) -> str:
-    """klt sim_netlist_identity.request_identity (e529ab2c), without a klt dependency.
-
-    The envelope identifies the measurement definition. The full request,
-    including the grid and execution options, is checked against the builder.
-    """
-    definition = {k: v for k, v in request.items()
-                  if k not in ("corners", "exclude", "backend", "remote", "batch")}
-    options = dict(definition.pop("options", {}))
-    options.pop("require_pdk_match", None)
-    if options:
-        definition["options"] = options
-    definition["measurements"] = [
-        {k: v for k, v in m.items() if k != "on_unreached"} for m in request["measurements"]]
-    canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"))
-    return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def requested_corners(request: dict) -> dict[str, dict]:

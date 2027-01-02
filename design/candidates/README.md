@@ -9,19 +9,21 @@ comparison, its benches and the decision are in
 Both keep the `comparator_dut` pins of `sim/dut/README.md`, so the benches run
 on them unchanged. Both are drawn with `ng=1` and no junction geometry, as the
 latch was before DR-0005: not evidence for a timing row of a laid-out circuit.
-`design/netlist.py --candidate` emits the latch core inside the preamplifier
-candidate that way too, whatever finger counts `design/comparator.sch` now
-carries. So the files here are the netlists that were simulated, and they
-match the study's baseline (`sim/topology-comparison/netlists/`), not the
-bound design. Their header comment still says that `sim/dut.json` names
-`design/comparator.spice`. That was true when they were generated, and the
-line is left alone so the files keep the sha256 that the runs recorded.
+The preamplifier candidate has its own copy of the latch core,
+`preamp/comparator.sch`, as it was at commit `0f03937`. It does not follow
+`design/comparator.sch`, which DR-0005 and DR-0009 have since changed. So
+the files here are the netlists that were simulated, and they match the
+study's baseline (`sim/topology-comparison/netlists/`), not the bound design. Their header comments still give `design/comparator.sch` as the
+source of the preamplifier's core and say that `sim/dut.json` names
+`design/comparator.spice`. Both were true when they were generated, and the
+lines are left alone so the files keep the sha256 that the runs recorded.
 
 | File | What it is |
 |---|---|
 | `doubletail/comparator_dt.sch` | double-tail latch and NOR SR output latch |
 | `doubletail/comparator_dut.sch` | bias reference + `comparator_dt` |
-| `preamp/comparator_dut.sch` | bias reference + preamplifier + the bound `comparator` core |
+| `preamp/comparator_dut.sch` | bias reference + preamplifier + the `comparator` core |
+| `preamp/comparator.sch`, `.sym` | the latch core of DR-0004, frozen |
 | `*/netlist_top.sch` | netlisting cell only; never simulated |
 | `doubletail.spice`, `preamp.spice` | **derived**; `python3 design/netlist.py --candidate <name>` (`--check` to verify) |
 

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "request_count": 3,
+  "max_in_flight": 2,
+  "submitted": 3,
+  "refused": 0,
+  "refused_codes": [],
+  "requests": [
+    {
+      "index": 0,
+      "request": "kickback_halfstep.request.json",
+      "status": "fail",
+      "exit_code": 3,
+      "job_id": "klt-sim-4ddd2efedc62bfed71cd3b7c51b9",
+      "job_ids": [
+        "klt-sim-4ddd2efedc62bfed71cd3b7c51b9"
+      ],
+      "report": "artifacts/kickback_halfstep/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-4ddd2efedc62bfed71cd3b7c51b9",
+          "last_state": "failed",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "regeneration_halfstep.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-a7a334b95ff4a6bf963b0828320e",
+      "job_ids": [
+        "klt-sim-a7a334b95ff4a6bf963b0828320e"
+      ],
+      "report": "artifacts/regeneration_halfstep/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-a7a334b95ff4a6bf963b0828320e",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "request": "regeneration_reversed.request.json",
+      "status": "fail",
+      "exit_code": 3,
+      "job_id": "klt-sim-78c0af17b529ec7b2c7fcc3861b1",
+      "job_ids": [
+        "klt-sim-78c0af17b529ec7b2c7fcc3861b1"
+      ],
+      "report": "artifacts/regeneration_reversed/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-78c0af17b529ec7b2c7fcc3861b1",
+          "last_state": "failed",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

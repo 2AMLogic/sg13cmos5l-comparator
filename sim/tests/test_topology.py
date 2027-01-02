@@ -2,6 +2,8 @@
 
 import json
 import math
+import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -10,8 +12,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
 
-from harness import dut  # noqa: E402
+from design import netlist  # noqa: E402
+from harness import dut, pdk  # noqa: E402
 from kltsim import noise, topology, topology_report  # noqa: E402
 
 STUDY_BASELINE = REPO / "sim" / "topology-comparison" / "netlists" / "baseline.spice"
@@ -21,6 +25,15 @@ BINDINGS = {
     "doubletail": REPO / "sim" / "candidates" / "doubletail.dut.json",
     "preamp": REPO / "sim" / "candidates" / "preamp.dut.json",
 }
+
+
+def netlister_available():
+    try:
+        return bool(shutil.which("klt") and shutil.which("xschem") and pdk.find_pdk())
+    except pdk.PdkNotFound:
+        return False
+
+
 X0 = "ap0 an0 clk ibn0 dout0 doutb0 vdd 0".split()
 
 
@@ -57,6 +70,27 @@ class CandidateTest(unittest.TestCase):
             return text[start:text.index(".ends", start)]
         self.assertEqual(core(REPO / "design" / "candidates" / "preamp.spice"),
                          core(STUDY_BASELINE))
+
+    def test_preamp_schematic_is_frozen_apart_from_the_bound_core(self):
+        """Its own core carries the sizes of the study. No PDK needed."""
+        _, search, _, _ = netlist.CANDIDATES["preamp"]
+        self.assertNotIn(netlist.DESIGN_DIR, search)
+        sch = (search[0] / "comparator.sch").read_text()
+        drawn = {name: dict(re.findall(r"\b(w|l|ng)=(\S+)", rest))
+                 for name, rest in re.findall(r"\{name=(M\w+) (model=[^}]*)\}", sch)}
+        text = STUDY_BASELINE.read_text()
+        start = text.index(".subckt comparator ")
+        cards = {l.split()[0][1:]: dict(re.findall(r"\b(w|l|ng)=(\S+)", l))
+                 for l in text[start:text.index(".ends", start)].splitlines() if l.startswith("XM")}
+        self.assertEqual(len(cards), 24)
+        self.assertEqual(drawn, cards)
+
+    @unittest.skipUnless(netlister_available(), "klt, xschem or the pinned PDK unavailable")
+    def test_candidates_regenerate_as_the_study_recorded_them(self):
+        for name in netlist.CANDIDATES:
+            with self.subTest(name):
+                self.assertEqual(netlist.build(name),
+                                 (netlist.CANDIDATE_DIR / f"{name}.spice").read_text())
 
     def test_doubletail_first_stage_sizes_are_the_baseline_ones(self):
         def cards(path, sub):
@@ -295,7 +329,7 @@ class StatisticTest(unittest.TestCase):
 
     def test_zero_noise_control_reports_an_undecided_rung(self):
         def corner(k, res_zero):
-            meas = {"vn0_a": 0.0, "vn1_a": 0.0, "hit_z0": 0.0, "res_z0": res_zero,
+            meas = {"vn0_a": 0.0, "vn0_b": 0.0, "vn1_a": 0.0, "hit_z0": 0.0, "res_z0": res_zero,
                     "hit_p1": 1.0, "res_p1": 0.5, "hit_m1": 0.0, "res_m1": 0.5}
             return {"corner_id": f"mos_ss/1.080V/-40C/mc{k}", "process": "mos_ss",
                     "supply_v": {"vsup": 1.08}, "temperature_c": -40, "status": "fail",

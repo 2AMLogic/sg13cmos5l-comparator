@@ -10,7 +10,8 @@ record.
 
 The DUT named in the record is the one in the campaign's decks, whatever
 ``sim/dut.json`` binds today. Each deck must match its envelope's hash and
-all five must hold the same DUT, or nothing is written.
+all five must hold the same DUT. Check the stimulus and measurements against
+the builders before comparing any values.
 
 For kickback charge differences above tolerance, a ``tail_probe.json`` from
 the same kickback deck can bracket the sibling's value across unforced and
@@ -28,6 +29,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,16 +40,27 @@ sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
 from design import geometry as geo
+from harness.dut import Dut
 from kltsim import build
 
 VERIF = REPO / "sim" / "klt-corner-verification"
 REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
+PORT = VERIF / "campaigns" / "20261229-010234-6a87be4"
+#: The one probe of the 60 ns cards on the circuit that integrates charge into the DUT.
+INTO_DUT_PROBE = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff"
+#: The row 9 charge control, run on today's kickback circuit.
+CALIBRATION = REPO / "sim/latchgeom/campaigns/20270102-resize/kick-ff-signed"
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
 TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
 POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES]
 F_CLK_HZ = 1.0 / 30e-9
 RUNS = list(build.RUNS)
+#: The fixed test setting every table here and in sim/latchgeom states: 20 µA
+#: into ibias, 0.600 V common mode. A constant, so that a later change of
+#: sim/dut.json cannot relabel an archived run.
+OPERATING_POINT = {"dut_ib": 2e-05, "dut_vcm": 0.6}
+INTO_DUT = "kickback.into_dut"
 KICKBACK_GATES = {
     "qkick_fc": ("dout_1k_end",),
     "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
@@ -80,23 +94,190 @@ def values(envelope: dict) -> dict[str, dict]:
     return out
 
 
+def deck_operating_point(name: str, deck: str) -> None:
+    """Accept only the builders' single, literal assignments, one per card.
+
+    SPICE folds case and can continue a parameter list on another line. None
+    of these benches needs a continuation or an expression in a .param card.
+    """
+    found = {}
+    for raw in deck.splitlines():
+        line = raw.strip().lower()
+        if line.startswith("*"):
+            continue
+        if line.startswith("+") or line.endswith("\\"):
+            raise SystemExit(f"{name}: ambiguous deck operating point (continuation)")
+        if not line.startswith(".param"):
+            continue
+        card = re.fullmatch(r"\.param\s+(\w+)\s*=\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?[a-z]*)", line)
+        if not card or card[1] in found:
+            raise SystemExit(f"{name}: ambiguous deck operating point: {raw}")
+        found[card[1]] = card[2]
+    bias = {k: v for k, v in found.items() if k.startswith("dut_")}
+    if bias != {k: repr(v) for k, v in OPERATING_POINT.items()}:
+        raise SystemExit(f"{name}: deck operating point {bias}, expected {OPERATING_POINT}")
+
+
+def bare_process(corner: dict) -> str:
+    """A klt section bundle can retain the requested MOS name and corner ID."""
+    process = corner["process"]
+    if process.removesuffix("_mismatch") not in build.CORNERS:
+        raise ValueError(f"unexpected MOS section {process}")
+    for field in ("process_sections", "process_section_lib_sha256"):
+        if corner.get(field) is not None:
+            raise ValueError(f"{process}: expected a bare MOS section, got {field}={corner[field]}")
+    return process
+
+
+def overrides(corner: dict) -> dict:
+    """Parameters this corner changed from its deck. The deck hash does not show them."""
+    params = corner.get("params") or {}
+    if not params and "/params:" in corner.get("corner_id", ""):
+        params = {"corner_id": corner["corner_id"]}
+    return params
+
+
+def bench_dut(name: str, deck: str, bench: str, reversed_: bool = False) -> dict:
+    """Rebuild the stimulus around the archived DUT, independent of today's binding."""
+    try:
+        held = build.embedded_dut(name, deck)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    binding = Dut(netlist=Path(f"{name}.body.spice"), dut_id=held["id"],
+                  provenance="schematic", description="", params=OPERATING_POINT,
+                  netlist_bytes=held["netlist"].encode(), netlist_sha256=held["sha256"])
+    circuits = (bench, INTO_DUT) if bench == "kickback" else (bench,)
+    if deck not in [build.body_for(name, circuit, reversed_, binding) for circuit in circuits]:
+        raise SystemExit(f"{name}: different DUT or parameters from the generated {bench} bench")
+    return held
+
+
+def legacy_kickback_cards() -> list[dict]:
+    """The original 55 ns measurements, still used for diagnostics.
+
+    They lack the fresh crossings and 60 ns readings needed to qualify either row.
+    """
+    return json.loads((PORT / "kickback.request.json").read_bytes())["measurements"]
+
+
+def kickback_cards(deck: str) -> list[list[dict]]:
+    """The measurement lists that belong to the charge sign of this deck."""
+    if "i = '-i(vkp)'" in deck:
+        return [build.request_for("kickback", *build.RUNS["kickback"])["measurements"]]
+    return [legacy_kickback_cards(),
+            json.loads((INTO_DUT_PROBE / "kickback.request.json").read_bytes())["measurements"]]
+
+
+def check_calibration(directory: Path = CALIBRATION) -> dict[str, float]:
+    """Row 9's charge control: +30 fC at the end of the pulse and at the peak, on each pin."""
+    env = json.loads((directory / "calibration.envelope.json").read_bytes())
+    deck = (directory / "calibration.body.spice").read_bytes()
+    request = json.loads((directory / "calibration.request.json").read_bytes())
+    if (hashlib.sha256(deck).hexdigest() != env["environment"]["netlist_sha256"]
+            or (deck.decode(), request) != build.calibration()):
+        raise SystemExit("calibration: not a run of the current kickback bench")
+    try:
+        build.check_identity("calibration", env, request)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    check_applied("calibration", env, ["ff/125/1.32"])
+    (read,) = values(env).values()
+    charges = {name: read.get(name) for name in ("qp_end_fc", "qn_end_fc", "qkick_p_fc", "qkick_n_fc")}
+    for name, charge in charges.items():
+        if charge is None or not abs(charge - 30.0) <= 0.3:
+            raise SystemExit(f"calibration: {name}={charge}, expected +30 fC within 1%")
+    return charges
+
+
+def residue_window(request: dict) -> str:
+    """The samples ``kick_sigdep_uv`` subtracts. Both definitions share that name."""
+    cards = {m["name"]: m["spice"] for m in request["measurements"]}
+    samples = set(re.findall(r"\b[bc]d\d+\b", cards["kick_sigdep_uv"]))
+    start, end = sorted({int(re.search(r" at=(\d+)n$", cards[s])[1]) for s in samples})
+    return f"{start} to {end} ns"
+
+
+def probe_request(directory: Path, name: str, envelope: dict) -> dict:
+    """The kickback request of a probe. It picks its own points and backend, not its readings."""
+    path = directory / f"{name}.request.json"
+    if not path.is_file():
+        raise SystemExit(f"{name}: missing {path.name}")
+    request = json.loads(path.read_bytes())
+    expected = build.request_for(name, "kickback", False, build.STEP)
+    if (request["analysis"] != expected["analysis"]
+            or request["measurements"] not in kickback_cards(
+                (directory / f"{name}.body.spice").read_text())):
+        raise SystemExit(f"{name}: request does not match the generated bench")
+    try:
+        build.check_identity(name, envelope, request)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    return request
+
+
+def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
+                  *, digest: str | None = None) -> dict:
+    """Bind the measurements to both the builder and the run that produced them."""
+    path = campaign / f"{name}.request.json"
+    if not path.is_file():
+        raise SystemExit(f"{name}: missing {path.name}")
+    request = json.loads(path.read_bytes())
+    legacy = "request_identity" not in envelope["environment"]
+    if legacy:
+        # Only the original port predates request identities. Recognize its
+        # exact envelopes by the hashes in the committed comparison.
+        port = json.loads((PORT / "comparison.json").read_bytes())["provenance"]
+        if digest is None or name not in port or digest != port[name]["envelope_sha256"]:
+            raise SystemExit(f"{name}: missing request identity")
+        expected = dict(expected, models=expected["models"].copy(), options=expected["options"].copy())
+        del expected["models"]["pdk_expect"], expected["options"]["require_pdk_match"]
+    if name.startswith("kick"):
+        cards = ([legacy_kickback_cards()] if legacy else
+                 kickback_cards((campaign / f"{name}.body.spice").read_text()))
+        asked = request.get("measurements")
+        expected = dict(expected, measurements=asked if asked in cards else cards[0])
+    # Queue settings (e.g. launch_timeout_s) can differ between submissions.
+    if {k: v for k, v in request.items() if k != "batch"} != expected:
+        raise SystemExit(f"{name}: request does not match the generated bench")
+    if not legacy:
+        try:
+            build.check_identity(name, envelope, request)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+    return request
+
+
 def campaign_dut(campaign: Path, env: dict) -> dict:
     """The one DUT in all five simulated decks."""
     duts = {}
-    for run in RUNS:
+    for run, (bench, reversed_, _) in build.RUNS.items():
         deck = (campaign / f"{run}.body.spice").read_bytes()
         ran = env[run]["environment"].get("netlist_sha256")
         if hashlib.sha256(deck).hexdigest() != ran:
             raise SystemExit(f"{run}: the envelope ran deck {ran}, not {run}.body.spice")
-        try:
-            duts[run] = build.embedded_dut(run, deck.decode())
-        except ValueError as error:
-            raise SystemExit(str(error)) from error
+        body = deck.decode()
+        duts[run] = bench_dut(run, body, bench, reversed_)
+        deck_operating_point(run, body)
     first = duts[RUNS[0]]
     other = [run for run, dut in duts.items() if dut != first]
     if other:
         raise SystemExit(f"{', '.join(other)}: different DUT or parameters from {RUNS[0]}")
     return first
+
+
+def load_campaign(campaign: Path) -> tuple[dict, dict, dict, dict]:
+    """Read each result once, and bind it to the verified deck and measurements."""
+    env, hashes, requests = {}, {}, {}
+    for run in RUNS:
+        raw = (campaign / f"{run}.envelope.json").read_bytes()
+        env[run] = json.loads(raw)
+        hashes[run] = hashlib.sha256(raw).hexdigest()
+    dut = campaign_dut(campaign, env)
+    for run, args in build.RUNS.items():
+        check_applied(run, env[run])
+        requests[run] = check_request(campaign, run, env[run], build.request_for(run, *args),
+                                      digest=hashes[run])
+    return env, dut, hashes, requests
 
 
 def describe_core(netlist: str) -> str:
@@ -125,18 +306,42 @@ def verified_probe(campaign: Path, env: dict) -> tuple[str | None, list]:
     return expected, probe
 
 
-def check_applied(run: str, data: dict) -> None:
-    """Every point present, with the requested supply and temperature applied."""
-    missing = sorted(set(POINTS) - set(data))
+def check_applied(run: str, envelope: dict, points: list[str] = POINTS) -> None:
+    """Every point once at the deck's own parameters, with each rail and the temperature applied.
+
+    The regeneration benches feed instance A and its bias branch from a second
+    source, ``vsupa``. Power is read there, so both rails must carry the supply
+    the point is named after.
+    """
+    rails = {"vsup": "vdd_meas"}
+    if run.startswith("regen"):
+        rails["vsupa"] = "vdda_meas"
+    seen = set()
+    for corner in envelope["corners"]:
+        k = key(corner)
+        try:
+            bare_process(corner)
+        except ValueError as error:
+            raise SystemExit(f"{run} {k}: {error}") from error
+        if k in seen:
+            raise SystemExit(f"{run} {k}: repeated point")
+        seen.add(k)
+        if overrides(corner):
+            raise SystemExit(f"{run} {k}: corner overrides parameters: {overrides(corner)}")
+        _, temp, vdd = k.split("/")
+        requested = corner["supply_v"]
+        measured = {m["name"]: m.get("value") for m in corner["measurements"]}
+        checks = [("temp_meas", float(temp), 0.01), *((m, float(vdd), 1e-4) for m in rails.values())]
+        if (set(requested) != set(rails)
+                or any(abs(v - float(vdd)) > 1e-9 for v in requested.values())
+                or abs(corner["temperature_c"] - float(temp)) > 1e-9
+                or any(measured.get(name) is None or not math.isfinite(measured[name])
+                       or abs(measured[name] - want) > tol for name, want, tol in checks)):
+            readings = " ".join(f"{name}={measured.get(name)}" for name, _, _ in checks)
+            raise SystemExit(f"{run} {k}: corner not applied: requested {requested}, {readings}")
+    missing = sorted(set(points) - seen)
     if missing:
         raise SystemExit(f"{run}: points absent from the envelope: {missing}")
-    for k, m in data.items():
-        _, temp, vdd = k.split("/")
-        if m.get("temp_meas") is None or m.get("vdd_meas") is None \
-                or abs(m["temp_meas"] - float(temp)) > 0.01 \
-                or abs(m["vdd_meas"] - float(vdd)) > 1e-4:
-            raise SystemExit(f"{run} {k}: corner not applied: "
-                             f"temp={m.get('temp_meas')} vdd={m.get('vdd_meas')}")
 
 
 def decision_levels(data: dict, first_low: bool) -> list[str]:
@@ -161,8 +366,8 @@ def output_high(value: float | None) -> bool:
     return value is not None and value >= 0.9
 
 
-def gate_kickback(data: dict) -> list[str]:
-    """Mask invalid measurements in the working copy and list failed outputs."""
+def screen_outputs(data: dict) -> list[str]:
+    """Reproduce the sibling's final-output screen for diagnostic comparisons only."""
     failed = []
     for k, m in data.items():
         for name, gates in KICKBACK_GATES.items():
@@ -170,6 +375,49 @@ def gate_kickback(data: dict) -> list[str]:
                 if not output_high(m.get(gate)):
                     failed.append(f"{k} {gate}")
                     m[name] = None
+    return failed
+
+
+def kickback_issues(m: dict) -> dict[int, list[str]]:
+    """Waveform evidence required by each row. The bench has no temporary drive."""
+    issues = {9: [], 10: []}
+
+    def check(row, name, valid):
+        value = m.get(name)
+        if value is None or not math.isfinite(value):
+            issues[row].append(f"missing {name}")
+        elif not valid(value):
+            issues[row].append(f"failed {name}")
+
+    for row, branch in ((9, "1k"), (10, "float_small"), (10, "float_big")):
+        prefix = f"dout_{branch}_"
+        check(row, prefix + "pre", lambda v: v <= 0.1)
+        check(row, prefix + "edge", lambda v: v <= 0.1)
+        check(row, prefix + "rise", lambda t: 30e-9 < t <= 45e-9)
+        check(row, prefix + "60", lambda v: v >= 0.9)
+    check(10, "bd30", lambda v: 0.00098 <= v <= 0.00102)
+    check(10, "cd30", lambda v: 0.098 <= v <= 0.102)
+    # Both pins: each charge peak and each voltage excursion. The excursion of vinn
+    # is measured only by the bench whose charge is positive out of the DUT.
+    for name in ("qkick_p_fc", "qkick_n_fc", "qkick_fc", "kick_1k_peak_mv", "kick_1k_vinn_peak_mv"):
+        check(9, name, math.isfinite)
+    for name in ("bd0", "cd0", "bd60", "cd60", "kick_sigdep_uv"):
+        check(10, name, math.isfinite)
+    return issues
+
+
+def gate_kickback(data: dict) -> list[str]:
+    """Apply the two gates independently. Never use the legacy 55 ns residue."""
+    failed = []
+    for point, m in data.items():
+        issues = kickback_issues(m)
+        for row, reasons in issues.items():
+            if reasons:
+                failed.append(f"{point} row {row}: " + ", ".join(reasons))
+        if issues[9]:
+            m["qkick_fc"] = None
+        if issues[10]:
+            m["kick_sigdep_uv"] = None
     return failed
 
 
@@ -259,12 +507,9 @@ def main(argv: list[str]) -> int:
     if record.exists():
         raise SystemExit(f"{record} exists; records are append-only")
 
-    env = {r: json.loads((campaign / f"{r}.envelope.json").read_text()) for r in RUNS}
-    dut = campaign_dut(campaign, env)
+    env, dut, hashes, _ = load_campaign(campaign)
     probed, probe = verified_probe(campaign, env)
     data = {r: values(env[r]) for r in RUNS}
-    for r in RUNS:
-        check_applied(r, data[r])
     ref = json.loads(REFERENCE.read_text())
     sib = sibling_values(ref)
 
@@ -274,8 +519,14 @@ def main(argv: list[str]) -> int:
     control_mirror_bad = decision_levels(data["regeneration_reversed"], first_low=False)
     control_ok = (not control_mirror_bad and len(control_as_main) == 135
                   and env["regeneration_reversed"]["failed"] == 45)
-    kick_gates = gate_kickback(data["kickback"])
-    gate_kickback(data["kickback_halfstep"])
+    # Preserve the sibling comparison on its historical output screen. Only
+    # independently qualified observations may enter the spec grades below.
+    kick = {k: m.copy() for k, m in data["kickback"].items()}
+    kick_gates = gate_kickback(kick)
+    if any(m["qkick_fc"] is not None for m in kick.values()):
+        check_calibration()
+    screen_outputs(data["kickback"])
+    screen_outputs(data["kickback_halfstep"])
 
     rows, table = [], {}
     for name, label, unit, run in QUANTITIES:
@@ -290,7 +541,7 @@ def main(argv: list[str]) -> int:
                        "max_abs_diff_at": diff_at, "points_above_tolerance": above,
                        "here": span(here, name), "sibling": span(sib, name)}
 
-    regen, kick = data["regeneration"], data["kickback"]
+    regen = data["regeneration"]
     for row, run_data, name, target, stretch in [
         ("Decision time at 50 mV <= 1.5 ns (stretch 0.8)", regen, "td_od50_ns", 1.5, 0.8),
         ("Decision time at 0.1 mV <= 2.0 ns", regen, "td_od01_ns", 2.0, None),
@@ -322,8 +573,7 @@ def main(argv: list[str]) -> int:
         return {"worker_pdk_stamp": stamp["stamp_text"],"job_id": remote.get("job_id"), "engine_version": e.get("engine_version"),
                 "models_lib_sha256": e.get("models_lib_sha256"),
                 "netlist_sha256": e.get("netlist_sha256"),
-                "envelope_sha256": hashlib.sha256(
-                    (campaign / f"{r}.envelope.json").read_bytes()).hexdigest()}
+                "envelope_sha256": hashes[r]}
 
     readme_commit = subprocess.check_output(
         ["git", "-C", str(REPO), "log", "-1", "--format=%H", "--", "README.md"],
@@ -381,14 +631,10 @@ def main(argv: list[str]) -> int:
     for r in rows:
         out.append(f"| {r['row']} | {fmt(r['min'])} | {fmt(r['max'])} | "
                    f"`{r['max_at']}` | {r['target']} | {r['stretch']} |")
-    out += ["", ("The kickback strobe starts at 30 ns. For each floating input "
-            "(1 mV and 100 mV), the bench subtracts the differential voltage "
-            "at 29 ns from that at 55 ns. The residue is the absolute difference "
-            "between those two displacements."), "",
-            ("Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
-            "for a valid residue. The 1 kΩ charge measurement requires only its "
-            "own output to meet that gate. Invalid points are excluded from "
-            "the range and both pass counts."), ""]
+    out += ["", "Rows 9 and 10 require low outputs at 29 and 30 ns, a fresh rise by "
+            "45 ns and a high output at 60 ns. Row 10 also requires both applied inputs "
+            "within 2% at 30 ns and displacements from 29 to 60 ns. The sibling "
+            "comparisons below are diagnostics screened only by final output.", ""]
     for r in rows:
         if r["invalid_points"]:
             points = ", ".join(f"`{k}`" for k in r["invalid_points"])
@@ -445,7 +691,7 @@ def main(argv: list[str]) -> int:
             + (". Treat a pass at such a point as sensitive to the starting "
                "conditions when assessing margin." if bracketed else "."),
             ("- The probe samples a finite set of starting voltages. " if probed else "- ")
-            + f"The largest valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
+            + f"The largest diagnostic charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
             "- Kickback bench output gates failed at "
             + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
             + (". `tail_probe.json` shows the gates at each starting voltage. " if probed else ". ")

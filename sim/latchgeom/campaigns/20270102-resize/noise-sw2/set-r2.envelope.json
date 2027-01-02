@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "request_count": 2,
+  "max_in_flight": 2,
+  "submitted": 2,
+  "refused": 0,
+  "refused_codes": [],
+  "requests": [
+    {
+      "index": 0,
+      "request": "noise_activity.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-f7ea99fc2031e681aa9e99a91cc5",
+      "job_ids": [
+        "klt-sim-f7ea99fc2031e681aa9e99a91cc5"
+      ],
+      "report": "artifacts/noise_activity/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-f7ea99fc2031e681aa9e99a91cc5",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "noise.request.json",
+      "status": "fail",
+      "exit_code": 3,
+      "job_id": "klt-sim-8e7cd1eb4a39fa41fd3f1499e7f0",
+      "job_ids": [
+        "klt-sim-8e7cd1eb4a39fa41fd3f1499e7f0"
+      ],
+      "report": "artifacts/noise/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-8e7cd1eb4a39fa41fd3f1499e7f0",
+          "last_state": "failed",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

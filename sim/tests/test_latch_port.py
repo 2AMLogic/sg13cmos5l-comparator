@@ -24,6 +24,7 @@ from layout.core import stitch
 
 PORTED = REPO / "design" / "comparator.spice"
 SOURCE = REPO / "design" / "reference" / "sg13g2-comparator-d0e54c9.spice"
+SOURCE_SHA256 = "b31b936dd78634b224d882e5f43ceb3b43eb34e5c3400336f09213cef8a39b90"
 
 
 GEOMETRY = ("mm_ok=", "as=", "ad=", "ps=", "pd=")
@@ -52,6 +53,12 @@ def cards(path: Path) -> dict[str, list[str]]:
     return out
 
 
+#: The widths that differ from the pinned source on purpose (DR-0009): card
+#: name -> (source, here). Finger counts and junctions are the plan's, checked
+#: by test_core_geometry_matches_plan. Everything else is the source's.
+RESIZED = {"XMT": ("w=40u", "w=80u"), "XMSW": ("w=40u", "w=20u")}
+
+
 class LatchPortTest(unittest.TestCase):
     def test_device_cards_match_source(self):
         ported, source = cards(PORTED), cards(SOURCE)
@@ -59,7 +66,24 @@ class LatchPortTest(unittest.TestCase):
             "comparator", "comparator_dut", "comparator_dut_analog",
             "comparator_dut_latch",
         ])
-        self.assertEqual(ported, source)
+        expected = {name: list(lines) for name, lines in source.items()}
+        seen = set()
+        for i, line in enumerate(expected["comparator"]):
+            name = line.split()[0]
+            if name in RESIZED:
+                before, after = RESIZED[name]
+                self.assertEqual(line.split().count(before), 1)
+                expected["comparator"][i] = line.replace(f" {before} ", f" {after} ")
+                seen.add(name)
+        self.assertEqual(seen, set(RESIZED))
+        self.assertEqual(ported, expected)
+        self.assertNotEqual(ported, source)
+
+    def test_pinned_source_is_unchanged(self):
+        """A resize edits design/, never the reference it is compared with."""
+        self.assertEqual(hashlib.sha256(SOURCE.read_bytes()).hexdigest(), SOURCE_SHA256)
+        lock = json.dumps(json.loads((REPO / "reuse.lock.json").read_text()))
+        self.assertIn(str(SOURCE.relative_to(REPO)), lock)
 
     def test_core_geometry_matches_plan(self):
         """Every core card carries design/geometry.py's fingers and junctions,
@@ -96,9 +120,10 @@ class LatchPortTest(unittest.TestCase):
     def test_reference_width_and_input_sharing(self):
         exported = PORTED.read_text().splitlines()
         cards = {c.name: c for s in exported if (c := geo.parse(s))}
-        ref, mt = cards["XMB"], cards["XMT"]
-        self.assertEqual((ref.ng, mt.ng), (1, 4))
+        ref, mt, msw = cards["XMB"], cards["XMT"], cards["XMSW"]
+        self.assertEqual((ref.ng, mt.ng, msw.ng), (1, 8, 2))
         self.assertEqual((mt.w / mt.ng, mt.l), (ref.w, ref.l))
+        self.assertEqual(msw.w / msw.ng, ref.w)
         for key in ("M1", "M2"):
             card = cards["X" + key]
             junction = geo.strip(card.ng, card.w * 1e6, geo.ENDS[key])
@@ -125,25 +150,33 @@ class LatchPortTest(unittest.TestCase):
 
     def test_kickback_gates_are_independent_and_include_the_threshold(self):
         valid = {"qkick_fc": 25.0, "kick_sigdep_uv": 30.0,
-                 "dout_1k_end": 0.9, "dout_float_small_end": 0.9,
-                 "dout_float_big_end": 0.9}
-        data = {"valid": valid.copy(),
-                "small": dict(valid, dout_float_small_end=0.89),
-                "big": dict(valid, dout_float_big_end=None),
-                "charge": dict(valid, dout_1k_end=0.0)}
-        compare.gate_kickback(data)
+                 "qkick_p_fc": 24.0, "qkick_n_fc": 25.0,
+                 "kick_1k_peak_mv": 139.0, "kick_1k_vinn_peak_mv": 142.0,
+                 "bd30": 0.00098, "cd30": 0.102, "bd0": 0.001, "bd60": 0.001,
+                 "cd0": 0.1, "cd60": 0.10003}
+        for branch in ("1k", "float_small", "float_big"):
+            for suffix, value in (("pre", 0.1), ("edge", 0.1), ("rise", 45e-9), ("60", 0.9)):
+                valid[f"dout_{branch}_{suffix}"] = value
+        data = {"valid": valid.copy()}
+        self.assertEqual(compare.gate_kickback(data), [])
         self.assertEqual(data["valid"], valid)
-        for point in ("small", "big"):
-            self.assertIsNone(data[point]["kick_sigdep_uv"])
-            self.assertEqual(data[point]["qkick_fc"], 25.0)
-        self.assertIsNone(data["charge"]["qkick_fc"])
-        self.assertEqual(data["charge"]["kick_sigdep_uv"], 30.0)
+        for name, value in (("dout_1k_edge", 0.101), ("dout_1k_rise", 30e-9),
+                            ("dout_1k_60", 0.899), ("dout_float_small_pre", 1.0),
+                            ("dout_float_big_rise", 45.1e-9), ("dout_float_small_60", None),
+                            ("qkick_p_fc", None), ("qkick_n_fc", float("nan")),
+                            ("kick_1k_peak_mv", None), ("kick_1k_vinn_peak_mv", None),
+                            ("bd30", 0.000931), ("cd30", 0.103), ("bd60", float("nan"))):
+            data = {"bad": {**valid, name: value}}
+            self.assertEqual(len(compare.gate_kickback(data)), 1)
+            self.assertEqual(data["bad"]["qkick_fc"] is None, "1k" in name or "qkick" in name)
+            self.assertEqual(data["bad"]["kick_sigdep_uv"] is None,
+                             not ("1k" in name or "qkick" in name))
 
-    def test_recorded_kickback_residue_excludes_failed_decisions(self):
+    def test_legacy_diagnostic_screen_excludes_failed_decisions(self):
         campaign = compare.VERIF / "campaigns" / "20261229-010234-6a87be4"
         envelope = json.loads((campaign / "kickback.envelope.json").read_text())
         data = compare.values(envelope)
-        compare.gate_kickback(data)
+        compare.screen_outputs(data)
         residue = compare.span(data, "kick_sigdep_uv")
         self.assertEqual(residue["no_value"], ["ss/-40/1.20", "ss/-40/1.32"])
         self.assertGreater(residue["min"], 1.84)
@@ -191,8 +224,17 @@ class CampaignIdentityTest(unittest.TestCase):
         not a result for that DUT."""
         with contextlib.redirect_stdout(io.StringIO()):
             build.main([str(self.campaign / "fresh")])
+        # The archived kickback numbers belong to the circuit before its sign was corrected.
+        for run in ("kickback", "kickback_halfstep"):
+            (self.campaign / "fresh" / f"{run}.body.spice").write_text(
+                build.body_for(run, compare.INTO_DUT, False, dut.load()))
         for run in runs:
             shutil.copy(self.campaign / "fresh" / f"{run}.body.spice", self.campaign)
+            # The archived observations still use the original 55 ns kickback cards.
+            path = self.campaign / f"{run}.request.json"
+            fresh = json.loads((self.campaign / "fresh" / path.name).read_bytes())
+            fresh["measurements"] = json.loads(path.read_bytes())["measurements"]
+            path.write_text(json.dumps(fresh))
             self.rehash(run)
 
     def rehash(self, run):
@@ -200,6 +242,8 @@ class CampaignIdentityTest(unittest.TestCase):
         envelope = json.loads(path.read_text())
         deck = (self.campaign / f"{run}.body.spice").read_bytes()
         envelope["environment"]["netlist_sha256"] = hashlib.sha256(deck).hexdigest()
+        request = json.loads((self.campaign / f"{run}.request.json").read_bytes())
+        envelope["environment"]["request_identity"] = build.request_identity(request)
         path.write_text(json.dumps(envelope))
 
     def report(self, expected_code=0):
@@ -225,7 +269,11 @@ class CampaignIdentityTest(unittest.TestCase):
         self.assertIn(f"DUT `comparator-sg13g2-d0e54c9-port` netlist sha256 `{self.OLD_DUT}`", record)
         self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
         committed = json.loads((self.OLD / "comparison.json").read_text())
-        self.assertEqual(result["grades"], committed["grades"])
+        for row, old in zip(result["grades"], committed["grades"], strict=True):
+            if row["measurement"] in compare.KICKBACK_GATES:
+                self.assertEqual(row["invalid_points"], compare.POINTS)
+            else:
+                self.assertEqual(row, old)
         self.assertEqual(result["comparison"], committed["comparison"])
         self.assertIn("Tail probe excluded", record)
         self.assertEqual(result["tail_probe_bracketed_differences"], [])
@@ -259,17 +307,40 @@ class CampaignIdentityTest(unittest.TestCase):
         bound = dut.load()
         self.assertEqual(result["dut_netlist_sha256"], bound.netlist_sha256)
         self.assertIn(f"DUT `{bound.dut_id}` netlist sha256 `{bound.netlist_sha256}`", record)
-        self.assertIn("40 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
+        self.assertEqual(sum(geo.FINGERS.values()), 34)
+        self.assertIn("34 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
         self.assertNotIn("no junction geometry", record)
 
     def test_grouped_geometry_is_described(self):
         self.assertEqual(compare.describe_core(PORTED.read_text()),
-                         "12 cards for 12 core devices, `ng=2/4`, drawn junction geometry")
+                         "12 cards for 12 core devices, `ng=2/4/8`, drawn junction geometry")
 
     def test_deck_that_was_not_simulated_is_refused(self):
         with (self.campaign / "kickback.body.spice").open("a") as f:
             f.write("* edited\n")
         self.refuse("kickback: the envelope ran deck")
+
+    def test_only_the_archived_port_can_lack_request_identities(self):
+        path = self.campaign / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        self.assertNotIn("request_identity", env["environment"])
+        env["environment"]["remote"]["job_id"] = "another-job"
+        path.write_text(json.dumps(env))
+        self.refuse("request identity")
+
+    def test_rehashed_deck_with_a_changed_bias_source_is_refused(self):
+        path = self.campaign / "regeneration.body.spice"
+        path.write_text(path.read_text().replace("ibna dc {dut_ib}", "ibna dc 40u"))
+        self.rehash("regeneration")
+        self.refuse("generated regeneration bench")
+
+    def test_a_second_power_reading_cannot_overwrite_the_first(self):
+        self.rebuild()
+        path = self.campaign / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        env["corners"][0]["measurements"].append({"name": "p_avg_uw", "value": 0})
+        path.write_text(json.dumps(env))
+        self.refuse("duplicate or unexpected measurement")
 
     def test_mixed_duts_are_refused(self):
         self.rebuild(["kickback"])
@@ -300,7 +371,10 @@ class CampaignIdentityTest(unittest.TestCase):
         record, _ = self.report()
         self.assertIn(f"Tail probe deck: `{deck}`", record)
         committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
-        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+        def provenance(text):
+            return text.partition("| Run |")[2].partition("## Grades")[0]
+        self.assertEqual(provenance(record), provenance(committed))
+        self.assertIn("45 invalid points", record)
 
     def test_tail_probe_of_another_deck_is_refused(self):
         path = self.campaign / "tail_probe.json"

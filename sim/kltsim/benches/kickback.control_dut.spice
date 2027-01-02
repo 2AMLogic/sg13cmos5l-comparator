@@ -1,0 +1,15 @@
+* ---- calibration stand-in for comparator_dut (kickback bench) -----------
+*
+* Replaces the DUT in the charge calibration of spec row 9. It pushes 30 uA
+* out of each input pin, into the connected RC network, for 1 ns from the
+* start of the strobe (30 ns). With 1 ps edges, 29.985 fC has arrived when
+* the fall starts at 31 ns and 30.000 fC after it. The outputs are idle.
+.subckt comparator_dut vinp vinn clk ibias dout doutb vdd vss
+Ip   vss vinp pulse(0 30u 30n 1p 1p 0.999n)
+In   vss vinn pulse(0 30u 30n 1p 1p 0.999n)
+Rib  ibias vss 10k
+Rck  clk vss 1e9
+Rdo  dout vss 1e6
+Rdb  doutb vss 1e6
+Rvd  vdd vss 1e6
+.ends

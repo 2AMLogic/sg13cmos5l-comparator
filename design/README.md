@@ -21,15 +21,20 @@ shared circuit are made as that record says.
 `python3 design/netlist.py` runs `klt netlist` against the pinned PDK and
 generates both exports. Add `--check` to verify both.
 
-`comparator_dut_analog` is **not** the front end of this circuit. A dynamic
+`comparator_dut_analog` is **not** the front end of this circuit. It keeps
+the port's 40 µm tail and switch, so it no longer carries this latch's tail
+current either. A dynamic
 latch has no DC operating point, so this sub-model replaces the cross-coupled
 loads with diode-connected ones. Anything measured on it is an offset or noise
 lower bound that leaves out regeneration.
 
 The twelve core devices (MT, MSW, M1-M10) carry the finger counts and
-junction sizes that `layout/core/` draws ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md)).
-MT uses four copies of the 10 µm reference width. M1 and M2 put the shared
-drains on `np` and `nn`. The grouped card underestimates the outer fringe
+junction sizes that `layout/core/` draws ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md),
+resized in [DR-0009](../spec/decision-records/0009-tail-branch-resize.md)).
+MT uses eight copies of the 10 µm reference width and MSW two, so the tail
+mirrors 8:1 and is 80 µm wide where the port has 40 µm; the switch is
+20 µm where the port has 40 µm. M3 to M6 keep their 3 µm in two fingers.
+M1 and M2 put the shared drains on `np` and `nn`. The grouped card underestimates the outer fringe
 capacitance, so timing benches use the individual fingers. The output
 stage is still `ng=1` with no junction geometry. The
 PDK symbol cannot express `as/ad/ps/pd`, so those come from

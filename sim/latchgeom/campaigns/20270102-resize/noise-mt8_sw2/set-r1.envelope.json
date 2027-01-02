@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 3,
+  "max_in_flight": 3,
+  "submitted": 3,
+  "refused": 1,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "noise_activity.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-be60b83e38bceb6a73b1d8536b7c",
+      "job_ids": [
+        "klt-sim-be60b83e38bceb6a73b1d8536b7c"
+      ],
+      "report": "artifacts/noise_activity/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-be60b83e38bceb6a73b1d8536b7c",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "noise.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-a1fa37036c0c3201003e6501bc8a",
+      "job_ids": [
+        "klt-sim-a1fa37036c0c3201003e6501bc8a"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-a1fa37036c0c3201003e6501bc8a was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-a1fa37036c0c3201003e6501bc8a; cancel it with klt sim --cancel klt-sim-a1fa37036c0c3201003e6501bc8a, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-a1fa37036c0c3201003e6501bc8a",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/noise/report.json"
+    },
+    {
+      "index": 2,
+      "request": "noise_zero.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-cab93a6bfbe15332ffad4942aa56",
+      "job_ids": [
+        "klt-sim-cab93a6bfbe15332ffad4942aa56"
+      ],
+      "report": "artifacts/noise_zero/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-cab93a6bfbe15332ffad4942aa56",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

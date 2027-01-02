@@ -13,7 +13,7 @@
           "source": "design/comparator.sch",
           "dest": "design/comparator.sch",
           "source_blob": "5f85658572dce0450f1af5b9ce4aaad64341618f",
-          "change": "sg13g2_pr/ -> sg13cmos5l_pr/"
+          "change": "sg13g2_pr/ -> sg13cmos5l_pr/; ng of the twelve core devices (DR-0005, DR-0009); MT w 40u -> 80u and MSW w 40u -> 20u (DR-0009)"
         },
         {
           "source": "design/comparator.sym",

@@ -27,12 +27,13 @@ Z1_UM = 0.34  # PDK subckt: an ng=1 card with as=0 gets as = w*z1, ps = 2(w+z1)
 GROUPED = Path(__file__).with_name("comparator.spice")
 EXPANDED = GROUPED.with_name("comparator.fingers.spice")
 
-# MT matches the 10 um reference finger. Compare other counts at that bias
-# with one card per physical finger (DR-0005).
+# MT and MSW are copies of the 10 um reference finger, so their count sets
+# their width: eight in MT, two in MSW. M3-M6 are two 1.5 um fingers each
+# (DR-0009). Compare other counts with one card per physical finger (DR-0005).
 FINGERS = {
-    "MT": 4, "MSW": 4,
+    "MT": 8, "MSW": 2,
     "M1": 2, "M2": 2,
-    "M3": 4, "M4": 4, "M5": 4, "M6": 4,
+    "M3": 2, "M4": 2, "M5": 2, "M6": 2,
     "M7": 4, "M8": 4, "M9": 2, "M10": 2,
 }
 

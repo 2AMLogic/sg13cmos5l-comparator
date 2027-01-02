@@ -1,0 +1,106 @@
+{
+  "engine": "ngspice",
+  "netlist": "offset_sw2_ser.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_tt_mismatch",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2
+        },
+        "params": {
+          "vser": 0.0005
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "10p 9.66e-07 0 10p"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "unit": "V",
+      "spice": ".meas tran vdd_meas find v(vdd) at=0.5n"
+    },
+    {
+      "name": "temp_meas",
+      "unit": "C",
+      "spice": ".meas tran temp_meas find v(tcheck) at=0.5n"
+    },
+    {
+      "name": "d_first",
+      "unit": "V/V",
+      "spice": ".meas tran d_first find v(dn) at=3.900000e-09"
+    },
+    {
+      "name": "d_last",
+      "unit": "V/V",
+      "spice": ".meas tran d_last find v(dn) at=9.659000e-07"
+    },
+    {
+      "name": "v_high",
+      "unit": "V",
+      "spice": ".meas tran v_high find v(vd) when v(dn)=0.5 rise=1 td=3.900000e-09"
+    },
+    {
+      "name": "t_high",
+      "unit": "s",
+      "spice": ".meas tran t_high when v(dn)=0.5 rise=1 td=3.900000e-09"
+    },
+    {
+      "name": "high_time",
+      "unit": "s",
+      "spice": ".meas tran high_time integ v(dn) from=3.900000e-09 to=9.659000e-07"
+    },
+    {
+      "name": "vth_a",
+      "unit": "V",
+      "spice": ".meas tran vth_a find @n.x0.x1.xm1_f1.nsg13_lv_nmos[vth] at=0.5n"
+    },
+    {
+      "name": "vth_b",
+      "unit": "V",
+      "spice": ".meas tran vth_b find @n.x0.x1.xm2_f1.nsg13_lv_nmos[vth] at=0.5n"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 300,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "v(vdd)",
+      "@n.x0.x1.xm1_f1.nsg13_lv_nmos[vth]",
+      "@n.x0.x1.xm2_f1.nsg13_lv_nmos[vth]"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "monte_carlo": {
+    "n": 50,
+    "seed": 20260916,
+    "vary": "mismatch",
+    "seed_scope": "shared"
+  },
+  "batch": {
+    "launch_timeout_s": 3000,
+    "max_units_per_job": 200
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "A sizing step of DR-0009 (sim/latchgeom/steps.py), not the bound design.",
+  "netlist": "latchgeom/campaigns/20270102-resize/netlists/step-sw2.spice",
+  "id": "step-sw2",
+  "provenance": "schematic",
+  "description": "DR-0005 netlist with finger counts {'MSW': 2}, one card per finger.",
+  "params": {
+    "dut_ib": 2e-05,
+    "dut_vcm": 0.6
+  }
+}

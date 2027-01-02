@@ -7,8 +7,14 @@
 Pass report.json for batch results. All interpretation belongs in a separate
 record. A missing measurement cannot turn into a zero delay or a pass.
 
+Every timing table needs the deck beside its envelope, as ``<name>.body.spice``,
+and all but --grid the request, as ``<name>.request.json``. The deck must be
+the generated bench around the netlists its labels name. A core deck must be
+the one built from the live extraction, or a superseded one known by its hash.
+
 --grid takes a core envelope of the whole 45-point grid and writes the count
 of points met, missed and without a value for rows 6 to 8, then every point.
+A point absent from the envelope has no value; one off the grid is refused.
 --ratio takes the two-direction envelope of ``separate.py --ratio``.
 The comparison envelope may be left out when only the other tables are wanted.
 """
@@ -19,7 +25,19 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
+
+from harness import dut
+from kltsim import build, compare
+from latchgeom import separate, steps
+from latchgeom import timing as timing_bench
+
+from layout.core import bench as core_bench
 
 DRIVES = {"50": "50", "1": "1", "01": "0.1"}
 
@@ -29,7 +47,7 @@ def values(corner):
 
 
 def point(corner):
-    process = corner["process"].removeprefix("mos_")
+    process = compare.bare_process(corner).removeprefix("mos_")
     return f"{process}/{corner['temperature_c']:g}/{corner['supply_v']['vsup']:.2f}"
 
 
@@ -84,18 +102,47 @@ def result(value, limit, scale=1e9):
 
 ROWS = (("50 mV", 1.5e-9, 1e9, "ns"), ("0.1 mV", 2e-9, 1e9, "ns"), ("τ", 250, 1, "ps"))
 CORE_LEGS = ("graded", "devonly", "pex")
+# SHA-256 of the recorded core decks whose layout has since been replaced. Add
+# the deck of the bound core here in the change that replaces that core.
+SUPERSEDED_CORES = {
+    # layout/core/campaigns/20270101-matched: DR-0005 core, full-width buses
+    "b18e23625d7e49ad29d7640e015ad827739a35bbf78134c07d19eb655bbc6f25",
+    # 20270101-balanced there and sim/latchgeom/campaigns/20270102-grid: DR-0005 core
+    "dc23d0bc6a4994a94177218e4942db8330f6ac80fffa750e9e32c8413f3a937c",
+}
 DIGITS = {"ns": ".4f", "ps": ".1f"}
 
 
+def requested(corner):
+    """The corner's name, once it asks for that point on both rails and changes nothing else."""
+    name = point(corner)
+    _, temp, supply = name.split("/")
+    rails = corner["supply_v"]
+    if (set(rails) != {"vsup", "vsupa"}
+            or any(not math.isclose(v, float(supply), abs_tol=1e-9) for v in rails.values())
+            or not math.isclose(corner["temperature_c"], float(temp), abs_tol=1e-9)):
+        raise ValueError(f"{name}: requested {rails} at {corner['temperature_c']} °C")
+    if compare.overrides(corner):
+        raise ValueError(f"{name}: corner overrides parameters: {compare.overrides(corner)}")
+    return name
+
+
 def applied(corner):
-    """Measurements of a corner, once its supplies and temperature are verified."""
+    """Measurements of a corner, once its request matches its name and the run reached it."""
+    requested(corner)
     m = values(corner)
     for probe, expected in [("vdd_meas", corner["supply_v"]["vsup"]),
-                            ("vdda_meas", corner["supply_v"]["vsupa"]),
+                            ("vdda_meas", corner["supply_v"]["vsup"]),
                             ("temp_meas", corner["temperature_c"])]:
         if not measured(m.get(probe)) or not math.isclose(m[probe], expected, abs_tol=1e-5):
             raise ValueError(f"unverified {probe} at {point(corner)}")
     return m
+
+
+def ran(corner):
+    """klt marks a point "error" when one crossing is never reached. Such a
+    point ran and keeps its other flips. One with no reading at all did not."""
+    return any(measured(v) for v in values(corner).values())
 
 
 def table(envelope, core=False, edges=None):
@@ -104,6 +151,10 @@ def table(envelope, core=False, edges=None):
     rows = [f"| Corner | Leg | Edge |{bias_header} 50 mV (ns) | 1 mV (ns) | 0.1 mV (ns) | τ (ps) |",
             "|" + "---|" * (7 if core else 8)]
     for c in envelope["corners"]:
+        if not ran(c):
+            cells = ["did not run"] + ["—"] * (5 if core else 6)
+            rows.append(f"| {requested(c)} | " + " | ".join(cells) + " |")
+            continue
         m = applied(c)
         legs = (list(CORE_LEGS) if core else
                 list(dict.fromkeys(n.partition("_rise_")[0].removesuffix("_ids")
@@ -138,16 +189,19 @@ def graded(m, leg):
 
 
 def grid(envelope):
-    """Rows 6 to 8 over every point of a core envelope. No value is not a pass."""
+    """Rows 6 to 8 over the 45 specified points. No value is not a pass."""
     points = {}
     for c in envelope["corners"]:
-        # klt marks a point "error" when one crossing is never reached. Such a
-        # point ran and keeps its other flips. One with no reading at all did not.
-        if not any(measured(v) for v in values(c).values()):
-            points[point(c)] = None
+        name = requested(c)
+        if name not in compare.POINTS or name in points:
+            raise ValueError(f"{name}: {'repeated' if name in points else 'not a grid point'}")
+        if not ran(c):
+            points[name] = None
             continue
         m = applied(c)
-        points[point(c)] = {leg: graded(m, leg) for leg in CORE_LEGS}
+        points[name] = {leg: graded(m, leg) for leg in CORE_LEGS}
+    absent = [k for k in compare.POINTS if k not in points]
+    points.update(dict.fromkeys(absent))
     n = len(points)
     lines = [f"{n} points. A point counts for a row only with a valid flip in both directions.",
              "", "| Leg | Row | Limit | Met | Missed | No value | Slowest point | Value |",
@@ -164,17 +218,19 @@ def grid(envelope):
     lines += ["", "Slower of the two directions at each point: delays in ns, τ in ps.", "",
               f"| Corner | {head} |", "|---|" + "---|" * 9]
     for key, legs in points.items():
-        cells = ["error" if legs is None else
+        cells = ["absent" if key in absent else "error" if legs is None else
                  "no value" if legs[leg][0][i] is None else
                  f"{legs[leg][0][i] * scale:{DIGITS[unit]}}"
                  for i, (_, _, scale, unit) in enumerate(ROWS) for leg in CORE_LEGS]
         lines.append(f"| {key} | " + " | ".join(cells) + " |")
     bad = [(key, leg, why) for key, legs in points.items() if legs
            for leg in CORE_LEGS for why in legs[leg][1]]
-    errors = [key for key, legs in points.items() if legs is None]
+    errors = [key for key, legs in points.items() if legs is None and key not in absent]
     lines += ["", f"Flips without a value: {len(bad)}. Points that did not run: {len(errors)}."]
     if errors:
         lines += ["", "Did not run: " + ", ".join(errors) + "."]
+    if absent:
+        lines += ["", "Absent from the envelope: " + ", ".join(absent) + "."]
     if bad:
         lines += ["", "| Corner | Leg | Flip and cause |", "|---|---|---|",
                   *(f"| {key} | {leg} | {why} |" for key, leg, why in bad)]
@@ -186,6 +242,9 @@ def ranking(envelope):
     delays, errors = {}, []
     for c in envelope["corners"]:
         key = point(c)
+        changed = compare.overrides(c)
+        if any(not name.startswith("c_") for name in changed) or len(changed) > 1:
+            raise ValueError(f"{key}: a ranking corner adds one capacitor, not {changed}")
         node = c["corner_id"].partition("/params:c_")[2].split("=")[0] or "ref"
         m = values(c)
         problems = []
@@ -217,6 +276,8 @@ def ranking(envelope):
 def switch(envelope):
     rows = ["| Corner | MSW | Off (fF) | On (mA) |", "|---|---|---|---|"]
     for c in envelope["corners"]:
+        if compare.overrides(c):
+            raise ValueError(f"{point(c)}: corner overrides parameters: {compare.overrides(c)}")
         m = values(c)
         for key, value in m.items():
             if key.endswith("_ff"):
@@ -226,6 +287,48 @@ def switch(envelope):
                 on = f"{-current * 1e3:.4f}" if measured(current) else "missing"
                 rows.append(f"| {point(c)} | {name} | {cap} | {on} |")
     return rows
+
+
+def check_core(name, deck):
+    """Require the deck of the live extraction, or one of the two superseded decks.
+
+    A deck cannot vouch for its own netlists: a wrapper calling another core or
+    a dropped capacitor looks like any other circuit. The live copies come from
+    the checked extraction, and the superseded ones match only byte for byte.
+    """
+    if hashlib.sha256(deck.encode()).hexdigest() not in SUPERSEDED_CORES:
+        timing_bench.check_deck(name, deck, core_bench.checked_legs(dut.load()))
+
+
+def check_timing(path, envelope, kind):
+    """Tie a timing envelope to the generated deck, its labelled netlists and its readings."""
+    name = path.name.split(".")[0]
+    raw = path.with_name(name + ".body.spice").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != envelope["environment"]["netlist_sha256"]:
+        raise ValueError(f"{path.name}: the envelope ran another deck")
+    deck = raw.decode()
+    compare.deck_operating_point(path.name, deck)
+    if kind in ("grid", "core"):
+        check_core(name, deck)
+        legs, options = CORE_LEGS, {}
+    else:
+        frozen = steps.REFERENCE.read_text()
+        builders = {"comparison": {"comparison": lambda: separate.comparisons(frozen)},
+                    "ratio": {"ratio": lambda: separate.ratios(frozen),
+                              "narrow": lambda: separate.ratios(frozen, separate.NARROW)}}[kind]
+        if name not in builders:
+            raise ValueError(f"{path.name}: a {kind} envelope is one of {', '.join(builders)}")
+        legs, options = builders[name](), {"with_mirror": True}
+        if kind == "comparison":
+            options["directions"] = ("rise",)
+        timing_bench.check_deck(name, deck, legs, **options)
+    request = timing_bench.request_for(name, legs, extracted=kind in ("grid", "core"), **options)
+    if kind != "grid":  # local probes and older runs carry other worker settings
+        saved = json.loads(path.with_name(name + ".request.json").read_bytes())
+        if any(saved[key] != request[key] for key in ("analysis", "measurements")):
+            raise ValueError(f"{name}: request does not match the generated bench")
+        request = saved
+    build.check_identity(name, envelope, request)
 
 
 def fleet(env):
@@ -238,14 +341,14 @@ def fleet(env):
             f"worker PDK stamp `{stamp}`")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("comparison", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
     parser.add_argument("--core", type=Path, action="append", default=[])
     for key in ("rank", "switch", "grid", "ratio"):
         parser.add_argument("--" + key, type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     pin = json.loads((Path(__file__).parents[1] / "pdk.json").read_text())
     lines = ["# Geometry measurements", "", (f"PDK pin `{pin['revision']}`. "
              "MT current is the replica at 0.4 V drain bias with a 20 µA reference. "
@@ -253,21 +356,29 @@ def main():
              "The core tables compare the slower of two valid flips at each point with "
              "the proposed limits in rows 6–8. A single point cannot establish a grid pass. "
              "A τ fit needs valid 1 and 0.1 mV flips in the same direction and a positive slope.")]
-    for path, title, report in [
-        (args.comparison, "Mirror and finger comparison", table),
-        (args.switch, "Switch control", switch),
-        *((path, f"Core comparison, {path.parent.name}", lambda e: table(e, core=True))
+    def both_edges(e):
+        return table(e, core=True)
+
+    for path, kind, reports in [
+        (args.comparison, "comparison", [("Mirror and finger comparison", table)]),
+        (args.switch, None, [("Switch control", switch)]),
+        *((path, "core", [(f"Core comparison, {path.parent.name}", both_edges)])
           for path in args.core),
-        (args.ratio, "Mirror and switch finger count, both directions",
-         lambda e: table(e, edges=("rise", "fall"))),
-        (args.grid, "Rows 6 to 8 on the core, 45 points", grid),
-        (args.grid, "Every flip of the 45-point core run", lambda e: table(e, core=True)),
-        (args.rank, "1 fF sensitivity of the 50 mV rising delay in ps", ranking),
+        (args.ratio, "ratio", [("Mirror and switch finger count, both directions",
+                                lambda e: table(e, edges=("rise", "fall")))]),
+        (args.grid, "grid", [("Rows 6 to 8 on the core, 45 points", grid),
+                             ("Every flip of the 45-point core run", both_edges)]),
+        (args.rank, None, [("1 fF sensitivity of the 50 mV rising delay in ps", ranking)]),
     ]:
-        if path:
-            raw = path.read_bytes()
-            e = json.loads(raw)
-            env = e["environment"]
+        if not path:
+            continue
+        # One read serves the checks and every table made from this envelope.
+        raw = path.read_bytes()
+        e = json.loads(raw)
+        env = e["environment"]
+        if kind:
+            check_timing(path, e, kind)
+        for title, report in reports:
             lines.extend(["", f"## {title}", "",
                           f"`{path.name}` SHA-256 `{hashlib.sha256(raw).hexdigest()}`", "",
                           (f"ngspice {env['engine_version']}, {env['backend']['resolved']}, "

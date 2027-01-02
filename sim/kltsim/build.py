@@ -24,6 +24,7 @@ import hashlib
 import json
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -60,6 +61,8 @@ def reverse_inputs(circuit: str) -> str:
 
 
 def body_for(name: str, bench: str, reversed_: bool, dut: dut_mod.Dut) -> str:
+    """The deck of ``bench``. ``kickback.into_dut`` is the kickback circuit before its
+    charge sign was corrected, frozen so that archived decks still rebuild."""
     circuit = (HERE / "benches" / f"{bench}.circuit.spice").read_text()
     if reversed_:
         circuit = reverse_inputs(circuit)
@@ -139,6 +142,37 @@ def request_for(name: str, bench: str, reversed_: bool, step: str) -> dict:
     }
 
 
+def request_identity(request: dict) -> str:
+    """klt sim_netlist_identity.request_identity (e529ab2c), without a klt dependency.
+
+    This identifies the measurement definition, not the grid. Check each
+    corner's actual axes, overrides and model sections separately.
+    """
+    definition = {k: v for k, v in request.items()
+                  if k not in ("corners", "exclude", "backend", "remote", "batch")}
+    options = dict(definition.pop("options", {}))
+    options.pop("require_pdk_match", None)
+    if options:
+        definition["options"] = options
+    definition["measurements"] = [
+        {k: v for k, v in m.items() if k != "on_unreached"} for m in request["measurements"]]
+    canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def check_identity(name: str, envelope: dict, request: dict) -> None:
+    """Require the measurements and analysis the builder specified for this run."""
+    if request_identity(request) != envelope["environment"].get("request_identity"):
+        raise ValueError(f"{name}: request identity does not match the envelope")
+    # A missing reading can have no value. Two readings must never compete
+    # for one name when a reducer turns the list into a dictionary.
+    expected = {m["name"] for m in request["measurements"]}
+    for corner in envelope["corners"]:
+        names = [m["name"] for m in corner["measurements"]]
+        if len(names) != len(set(names)) or not set(names) <= expected:
+            raise ValueError(f"{name} {corner['corner_id']}: duplicate or unexpected measurement")
+
+
 def local_probe(request: dict, corners: dict) -> dict:
     """Make a local copy without the batch worker's PDK checks."""
     models = request["models"].copy()
@@ -146,6 +180,28 @@ def local_probe(request: dict, corners: dict) -> dict:
     models.pop("pdk_expect", None)
     options.pop("require_pdk_match", None)
     return dict(request, backend="local", corners=corners, models=models, options=options)
+
+
+def calibration() -> tuple[str, dict]:
+    """Deck and request of the row 9 charge control: a known pulse in place of the DUT."""
+    name = "calibration"
+    path = HERE / "benches" / "kickback.control_dut.spice"
+    data = path.read_bytes()
+    control = replace(dut_mod.load(), dut_id="kickback-charge-control", netlist_bytes=data,
+                      netlist_sha256=hashlib.sha256(data).hexdigest(),
+                      params={"dut_ib": 2e-05, "dut_vcm": 0.6})
+    request = request_for(name, "kickback", False, STEP)
+    request["measurements"] = [m for m in request["measurements"] if m["name"] in (
+        "vdd_meas", "temp_meas", "qp29", "qpmax", "qpmin", "qn29", "qnmax", "qnmin",
+        "qkick_p_fc", "qkick_n_fc")]
+    for pin in "pn":
+        request["measurements"] += [
+            {"name": f"q{pin}31", "spice": f".meas tran q{pin}31 find v(q{pin}) at=31n", "unit": "V"},
+            {"name": f"q{pin}_end_fc",
+             "spice": f".meas tran q{pin}_end_fc param='(q{pin}31-q{pin}29)*1e3'", "unit": "fC"}]
+    request["options"]["keep_artifacts"] = False
+    corners = {"units": [{"process": "mos_ff", "temperature_c": 125, "supply_v": {"vsup": 1.32}}]}
+    return body_for(name, "kickback", False, control), local_probe(request, corners)
 
 
 def main(argv: list[str]) -> int:

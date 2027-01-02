@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 3,
+  "max_in_flight": 3,
+  "submitted": 3,
+  "refused": 2,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "noise_activity.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-f7ea99fc2031e6817eaa10a88d75",
+      "job_ids": [
+        "klt-sim-f7ea99fc2031e6817eaa10a88d75"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-f7ea99fc2031e6817eaa10a88d75 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-f7ea99fc2031e6817eaa10a88d75; cancel it with klt sim --cancel klt-sim-f7ea99fc2031e6817eaa10a88d75, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-f7ea99fc2031e6817eaa10a88d75",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/noise_activity/report.json"
+    },
+    {
+      "index": 1,
+      "request": "noise.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2",
+      "job_ids": [
+        "klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2; cancel it with klt sim --cancel klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-8e7cd1eb4a39fa41a0bae0a6ecf2",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/noise/report.json"
+    },
+    {
+      "index": 2,
+      "request": "noise_zero.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-6b2e12da04ba8beb9f6a03ad3279",
+      "job_ids": [
+        "klt-sim-6b2e12da04ba8beb9f6a03ad3279"
+      ],
+      "report": "artifacts/noise_zero/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-6b2e12da04ba8beb9f6a03ad3279",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

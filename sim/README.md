@@ -102,7 +102,12 @@ This tests sensitivity and leaves the cause open.
 
 `compare.py` takes the DUT id, hash and core geometry from the campaign's own
 decks, whatever `dut.json` binds today. It checks each deck against its
-envelope's hash and requires all five to hold the same DUT and parameters.
+envelope's hash, rebuilds the stimulus around the archived netlist and
+requires all five runs to use the same DUT and parameters. The saved requests
+must match the builder and the request identities in the envelopes. The
+original `20261229-010234-6a87be4` port predates those identities. Only its
+exact envelope hashes from the committed comparison qualify for replay
+without them. The original 55 ns kickback measurements remain diagnostic.
 Only tail readings that identify the campaign's kickback deck can bracket
 a difference. A different or partly identified probe stops the report.
 When an older probe has no deck hashes, the report excludes its readings
@@ -110,9 +115,23 @@ and returns nonzero for unresolved differences. The sibling reference has `ng=1`
 no junction geometry, so on the per-finger DUT the differences include the
 cost of drawing the core.
 
-The charge grade requires the 1 kΩ output to reach 0.9 VDD at 55 ns. The
-residue grade requires both floating-input outputs to reach that level.
-The comparison excludes invalid readings from the ranges and pass counts.
+Rows 9 and 10 qualify independently. For each required output, the new
+requests check low at 29 and 30 ns, a rising crossing after 30 ns through
+45 ns and high at 60 ns. Row 10 also requires the floating inputs within
+2% at 30 ns and measures displacement from 29 to 60 ns. A missing crossing
+has no value. The old 55 ns screen is retained for diagnostic comparisons
+with the sibling. It cannot qualify either row.
+
+Row 9 also needs the charge peak and the voltage excursion of both driven
+pins. Charge is positive out of the DUT. `kltsim/build.py:calibration` puts
+a known pulse in place of the DUT, and `compare.py` gives no row 9 grade
+unless the [stored run](latchgeom/campaigns/20270102-resize/kick-ff-signed/calibration.envelope.json)
+comes from the current bench and reads +30 fC within 1% at the end of the
+pulse and at the peak, on each pin. Rerun it after any change to the
+kickback circuit. Decks made before the sign was corrected integrate the
+current into the DUT. They replay from the frozen
+`benches/kickback.into_dut.circuit.spice` with their own requests, and
+cannot qualify for row 9.
 
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
@@ -383,10 +402,40 @@ python3 sim/latchgeom/record.py "$G/comparison.envelope.json" sim/build/grid-tab
 ```
 
 `--grid` counts, for each leg, the points that meet, miss and have no value
-for rows 6 to 8, then lists every point and every flip without a value.
+for rows 6 to 8, then lists every point and every flip without a value. It
+refuses a repeated point or one that is not among the 45, and reports an
+absent one as having no value.
+
+The overdrives, clock, bias sources and netlists are in the deck, outside
+the request identity. Every timing table therefore needs `<name>.body.spice`
+beside the envelope, and rebuilds it with `timing.py`. Sizing and mirror
+legs are rebuilt from the frozen DR-0005 export. Core copies are rebuilt
+from the checked extraction in `layout/core`. The two DR-0005 core decks are
+no longer in the tree and are accepted only by the hashes in `record.py`.
+A change that replaces the bound core must add its recorded deck there. Keep the
+request beside the envelope too, except for `--grid`, which uses the builder's.
+
+The reports of `record.py`, `cost.py` and `stepcost.py` state one test
+setting, 20 µA into `ibias` and 0.600 V common mode. klt applies a corner's
+`params` after the deck, so neither the deck hash nor the supply probes show
+them. These reports refuse any corner that overrides a parameter, apart from
+the added capacitor of a ranking corner. `cost.py`, `stepcost.py` and
+`--grid` also refuse a deck that sets another operating point. A bare MOS
+corner must have no section bundle. klt can retain a process name and corner
+ID while loading different model sections, even on a matching deck.
+
+Measurement windows live in the request. The sizing comparisons check the
+request identity against the generated timing, noise and corrected offset
+probes. For power, keep the regeneration request beside the deck and envelope.
+The three-point and 45-point tables check the request against the builder,
+including the 30–60 ns supply integral, before using `p_avg_uw`.
+
+The archived kickback requests measure the residue from 29 to 55 ns and the
+current one from 29 to 60 ns, under one name. `cost.py` and `stepcost.py`
+label the window and give no difference or half-step change between the two.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
-decision time, τ, kickback charge, residue, peak excursion and power at each
+decision time, τ, kickback diagnostics (charge, residue, peak excursion) and power at each
 of the 45 points. It names each netlist from the campaign's own decks and
 reports the second campaign's reversed-polarity control and half-timestep
 repeats. With `--noise` it also
@@ -400,7 +449,68 @@ python3 sim/latchgeom/cost.py "$V/20261229-010234-6a87be4" "$V/<new id>" sim/bui
   --noise-before sim/topology-comparison/records/20270101-three.json
 ```
 
-Mismatch is off in all of these runs. None of them is an offset result.
+Mismatch is off in all of the runs above. None of them is an offset result.
+
+### Sizing steps ([DR-0009](../spec/decision-records/0009-tail-branch-resize.md))
+
+`separate.py` and the campaigns above stay on the DR-0005 netlist, frozen in
+`latchgeom/reference/comparator-dr0005.spice`, so their decks rebuild
+byte for byte after a resize. `steps.py` builds each sizing step from that
+file as a per-finger netlist and checks that the last step is
+`design/comparator.fingers.spice`.
+
+```sh
+S=sim/build/steps
+python3 sim/latchgeom/steps.py $S              # steps: timing of every leg, three corners, both directions
+python3 sim/latchgeom/steps.py $S --more       # more: the legs added after the first run
+python3 sim/latchgeom/steps.py $S --bindings   # kick_<leg>, regen_<leg> and netlists/step-<leg>.*
+python3 sim/latchgeom/offset.py build $S       # offset_<leg>, offset_<leg>_off, offset_<leg>_ser
+```
+
+The noise bench of a step needs its own source allocation. Calibrate and
+allocate on the step's binding, then build as for the bound design:
+
+```sh
+B=sim/latchgeom/campaigns/<id>/netlists/step-<leg>.dut.json
+python3 sim/kltsim/topology.py calibrate --dut $B ...   # as in topology-comparison/README.md
+```
+
+`offset.py` clocks the whole latch at a 30 ns period with 100 ps edges
+and 10 ns high. The staircase runs from −20 to +20 mV in 0.5 mV steps.
+At each level it checks both outputs 100 ps before the falling ramp.
+Only complementary levels at or beyond 10% and 90% count. The midpoint
+requires exactly one low-to-high transition and no missing readings.
+The batch requests use seed 20260916 and 200 draws per point. The
+`_off` control repeats eight draws with mismatch disabled. The `_ser`
+control at tt must shift each of 50 paired draws by −0.5 mV.
+
+The short diagnostic in `20270102-resize/offset-30ns` uses four draws,
+two mismatch-off repeats and four series pairs. To rebuild its requests,
+use `offset.py build <fresh-directory> --pilot` and run each request with
+`klt sim <name>.request.json --backend local --report-out <name>.envelope.json`
+after sourcing `sim/env.sh`. Pass `--pilot` to `offset.py reduce` for
+these results. Keep the 200-draw campaign on the fleet. The pilot cannot
+produce row 4 bounds. The original 6 ns runs are retained for an audit of
+late crossings only.
+
+```sh
+python3 sim/latchgeom/offset.py reduce sim/latchgeom/campaigns/<id> sim/build/offset.md
+python3 sim/latchgeom/stepcost.py sim/latchgeom/campaigns/<id> \
+  sim/klt-corner-verification/campaigns/<45-point id of the bound DUT> sim/build/steps.md \
+  --noise-dr0005 sim/latchgeom/campaigns/20270102-noise
+```
+
+`stepcost.py` tabulates every step: timing, kickback, power, noise and
+offset. Each statistical result must match its deck and the expected
+sizing step, including the controls. The reducer rejects missing corner
+probes, repeated indices and incomplete sample sets.
+
+**Do not submit more than two or three requests at once.** Every launch in
+flight reserves 32 vCPU of the shared 1024 vCPU budget until its instance
+is up. On 2027-01-02 some 25 requests submitted within three minutes
+refused each other: eleven were accepted but not launched within the 600 s
+wait and had to be cancelled and sent again. `--max-in-flight 2` on a
+`--batch-set` avoids that.
 
 ## Refusals
 

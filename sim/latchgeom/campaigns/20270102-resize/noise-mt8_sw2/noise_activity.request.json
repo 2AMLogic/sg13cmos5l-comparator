@@ -1,0 +1,615 @@
+{
+  "engine": "ngspice",
+  "netlist": "noise_activity.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+  },
+  "options": {
+    "timeout_s": 300,
+    "keep_artifacts": false,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ],
+    "save_vectors": [
+      "v(vdd)"
+    ],
+    "ngspice_init": [
+      "set num_threads=1"
+    ]
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_tt",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2
+        }
+      },
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08
+        }
+      },
+      {
+        "process": "mos_ff",
+        "temperature_c": 125,
+        "supply_v": {
+          "vsup": 1.32
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "20p 4.1n 0 20p"
+  },
+  "monte_carlo": {
+    "n": 4,
+    "seed": 20260916,
+    "vary": "mismatch"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=0.5n",
+      "unit": "C"
+    },
+    {
+      "name": "vn0_a",
+      "spice": ".meas tran vn0_a find v(nz_x0_xmb_e) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "vn0_b",
+      "spice": ".meas tran vn0_b find v(nz_x0_xmb_e) at=0.9n",
+      "unit": "V"
+    },
+    {
+      "name": "vn1_a",
+      "spice": ".meas tran vn1_a find v(nz_x1_xmb_e) at=0.5n",
+      "unit": "V"
+    },
+    {
+      "name": "d_z0",
+      "spice": ".meas tran d_z0 find v(dn0) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_z0",
+      "spice": ".meas tran res_z0 param='abs(d_z0-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_z0",
+      "spice": ".meas tran hit_z0 find v(h0) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p1",
+      "spice": ".meas tran d_p1 find v(dn1) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p1",
+      "spice": ".meas tran res_p1 param='abs(d_p1-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p1",
+      "spice": ".meas tran hit_p1 find v(h1) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m1",
+      "spice": ".meas tran d_m1 find v(dn2) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m1",
+      "spice": ".meas tran res_m1 param='abs(d_m1-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m1",
+      "spice": ".meas tran hit_m1 find v(h2) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p0_2",
+      "spice": ".meas tran d_p0_2 find v(dn3) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p0_2",
+      "spice": ".meas tran res_p0_2 param='abs(d_p0_2-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p0_2",
+      "spice": ".meas tran hit_p0_2 find v(h3) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m0_2",
+      "spice": ".meas tran d_m0_2 find v(dn4) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m0_2",
+      "spice": ".meas tran res_m0_2 param='abs(d_m0_2-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m0_2",
+      "spice": ".meas tran hit_m0_2 find v(h4) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_p0_5",
+      "spice": ".meas tran d_p0_5 find v(dn5) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_p0_5",
+      "spice": ".meas tran res_p0_5 param='abs(d_p0_5-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_p0_5",
+      "spice": ".meas tran hit_p0_5 find v(h5) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "d_m0_5",
+      "spice": ".meas tran d_m0_5 find v(dn6) at=4e-09",
+      "unit": "V/V"
+    },
+    {
+      "name": "res_m0_5",
+      "spice": ".meas tran res_m0_5 param='abs(d_m0_5-0.5)'",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.4
+      }
+    },
+    {
+      "name": "hit_m0_5",
+      "spice": ".meas tran hit_m0_5 find v(h6) at=4e-09",
+      "unit": "1"
+    },
+    {
+      "name": "act_0",
+      "unit": "A",
+      "spice": ".meas tran act_0 rms v(nz_x0_xmb_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_1",
+      "unit": "A",
+      "spice": ".meas tran act_1 rms v(nz_x0_xmb_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_2",
+      "unit": "A",
+      "spice": ".meas tran act_2 rms v(nz_x0_x1_xmt_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_3",
+      "unit": "A",
+      "spice": ".meas tran act_3 rms v(nz_x0_x1_xmt_f1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_4",
+      "unit": "A",
+      "spice": ".meas tran act_4 rms v(nz_x0_x1_xmt_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_5",
+      "unit": "A",
+      "spice": ".meas tran act_5 rms v(nz_x0_x1_xmt_f2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_6",
+      "unit": "A",
+      "spice": ".meas tran act_6 rms v(nz_x0_x1_xmt_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_7",
+      "unit": "A",
+      "spice": ".meas tran act_7 rms v(nz_x0_x1_xmt_f3_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_8",
+      "unit": "A",
+      "spice": ".meas tran act_8 rms v(nz_x0_x1_xmt_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_9",
+      "unit": "A",
+      "spice": ".meas tran act_9 rms v(nz_x0_x1_xmt_f4_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_10",
+      "unit": "A",
+      "spice": ".meas tran act_10 rms v(nz_x0_x1_xmt_f5_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_11",
+      "unit": "A",
+      "spice": ".meas tran act_11 rms v(nz_x0_x1_xmt_f5_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_12",
+      "unit": "A",
+      "spice": ".meas tran act_12 rms v(nz_x0_x1_xmt_f6_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_13",
+      "unit": "A",
+      "spice": ".meas tran act_13 rms v(nz_x0_x1_xmt_f6_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_14",
+      "unit": "A",
+      "spice": ".meas tran act_14 rms v(nz_x0_x1_xmt_f7_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_15",
+      "unit": "A",
+      "spice": ".meas tran act_15 rms v(nz_x0_x1_xmt_f7_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_16",
+      "unit": "A",
+      "spice": ".meas tran act_16 rms v(nz_x0_x1_xmt_f8_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_17",
+      "unit": "A",
+      "spice": ".meas tran act_17 rms v(nz_x0_x1_xmt_f8_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_18",
+      "unit": "A",
+      "spice": ".meas tran act_18 rms v(nz_x0_x1_xmsw_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_19",
+      "unit": "A",
+      "spice": ".meas tran act_19 rms v(nz_x0_x1_xmsw_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_20",
+      "unit": "A",
+      "spice": ".meas tran act_20 rms v(nz_x0_x1_xm1_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_21",
+      "unit": "A",
+      "spice": ".meas tran act_21 rms v(nz_x0_x1_xm1_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_22",
+      "unit": "A",
+      "spice": ".meas tran act_22 rms v(nz_x0_x1_xm2_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_23",
+      "unit": "A",
+      "spice": ".meas tran act_23 rms v(nz_x0_x1_xm2_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_24",
+      "unit": "A",
+      "spice": ".meas tran act_24 rms v(nz_x0_x1_xm3_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_25",
+      "unit": "A",
+      "spice": ".meas tran act_25 rms v(nz_x0_x1_xm3_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_26",
+      "unit": "A",
+      "spice": ".meas tran act_26 rms v(nz_x0_x1_xm3_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_27",
+      "unit": "A",
+      "spice": ".meas tran act_27 rms v(nz_x0_x1_xm3_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_28",
+      "unit": "A",
+      "spice": ".meas tran act_28 rms v(nz_x0_x1_xm4_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_29",
+      "unit": "A",
+      "spice": ".meas tran act_29 rms v(nz_x0_x1_xm4_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_30",
+      "unit": "A",
+      "spice": ".meas tran act_30 rms v(nz_x0_x1_xm4_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_31",
+      "unit": "A",
+      "spice": ".meas tran act_31 rms v(nz_x0_x1_xm4_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_32",
+      "unit": "A",
+      "spice": ".meas tran act_32 rms v(nz_x0_x1_xm5_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_33",
+      "unit": "A",
+      "spice": ".meas tran act_33 rms v(nz_x0_x1_xm5_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_34",
+      "unit": "A",
+      "spice": ".meas tran act_34 rms v(nz_x0_x1_xm5_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_35",
+      "unit": "A",
+      "spice": ".meas tran act_35 rms v(nz_x0_x1_xm5_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_36",
+      "unit": "A",
+      "spice": ".meas tran act_36 rms v(nz_x0_x1_xm6_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_37",
+      "unit": "A",
+      "spice": ".meas tran act_37 rms v(nz_x0_x1_xm6_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_38",
+      "unit": "A",
+      "spice": ".meas tran act_38 rms v(nz_x0_x1_xm6_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_39",
+      "unit": "A",
+      "spice": ".meas tran act_39 rms v(nz_x0_x1_xm6_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_40",
+      "unit": "A",
+      "spice": ".meas tran act_40 rms v(nz_x0_x1_xm7_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_41",
+      "unit": "A",
+      "spice": ".meas tran act_41 rms v(nz_x0_x1_xm7_f1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_42",
+      "unit": "A",
+      "spice": ".meas tran act_42 rms v(nz_x0_x1_xm7_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_43",
+      "unit": "A",
+      "spice": ".meas tran act_43 rms v(nz_x0_x1_xm7_f2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_44",
+      "unit": "A",
+      "spice": ".meas tran act_44 rms v(nz_x0_x1_xm7_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_45",
+      "unit": "A",
+      "spice": ".meas tran act_45 rms v(nz_x0_x1_xm7_f3_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_46",
+      "unit": "A",
+      "spice": ".meas tran act_46 rms v(nz_x0_x1_xm7_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_47",
+      "unit": "A",
+      "spice": ".meas tran act_47 rms v(nz_x0_x1_xm7_f4_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_48",
+      "unit": "A",
+      "spice": ".meas tran act_48 rms v(nz_x0_x1_xm8_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_49",
+      "unit": "A",
+      "spice": ".meas tran act_49 rms v(nz_x0_x1_xm8_f1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_50",
+      "unit": "A",
+      "spice": ".meas tran act_50 rms v(nz_x0_x1_xm8_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_51",
+      "unit": "A",
+      "spice": ".meas tran act_51 rms v(nz_x0_x1_xm8_f2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_52",
+      "unit": "A",
+      "spice": ".meas tran act_52 rms v(nz_x0_x1_xm8_f3_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_53",
+      "unit": "A",
+      "spice": ".meas tran act_53 rms v(nz_x0_x1_xm8_f3_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_54",
+      "unit": "A",
+      "spice": ".meas tran act_54 rms v(nz_x0_x1_xm8_f4_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_55",
+      "unit": "A",
+      "spice": ".meas tran act_55 rms v(nz_x0_x1_xm8_f4_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_56",
+      "unit": "A",
+      "spice": ".meas tran act_56 rms v(nz_x0_x1_xm9_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_57",
+      "unit": "A",
+      "spice": ".meas tran act_57 rms v(nz_x0_x1_xm9_f1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_58",
+      "unit": "A",
+      "spice": ".meas tran act_58 rms v(nz_x0_x1_xm9_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_59",
+      "unit": "A",
+      "spice": ".meas tran act_59 rms v(nz_x0_x1_xm9_f2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_60",
+      "unit": "A",
+      "spice": ".meas tran act_60 rms v(nz_x0_x1_xm10_f1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_61",
+      "unit": "A",
+      "spice": ".meas tran act_61 rms v(nz_x0_x1_xm10_f1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_62",
+      "unit": "A",
+      "spice": ".meas tran act_62 rms v(nz_x0_x1_xm10_f2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_63",
+      "unit": "A",
+      "spice": ".meas tran act_63 rms v(nz_x0_x1_xm10_f2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_64",
+      "unit": "A",
+      "spice": ".meas tran act_64 rms v(nz_x0_x1_xmiap_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_65",
+      "unit": "A",
+      "spice": ".meas tran act_65 rms v(nz_x0_x1_xmian_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_66",
+      "unit": "A",
+      "spice": ".meas tran act_66 rms v(nz_x0_x1_xmian_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_67",
+      "unit": "A",
+      "spice": ".meas tran act_67 rms v(nz_x0_x1_xmibp_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_68",
+      "unit": "A",
+      "spice": ".meas tran act_68 rms v(nz_x0_x1_xmibn_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_69",
+      "unit": "A",
+      "spice": ".meas tran act_69 rms v(nz_x0_x1_xmibn_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_70",
+      "unit": "A",
+      "spice": ".meas tran act_70 rms v(nz_x0_x1_xmnap1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_71",
+      "unit": "A",
+      "spice": ".meas tran act_71 rms v(nz_x0_x1_xmnap1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_72",
+      "unit": "A",
+      "spice": ".meas tran act_72 rms v(nz_x0_x1_xmnap2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_73",
+      "unit": "A",
+      "spice": ".meas tran act_73 rms v(nz_x0_x1_xmnan2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_74",
+      "unit": "A",
+      "spice": ".meas tran act_74 rms v(nz_x0_x1_xmnan2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_75",
+      "unit": "A",
+      "spice": ".meas tran act_75 rms v(nz_x0_x1_xmnbp1_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_76",
+      "unit": "A",
+      "spice": ".meas tran act_76 rms v(nz_x0_x1_xmnbp1_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_77",
+      "unit": "A",
+      "spice": ".meas tran act_77 rms v(nz_x0_x1_xmnbp2_e) from=0 to=4e-09"
+    },
+    {
+      "name": "act_78",
+      "unit": "A",
+      "spice": ".meas tran act_78 rms v(nz_x0_x1_xmnbp2_r) from=0 to=4e-09"
+    },
+    {
+      "name": "act_79",
+      "unit": "A",
+      "spice": ".meas tran act_79 rms v(nz_x0_x1_xmnbn2_r) from=0 to=4e-09"
+    }
+  ],
+  "batch": {
+    "launch_timeout_s": 3000
+  }
+}
