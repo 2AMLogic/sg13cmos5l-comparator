@@ -35,7 +35,7 @@ sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
 from harness import dut
-from kltsim import build, compare
+from kltsim import compare
 from kltsim import topology_report as noise_report
 from latchgeom import evidence
 
@@ -82,11 +82,8 @@ def qualification(data: dict) -> list[str]:
 
 def campaign(path: Path) -> dict:
     """Identified DUT and gated values of one latch campaign."""
-    env = {r: json.loads((path / f"{r}.envelope.json").read_text()) for r in compare.RUNS}
-    dut = compare.campaign_dut(path, env)
+    env, dut, hashes = compare.load_campaign(path)
     data = {r: compare.values(env[r]) for r in compare.RUNS}
-    for r in compare.RUNS:
-        compare.check_applied(r, env[r])
     unqualified = qualification(data["kickback"])
     screened = compare.screen_outputs(data["kickback"])
     compare.screen_outputs(data["kickback_halfstep"])
@@ -99,7 +96,7 @@ def campaign(path: Path) -> dict:
     gate_timing(data["regeneration_halfstep"])
     return {"name": path.name, "dut": dut, "data": data, "unqualified": unqualified,
             "screened": screened, "wrong": wrong, "control": control,
-            "envelopes": {r: sha(path / f"{r}.envelope.json") for r in RUNS}}
+            "envelopes": {r: hashes[r] for r in RUNS}}
 
 
 def number(x, digits=2):
@@ -193,8 +190,9 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
         deck = body.read_bytes()
         if hashlib.sha256(deck).hexdigest() != env["environment"]["netlist_sha256"]:
             raise SystemExit(f"{name}: the envelope ran another deck than {body.name}")
-        compare.deck_operating_point(name, deck.decode())
-        dut = build.embedded_dut(name, deck.decode())
+        text = deck.decode()
+        compare.deck_operating_point(name, text)
+        dut = compare.bench_dut(name, text, "kickback")
         compare.check_applied(name, env, [])
         data = compare.values(env)
         unqualified = qualification(data)

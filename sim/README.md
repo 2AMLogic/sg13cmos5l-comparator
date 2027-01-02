@@ -102,7 +102,12 @@ This tests sensitivity and leaves the cause open.
 
 `compare.py` takes the DUT id, hash and core geometry from the campaign's own
 decks, whatever `dut.json` binds today. It checks each deck against its
-envelope's hash and requires all five to hold the same DUT and parameters.
+envelope's hash, rebuilds the stimulus around the archived netlist and
+requires all five runs to use the same DUT and parameters. The saved requests
+must match the builder and the request identities in the envelopes. The
+original `20261229-010234-6a87be4` port predates those identities. Only its
+exact envelope hashes from the committed comparison qualify for replay
+without them. The original 55 ns kickback measurements remain diagnostic.
 Only tail readings that identify the campaign's kickback deck can bracket
 a difference. A different or partly identified probe stops the report.
 When an older probe has no deck hashes, the report excludes its readings
@@ -395,7 +400,15 @@ setting, 20 µA into `ibias` and 0.600 V common mode. klt applies a corner's
 `params` after the deck, so neither the deck hash nor the supply probes show
 them. These reports refuse any corner that overrides a parameter, apart from
 the added capacitor of a ranking corner. `cost.py`, `stepcost.py` and
-`--grid` also refuse a deck that sets another operating point.
+`--grid` also refuse a deck that sets another operating point. A bare MOS
+corner must have no section bundle. klt can retain a process name and corner
+ID while loading different model sections, even on a matching deck.
+
+Measurement windows live in the request. The sizing comparisons check the
+request identity against the generated timing, noise and corrected offset
+probes. For power, keep the regeneration request beside the deck and envelope.
+The three-point and 45-point tables check the request against the builder,
+including the 30–60 ns supply integral, before using `p_avg_uw`.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
 decision time, τ, kickback diagnostics (charge, residue, peak excursion) and power at each

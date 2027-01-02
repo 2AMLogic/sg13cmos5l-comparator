@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from harness import dut
@@ -36,10 +37,9 @@ def mirror(netlist: str, leg: str) -> list[str]:
             f"Xref_{leg} ds_{leg} ref_{leg} 0 mirror_{leg}"]
 
 
-def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=False,
-          directions=("rise", "fall"), with_mirror=False) -> None:
-    """Write one request. A debug probe is always one point, grids are batch only."""
-    binding = dut.load()
+def request_for(name: str, legs: Iterable[str], *, probe=False, extracted=False,
+                directions=("rise", "fall"), with_mirror=False) -> dict:
+    """Rebuild the timing probes from leg names even for a superseded netlist."""
     req = build.request_for(name, "regeneration", False, build.STEP)
     if probe:
         req = build.local_probe(req, units(CORNERS[:1]))
@@ -49,6 +49,28 @@ def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=
         req["netlist_source"] = "extracted"
     measurements = [m for m in req["measurements"] if m["name"] in
                     ("vdd_meas", "vdda_meas", "temp_meas")]
+    for leg in legs:
+        if with_mirror:
+            measurements.append(measurement(f"{leg}_ids", f"find i(vds_{leg}) at=25n", "A"))
+        for edge in directions:
+            for od in DRIVES:
+                n = f"{leg}_{edge}_{od}"
+                measurements.extend([
+                    measurement(n + "_first", f"find v({n}) at=18n", "V/V"),
+                    measurement(n + "_end", f"find v({n}) at=50n", "V/V"),
+                    measurement(n + "_td", f"trig v(clkn) val=0.5 rise=2 targ v({n}) "
+                                f"val=0.5 {edge}=1 td=40n", "s"),
+                ])
+    req["measurements"] = measurements
+    return req
+
+
+def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=False,
+          directions=("rise", "fall"), with_mirror=False) -> None:
+    """Write one request. A debug probe is always one point, grids are batch only."""
+    binding = dut.load()
+    req = request_for(name, legs, probe=probe, extracted=extracted,
+                      directions=directions, with_mirror=with_mirror)
     circuit = (build.HERE / "benches/regeneration.circuit.spice").read_text()
     # Keep the supply, PWL sources, clock and corner checks. Each copy below
     # has its own 20 uA reference, output nodes and normalized probe.
@@ -61,7 +83,6 @@ def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=
             body.extend([f".subckt {cell}_{leg} {block.rstrip()}", ".ends"])
         if with_mirror:
             body.extend(mirror(text, leg))
-            measurements.append(measurement(f"{leg}_ids", f"find i(vds_{leg}) at=25n", "A"))
         for edge in directions:
             for od, tag in DRIVES.items():
                 n = f"{leg}_{edge}_{od}"
@@ -70,13 +91,6 @@ def write(out: Path, name: str, legs: dict[str, str], *, probe=False, extracted=
                 body.extend([f"I_{n} {rail} bias_{n} dc {{dut_ib}}",
                              f"X_{n} {pins} clk bias_{n} q_{n} qb_{n} {rail} 0 comparator_dut_{leg}",
                              f"B_{n} {n} 0 v = 'v(q_{n})/v({rail})'"])
-                measurements.extend([
-                    measurement(n + "_first", f"find v({n}) at=18n", "V/V"),
-                    measurement(n + "_end", f"find v({n}) at=50n", "V/V"),
-                    measurement(n + "_td", f"trig v(clkn) val=0.5 rise=2 targ v({n}) "
-                                f"val=0.5 {edge}=1 td=40n", "s"),
-                ])
-    req["measurements"] = measurements
     out.mkdir(parents=True, exist_ok=True)
     (out / req["netlist"]).write_text("\n".join(body) + "\n")
     (out / f"{name}.request.json").write_text(json.dumps(req, indent=2) + "\n")

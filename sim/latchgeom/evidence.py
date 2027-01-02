@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 from harness import dut
-from kltsim import topology, topology_report
+from kltsim import build, compare, topology, topology_report
 
 
 def run(directory: Path, name: str, expected: str) -> tuple[dict, str]:
@@ -26,6 +26,7 @@ def samples(env: dict) -> dict[str, dict[int, dict]]:
     """Check the applied corner and identify each trial exactly once."""
     out = {}
     for c in env["corners"]:
+        compare.bare_process(c)
         point = topology_report.point(c).replace("_mismatch/", "/")
         readings = topology_report.values(c)
         if len(readings) != len(c["measurements"]):
@@ -81,9 +82,9 @@ def noise_runs(path: Path, binding: dut.Dut) -> tuple[dict, dict, str]:
         expected = topology.noise_body(name, binding, allocation, rungs, scale)
         envs[name], hashes[name] = run(path, name, expected)
         count = topology.N_PILOT + topology.N_GRADE if name == "noise" else 4
-        rows = trials(envs[name], topology.units(topology.THREE, ("vsup",))["units"],
-                      count, topology.SEED)
+        request = topology.noise_request(name, topology.THREE, allocation, rungs, count)
+        build.check_identity(name, envs[name], request)
+        rows = trials(envs[name], request["corners"]["units"], count, topology.SEED)
         if name != "noise":  # reduce_noise withholds the value of an incomplete grading trial
-            probes = topology.noise_measurements(allocation, rungs, name == "noise_activity")
-            require_readings(name, rows, [m["name"] for m in probes])
+            require_readings(name, rows, [m["name"] for m in request["measurements"]])
     return envs, hashes, f"DUT id={binding.dut_id} sha256={binding.netlist_sha256}"

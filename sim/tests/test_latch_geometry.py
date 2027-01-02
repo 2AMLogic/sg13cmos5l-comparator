@@ -634,9 +634,11 @@ class CostTest(unittest.TestCase):
                             for row in cost.control_tables(flipped)))
 
     def test_wrong_decision_has_no_decision_time(self):
+        # The port predates request identities, so only its exact envelopes can be replayed.
+        source = self.PORT.parent / "20270102-resize-ce71022"
         with tempfile.TemporaryDirectory() as tmp:
-            copy = Path(tmp) / self.PORT.name
-            shutil.copytree(self.PORT, copy, ignore=shutil.ignore_patterns("artifacts"))
+            copy = Path(tmp) / source.name
+            shutil.copytree(source, copy, ignore=shutil.ignore_patterns("artifacts"))
             path = copy / "regeneration.envelope.json"
             env = json.loads(path.read_text())
             corner = next(c for c in env["corners"] if c["process"] == "mos_tt"
@@ -860,7 +862,10 @@ class ResizeRecordTest(unittest.TestCase):
         compare.deck_operating_point("regen_sw2", good)
         line = ".param dut_ib=2e-05\n"
         for deck in (good.replace(line, ".param dut_ib=4e-05\n"), good.replace(line, ""),
-                     good + ".param dut_ib=4e-05\n"):
+                     good + ".param dut_ib=4e-05\n", good + ".param DUT_IB=4e-05\n",
+                     good + "  .PARAM  Dut_Vcm = 0.7\n",
+                     good.replace(line, line + "  + DUT_IB=4e-05\n"),
+                     good + ".param other=1\n+ dut_ib = 4e-5\n"):
             with self.assertRaisesRegex(SystemExit, "operating point"):
                 compare.deck_operating_point("regen_sw2", deck)
             with tempfile.TemporaryDirectory() as tmp:
@@ -872,6 +877,74 @@ class ResizeRecordTest(unittest.TestCase):
                 path.write_text(json.dumps(env))
                 with self.assertRaisesRegex(SystemExit, "operating point"):
                     stepcost.envelope(path)
+
+    def test_named_process_cannot_load_other_sections(self):
+        # klt keeps the bare process name and corner ID for a section bundle.
+        for field, value in (("process_sections", ["mos_ff"]),
+                             ("process_section_lib_sha256", ["a" * 64])):
+            for name in ("core", "regen_sw2", "noise-sw2/noise_zero", "offset_dr0005_off"):
+                with self.subTest(field=field, name=name):
+                    env = json.loads((RESIZE / f"{name}.envelope.json").read_bytes())
+                    corner = next(c for c in env["corners"] if c["process"].startswith("mos_ss"))
+                    corner[field] = value
+                    if name == "regen_sw2":
+                        with self.assertRaisesRegex(SystemExit, "section"):
+                            compare.check_applied(name, env, stepcost.CORNERS)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "section"):
+                            (record.grid if name == "core" else evidence.samples)(env)
+
+    def test_power_needs_the_generated_window_and_its_result(self):
+        # The deck, measured rails and static current are identical for both windows.
+        for source, name, leg in ((RESIZE, "regen_sw2", "sw2"),
+                                  (self.VERIF, "regeneration", steps.BOUND)):
+            texts = steps.legs(only=[leg])
+            request = json.loads((source / f"{name}.request.json").read_bytes())
+            changed = copy.deepcopy(request)
+            avg = next(m for m in changed["measurements"] if m["name"] == "p_avg")
+            avg["spice"] = avg["spice"].replace("from=30n to=60n", "from=40n to=50n")
+            wrong = build.request_identity(changed)
+            for saved, identity, reason in ((changed, wrong, "request does not match"),
+                                            (request, wrong, "request identity"),
+                                            (request, None, "request identity")):
+                with self.subTest(run=name, reason=reason, identity=identity), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    if leg == steps.BOUND:
+                        shutil.copytree(source, directory, dirs_exist_ok=True,
+                                        ignore=shutil.ignore_patterns("artifacts"))
+                    else:
+                        shutil.copy(source / f"{name}.body.spice", directory)
+                    path = directory / f"{name}.envelope.json"
+                    env = json.loads((source / path.name).read_bytes())
+                    env["environment"]["request_identity"] = identity
+                    path.write_text(json.dumps(env))
+                    (directory / f"{name}.request.json").write_text(json.dumps(saved))
+                    with self.assertRaisesRegex(SystemExit, reason):
+                        stepcost.kick_values(path, leg, texts)
+                    if leg == steps.BOUND:
+                        with self.assertRaisesRegex(SystemExit, reason):
+                            cost.campaign(directory)
+
+    def test_timing_and_statistical_samples_cannot_move_in_time(self):
+        for source, name, reduce in (
+                (RESIZE, "core", lambda out: record.main(
+                    [str(out / "report.md"), "--grid", str(out / "core.envelope.json")])),
+                (RESIZE, "steps", stepcost.timing_table),
+                (PILOT, "offset_sw2", lambda out: offset.runs(out, "sw2", pilot=True)),
+                (RESIZE / "noise-sw2", "noise", lambda out: stepcost.noise_runs(out, "sw2"))):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                shutil.copy(source / f"{name}.body.spice", out)
+                request = json.loads((source / f"{name}.request.json").read_bytes())
+                probe = next(m for m in request["measurements"] if " at=" in m["spice"]
+                             and not m["name"].endswith("_meas"))
+                probe["spice"] = probe["spice"].split(" at=")[0] + " at=2n"
+                (out / f"{name}.request.json").write_text(json.dumps(request))
+                env, _ = evidence.topology_report.load(source / f"{name}.envelope.json")
+                env["environment"]["request_identity"] = build.request_identity(request)
+                (out / f"{name}.envelope.json").write_text(json.dumps(env))
+                with self.assertRaisesRegex(ValueError, "request identity"):
+                    reduce(out)
 
     def test_core_grade_needs_the_45_specified_points(self):
         good = json.loads((RESIZE / "core.envelope.json").read_bytes())
@@ -925,6 +998,9 @@ class ResizeRecordTest(unittest.TestCase):
             shutil.copy(PILOT / f"{name}.body.spice", out)
             env = json.loads(gzip.decompress((PILOT / f"{name}.envelope.json.gz").read_bytes()))
             env["environment"]["monte_carlo"]["n"] = count
+            series = suffix == "_ser"
+            request = offset.request(name, offset.POINTS[:1] if series else offset.POINTS, count, series)
+            env["environment"]["request_identity"] = build.request_identity(request)
             rows = []
             for c in env["corners"]:
                 if c["monte_carlo"]["sample_index"]:

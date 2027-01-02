@@ -128,7 +128,7 @@ def body(name: str, leg: str, text: str, *, legacy=False) -> str:
     ])
 
 
-def request(name: str, points: list[tuple], n: int, series: bool = False) -> dict:
+def request(name: str, points: list[tuple], n: int, series: bool = False, *, pilot=False) -> dict:
     req = build.request_for(name, "kickback", False, f"10p {T_END!r} 0 50p")
     req["corners"] = {"units": [
         {"process": f"mos_{p}_mismatch", "temperature_c": t, "supply_v": {"vsup": v},
@@ -139,6 +139,8 @@ def request(name: str, points: list[tuple], n: int, series: bool = False) -> dic
     req["options"].update(timeout_s=300, keep_artifacts=False,
                           save_vectors=["v(vdd)", vth(PAIR[0]), vth(PAIR[1])],
                           ngspice_init=["set num_threads=1"])
+    if pilot:
+        return build.local_probe(req, req["corners"])
     req["batch"] = {"launch_timeout_s": 3000, "max_units_per_job": 200}
     return req
 
@@ -154,19 +156,14 @@ def build_all(args: argparse.Namespace) -> int:
     made = steps.legs(only=args.legs)
     for leg, text in made.items():
         if args.probe:
-            req = request("offset_probe", POINTS[:1], 1)
-            req = build.local_probe(req, req["corners"])
-            req.pop("batch", None)
+            req = request("offset_probe", POINTS[:1], 1, pilot=True)
             write(out, "offset_probe", leg, text, req)
             return 0
         counts = PILOT_COUNTS if args.pilot else (N, N_OFF, N_SERIES)
         for suffix, count in zip(("", "_off", "_ser"), counts):
             name = f"offset_{leg}{suffix}"
             series = suffix == "_ser"
-            req = request(name, POINTS[:1] if series else POINTS, count, series)
-            if args.pilot:
-                req = build.local_probe(req, req["corners"])
-                req.pop("batch")
+            req = request(name, POINTS[:1] if series else POINTS, count, series, pilot=args.pilot)
             cards = text.replace("mm_ok=1", "mm_ok=0") if suffix == "_off" else text
             write(out, name, leg, cards, req)
     return 0
@@ -221,7 +218,9 @@ def runs(campaign: Path, leg: str, *, pilot=False, legacy=False) -> tuple[dict, 
         name = f"offset_{leg}{suffix}"
         cards = text.replace("mm_ok=1", "mm_ok=0") if suffix == "_off" else text
         env, digest = evidence.run(campaign, name, body(name, leg, cards, legacy=legacy))
-        req = request(name, POINTS[:1] if key == "series" else POINTS, count, key == "series")
+        req = request(name, POINTS[:1] if key == "series" else POINTS, count, key == "series", pilot=pilot)
+        if not legacy:  # The 6 ns audit has no per-level readings and cannot yield a grade.
+            build.check_identity(name, env, req)
         data[key] = evidence.trials(env, req["corners"]["units"], count, SEED)
         for c in env["corners"]:
             mc = c["monte_carlo"]

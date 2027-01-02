@@ -27,7 +27,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 
-from kltsim import compare
+from kltsim import build, compare
+from latchgeom import timing as timing_bench
 
 DRIVES = {"50": "50", "1": "1", "01": "0.1"}
 
@@ -37,7 +38,7 @@ def values(corner):
 
 
 def point(corner):
-    process = corner["process"].removeprefix("mos_")
+    process = compare.bare_process(corner).removeprefix("mos_")
     return f"{process}/{corner['temperature_c']:g}/{corner['supply_v']['vsup']:.2f}"
 
 
@@ -304,10 +305,12 @@ def main(argv=None):
             e = json.loads(raw)
             env = e["environment"]
             if report is grid:
-                deck = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
+                name = path.name.split(".")[0]
+                deck = path.with_name(name + ".body.spice").read_bytes()
                 if hashlib.sha256(deck).hexdigest() != env["netlist_sha256"]:
                     raise ValueError(f"{path.name}: the envelope ran another deck")
                 compare.deck_operating_point(path.name, deck.decode())
+                build.check_identity(name, e, timing_bench.request_for(name, CORE_LEGS, extracted=True))
             lines.extend(["", f"## {title}", "",
                           f"`{path.name}` SHA-256 `{hashlib.sha256(raw).hexdigest()}`", "",
                           (f"ngspice {env['engine_version']}, {env['backend']['resolved']}, "

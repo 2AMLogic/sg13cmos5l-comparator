@@ -10,7 +10,8 @@ record.
 
 The DUT named in the record is the one in the campaign's decks, whatever
 ``sim/dut.json`` binds today. Each deck must match its envelope's hash and
-all five must hold the same DUT, or nothing is written.
+all five must hold the same DUT. Check the stimulus and measurements against
+the builders before comparing any values.
 
 For kickback charge differences above tolerance, a ``tail_probe.json`` from
 the same kickback deck can bracket the sibling's value across unforced and
@@ -39,10 +40,12 @@ sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
 from design import geometry as geo
+from harness.dut import Dut
 from kltsim import build
 
 VERIF = REPO / "sim" / "klt-corner-verification"
 REFERENCE = VERIF / "reference" / "sg13g2-d0e54c9.json"
+PORT = VERIF / "campaigns" / "20261229-010234-6a87be4"
 PROCESSES = ["tt", "ff", "ss", "fs", "sf"]
 TEMPS = [-40, 27, 125]
 SUPPLIES = [1.08, 1.2, 1.32]
@@ -87,11 +90,38 @@ def values(envelope: dict) -> dict[str, dict]:
 
 
 def deck_operating_point(name: str, deck: str) -> None:
-    """The deck sets each test parameter once, to the value the tables state."""
-    found = [(k, float(v)) for line in deck.splitlines() if line.lower().startswith(".param")
-             for k, v in re.findall(r"\b(dut_\w+)\s*=\s*(\S+)", line)]
-    if sorted(found) != sorted(OPERATING_POINT.items()):
-        raise SystemExit(f"{name}: deck operating point {found}, expected {OPERATING_POINT}")
+    """Accept only the builders' single, literal assignments, one per card.
+
+    SPICE folds case and can continue a parameter list on another line. None
+    of these benches needs a continuation or an expression in a .param card.
+    """
+    found = {}
+    for raw in deck.splitlines():
+        line = raw.strip().lower()
+        if line.startswith("*"):
+            continue
+        if line.startswith("+") or line.endswith("\\"):
+            raise SystemExit(f"{name}: ambiguous deck operating point (continuation)")
+        if not line.startswith(".param"):
+            continue
+        card = re.fullmatch(r"\.param\s+(\w+)\s*=\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?[a-z]*)", line)
+        if not card or card[1] in found:
+            raise SystemExit(f"{name}: ambiguous deck operating point: {raw}")
+        found[card[1]] = card[2]
+    bias = {k: v for k, v in found.items() if k.startswith("dut_")}
+    if bias != {k: repr(v) for k, v in OPERATING_POINT.items()}:
+        raise SystemExit(f"{name}: deck operating point {bias}, expected {OPERATING_POINT}")
+
+
+def bare_process(corner: dict) -> str:
+    """A klt section bundle can retain the requested MOS name and corner ID."""
+    process = corner["process"]
+    if process.removesuffix("_mismatch") not in build.CORNERS:
+        raise ValueError(f"unexpected MOS section {process}")
+    for field in ("process_sections", "process_section_lib_sha256"):
+        if corner.get(field) is not None:
+            raise ValueError(f"{process}: expected a bare MOS section, got {field}={corner[field]}")
+    return process
 
 
 def overrides(corner: dict) -> dict:
@@ -102,25 +132,81 @@ def overrides(corner: dict) -> dict:
     return params
 
 
+def bench_dut(name: str, deck: str, bench: str, reversed_: bool = False) -> dict:
+    """Rebuild the stimulus around the archived DUT, independent of today's binding."""
+    try:
+        held = build.embedded_dut(name, deck)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    binding = Dut(netlist=Path(f"{name}.body.spice"), dut_id=held["id"],
+                  provenance="schematic", description="", params=OPERATING_POINT,
+                  netlist_bytes=held["netlist"].encode(), netlist_sha256=held["sha256"])
+    if deck != build.body_for(name, bench, reversed_, binding):
+        raise SystemExit(f"{name}: different DUT or parameters from the generated {bench} bench")
+    return held
+
+
+def check_request(campaign: Path, name: str, envelope: dict, expected: dict,
+                  *, digest: str | None = None) -> None:
+    """Bind the measurements to both the builder and the run that produced them."""
+    path = campaign / f"{name}.request.json"
+    if not path.is_file():
+        raise SystemExit(f"{name}: missing {path.name}")
+    request = json.loads(path.read_bytes())
+    legacy = "request_identity" not in envelope["environment"]
+    if legacy:
+        # Only the original port predates request identities. Recognize its
+        # exact envelopes by the hashes in the committed comparison.
+        port = json.loads((PORT / "comparison.json").read_bytes())["provenance"]
+        if digest is None or name not in port or digest != port[name]["envelope_sha256"]:
+            raise SystemExit(f"{name}: missing request identity")
+        expected = dict(expected, models=expected["models"].copy(), options=expected["options"].copy())
+        del expected["models"]["pdk_expect"], expected["options"]["require_pdk_match"]
+    if name.startswith("kick") and (legacy or request.get("measurements") != expected["measurements"]):
+        # The original 55 ns cards are still used for diagnostics. They lack
+        # the fresh crossings and 60 ns readings needed to qualify either row.
+        cards = json.loads((PORT / "kickback.request.json").read_bytes())["measurements"]
+        expected = dict(expected, measurements=cards)
+    # Queue settings (e.g. launch_timeout_s) can differ between submissions.
+    if {k: v for k, v in request.items() if k != "batch"} != expected:
+        raise SystemExit(f"{name}: request does not match the generated bench")
+    if not legacy:
+        try:
+            build.check_identity(name, envelope, request)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+
+
 def campaign_dut(campaign: Path, env: dict) -> dict:
     """The one DUT in all five simulated decks."""
     duts = {}
-    for run in RUNS:
+    for run, (bench, reversed_, _) in build.RUNS.items():
         deck = (campaign / f"{run}.body.spice").read_bytes()
         ran = env[run]["environment"].get("netlist_sha256")
         if hashlib.sha256(deck).hexdigest() != ran:
             raise SystemExit(f"{run}: the envelope ran deck {ran}, not {run}.body.spice")
-        try:
-            duts[run] = build.embedded_dut(run, deck.decode())
-        except ValueError as error:
-            raise SystemExit(str(error)) from error
+        body = deck.decode()
+        duts[run] = bench_dut(run, body, bench, reversed_)
+        deck_operating_point(run, body)
     first = duts[RUNS[0]]
     other = [run for run, dut in duts.items() if dut != first]
     if other:
         raise SystemExit(f"{', '.join(other)}: different DUT or parameters from {RUNS[0]}")
-    for run in RUNS:
-        deck_operating_point(run, (campaign / f"{run}.body.spice").read_text())
     return first
+
+
+def load_campaign(campaign: Path) -> tuple[dict, dict, dict]:
+    """Read each result once, and bind it to the verified deck and measurements."""
+    env, hashes = {}, {}
+    for run in RUNS:
+        raw = (campaign / f"{run}.envelope.json").read_bytes()
+        env[run] = json.loads(raw)
+        hashes[run] = hashlib.sha256(raw).hexdigest()
+    dut = campaign_dut(campaign, env)
+    for run, args in build.RUNS.items():
+        check_applied(run, env[run])
+        check_request(campaign, run, env[run], build.request_for(run, *args), digest=hashes[run])
+    return env, dut, hashes
 
 
 def describe_core(netlist: str) -> str:
@@ -162,6 +248,10 @@ def check_applied(run: str, envelope: dict, points: list[str] = POINTS) -> None:
     seen = set()
     for corner in envelope["corners"]:
         k = key(corner)
+        try:
+            bare_process(corner)
+        except ValueError as error:
+            raise SystemExit(f"{run} {k}: {error}") from error
         if k in seen:
             raise SystemExit(f"{run} {k}: repeated point")
         seen.add(k)
@@ -343,12 +433,9 @@ def main(argv: list[str]) -> int:
     if record.exists():
         raise SystemExit(f"{record} exists; records are append-only")
 
-    env = {r: json.loads((campaign / f"{r}.envelope.json").read_text()) for r in RUNS}
-    dut = campaign_dut(campaign, env)
+    env, dut, hashes = load_campaign(campaign)
     probed, probe = verified_probe(campaign, env)
     data = {r: values(env[r]) for r in RUNS}
-    for r in RUNS:
-        check_applied(r, env[r])
     ref = json.loads(REFERENCE.read_text())
     sib = sibling_values(ref)
 
@@ -410,8 +497,7 @@ def main(argv: list[str]) -> int:
         return {"worker_pdk_stamp": stamp["stamp_text"],"job_id": remote.get("job_id"), "engine_version": e.get("engine_version"),
                 "models_lib_sha256": e.get("models_lib_sha256"),
                 "netlist_sha256": e.get("netlist_sha256"),
-                "envelope_sha256": hashlib.sha256(
-                    (campaign / f"{r}.envelope.json").read_bytes()).hexdigest()}
+                "envelope_sha256": hashes[r]}
 
     readme_commit = subprocess.check_output(
         ["git", "-C", str(REPO), "log", "-1", "--format=%H", "--", "README.md"],

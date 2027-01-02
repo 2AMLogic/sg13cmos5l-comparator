@@ -33,7 +33,7 @@ from harness import dut
 from kltsim import build, compare
 from kltsim import topology_report as noise_report
 
-from latchgeom import cost, evidence, offset, record, steps
+from latchgeom import cost, evidence, offset, record, steps, timing
 
 KICK = ("qkick_fc", "kick_sigdep_uv", "kick_1k_peak_mv")
 CORNERS = ["ss/-40/1.32", "ss/-40/1.08", "tt/27/1.20"]
@@ -46,8 +46,9 @@ def envelope(path: Path) -> tuple[dict, str, str]:
     body = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
     if hashlib.sha256(body).hexdigest() != env["environment"]["netlist_sha256"]:
         raise SystemExit(f"{path.name}: the envelope ran another deck")
-    compare.deck_operating_point(path.name, body.decode())
-    return env, body.decode(), hashlib.sha256(raw).hexdigest()
+    text = body.decode()
+    compare.deck_operating_point(path.name, text)
+    return env, text, hashlib.sha256(raw).hexdigest()
 
 
 def describe(leg: str) -> str:
@@ -72,9 +73,12 @@ def timing_table(campaign: Path) -> list[str]:
              "Schematic, one card per finger, no wires. Slower of rising and falling `dout`. "
              "The tail current is a DC replica of XMB and MT at 0.4 V drain bias."]
     rows: dict[str, dict[str, str]] = {}
-    for name in ("steps", "more"):
+    for name, legs in (("steps", steps.STEPS), ("more", steps.MORE)):
         path = campaign / f"{name}.envelope.json"
         env, _, digest = envelope(path)
+        request = timing.request_for(name, legs, with_mirror=True)
+        request["options"]["timeout_s"] = steps.TIMING_TIMEOUT_S
+        build.check_identity(name, env, request)
         remote = env["environment"].get("remote") or {}
         lines += ["", f"- `{path.name}` SHA-256 `{digest}`, job `{remote.get('job_id')}`, "
                   f"ngspice {env['environment']['engine_version']}"]
@@ -100,10 +104,14 @@ def timing_table(campaign: Path) -> list[str]:
 def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list[str]]:
     env, deck, digest = envelope(path)
     name = path.name.split(".")[0]
-    held = build.embedded_dut(name, deck)
+    bench = "regeneration" if name.startswith("regen") else "kickback"
+    held = compare.bench_dut(name, deck, bench)
     if held["sha256"] != steps.sha256(texts[leg]):
         raise SystemExit(f"{path.name}: not the {leg} netlist")
     compare.check_applied(name, env, CORNERS)
+    expected = (build.request_for(name, bench, False, build.STEP) if leg == steps.BOUND
+                else steps.leg_request(name, bench))
+    compare.check_request(path.parent, name, env, expected)
     # The 45-point campaign of the bound leg is read at the same three corners.
     data = compare.values(env)
     data = {c: data[c] for c in CORNERS}

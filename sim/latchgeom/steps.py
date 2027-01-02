@@ -47,6 +47,7 @@ from design import geometry as geo
 from latchgeom import timing
 
 FINGER_W = 10e-6
+TIMING_TIMEOUT_S = 1100
 
 #: The DR-0005 plan. It is the first leg whatever ``design/geometry.py`` binds.
 DR0005 = {
@@ -129,17 +130,23 @@ def binding_for(leg: str, text: str) -> dut.Dut:
                    netlist_sha256=hashlib.sha256(data).hexdigest())
 
 
+def leg_request(name: str, bench: str) -> dict:
+    """The three-corner request for one sizing step."""
+    req = build.request_for(name, bench, False, build.STEP)
+    keys = req["corners"]["supply_v"]
+    req["corners"] = {"units": [
+        {"process": f"mos_{p}", "temperature_c": t, "supply_v": dict.fromkeys(keys, v)}
+        for p, t, v in timing.CORNERS]}
+    return req
+
+
 def kickbacks(out: Path, made: dict[str, str]) -> None:
     """The kickback and regeneration benches of sim/kltsim on each leg of KICKED."""
     for leg in KICKED:
         copy = binding_for(leg, made[leg])
-        for prefix, bench, keys in (("kick", "kickback", ("vsup",)),
-                                    ("regen", "regeneration", ("vsup", "vsupa"))):
+        for prefix, bench in (("kick", "kickback"), ("regen", "regeneration")):
             name = f"{prefix}_{leg}"
-            req = build.request_for(name, bench, False, build.STEP)
-            req["corners"] = {"units": [
-                {"process": f"mos_{p}", "temperature_c": t, "supply_v": dict.fromkeys(keys, v)}
-                for p, t, v in timing.CORNERS]}
+            req = leg_request(name, bench)
             req["batch"] = {"launch_timeout_s": 3000}
             (out / req["netlist"]).write_text(build.body_for(name, bench, False, copy))
             (out / f"{name}.request.json").write_text(json.dumps(req, indent=2) + "\n")
@@ -188,7 +195,7 @@ def main(argv: list[str] | None = None) -> None:
     timing.write(args.out, name, made, probe=args.probe, with_mirror=True)
     path = args.out / f"{name}.request.json"
     req = json.loads(path.read_text())
-    req["options"]["timeout_s"] = 1100
+    req["options"]["timeout_s"] = TIMING_TIMEOUT_S
     if args.probe:
         p, t, v = PROBE_CORNER
         req["corners"] = timing.units([(p, t, v)])

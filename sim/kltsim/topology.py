@@ -174,6 +174,19 @@ def base_request(name: str, timeout_s: int) -> dict:
     }
 
 
+def noise_request(name: str, points: list[tuple], alloc: dict, rungs: list[float], count: int) -> dict:
+    """One grading or control request for the specified noise sources and ladder."""
+    request = base_request(name, 300)
+    # Saving all internal vectors made this deck several times slower.
+    request["options"]["save_vectors"] = ["v(vdd)"]
+    request["options"]["ngspice_init"] = ["set num_threads=1"]
+    request["corners"] = units(points, ("vsup",))
+    request["analysis"] = {"kind": "tran", "args": NOISE_TRAN}
+    request["monte_carlo"] = {"n": count, "seed": SEED, "vary": "mismatch"}
+    request["measurements"] = noise_measurements(alloc, rungs, activity=name.endswith("_activity"))
+    return request
+
+
 def build(args: argparse.Namespace) -> int:
     out = Path(args.dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -196,19 +209,8 @@ def build(args: argparse.Namespace) -> int:
                     rungs += [mv, -mv]
             nscale = 0.0 if name.endswith("_zero") else 1.0
             body = noise_body(name, dut, alloc, rungs, nscale)
-            request = base_request(name, 300)
-            # klt's default `save all` keeps every internal vector of every
-            # instance resident and made this deck several times slower.
-            request["options"]["save_vectors"] = ["v(vdd)"]
-            # One thread per deck on every backend: a local run is otherwise
-            # several times slower on a loaded host.
-            request["options"]["ngspice_init"] = ["set num_threads=1"]
-            request["corners"] = units(points, ("vsup",))
-            request["analysis"] = {"kind": "tran", "args": NOISE_TRAN}
             n = args.control_n if control else N_GRADE if variant else N_PILOT + N_GRADE
-            request["monte_carlo"] = {"n": n, "seed": SEED, "vary": "mismatch"}
-            request["measurements"] = noise_measurements(
-                alloc, rungs, activity=name.endswith("_activity"))
+            request = noise_request(name, points, alloc, rungs, n)
         else:
             raise SystemExit(f"unknown run {name!r}")
         (out / f"{name}.body.spice").write_text(body)

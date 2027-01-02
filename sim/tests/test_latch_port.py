@@ -221,6 +221,11 @@ class CampaignIdentityTest(unittest.TestCase):
             build.main([str(self.campaign / "fresh")])
         for run in runs:
             shutil.copy(self.campaign / "fresh" / f"{run}.body.spice", self.campaign)
+            # The archived observations still use the original 55 ns kickback cards.
+            path = self.campaign / f"{run}.request.json"
+            fresh = json.loads((self.campaign / "fresh" / path.name).read_bytes())
+            fresh["measurements"] = json.loads(path.read_bytes())["measurements"]
+            path.write_text(json.dumps(fresh))
             self.rehash(run)
 
     def rehash(self, run):
@@ -228,6 +233,8 @@ class CampaignIdentityTest(unittest.TestCase):
         envelope = json.loads(path.read_text())
         deck = (self.campaign / f"{run}.body.spice").read_bytes()
         envelope["environment"]["netlist_sha256"] = hashlib.sha256(deck).hexdigest()
+        request = json.loads((self.campaign / f"{run}.request.json").read_bytes())
+        envelope["environment"]["request_identity"] = build.request_identity(request)
         path.write_text(json.dumps(envelope))
 
     def report(self, expected_code=0):
@@ -303,6 +310,28 @@ class CampaignIdentityTest(unittest.TestCase):
         with (self.campaign / "kickback.body.spice").open("a") as f:
             f.write("* edited\n")
         self.refuse("kickback: the envelope ran deck")
+
+    def test_only_the_archived_port_can_lack_request_identities(self):
+        path = self.campaign / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        self.assertNotIn("request_identity", env["environment"])
+        env["environment"]["remote"]["job_id"] = "another-job"
+        path.write_text(json.dumps(env))
+        self.refuse("request identity")
+
+    def test_rehashed_deck_with_a_changed_bias_source_is_refused(self):
+        path = self.campaign / "regeneration.body.spice"
+        path.write_text(path.read_text().replace("ibna dc {dut_ib}", "ibna dc 40u"))
+        self.rehash("regeneration")
+        self.refuse("generated regeneration bench")
+
+    def test_a_second_power_reading_cannot_overwrite_the_first(self):
+        self.rebuild()
+        path = self.campaign / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        env["corners"][0]["measurements"].append({"name": "p_avg_uw", "value": 0})
+        path.write_text(json.dumps(env))
+        self.refuse("duplicate or unexpected measurement")
 
     def test_mixed_duts_are_refused(self):
         self.rebuild(["kickback"])
