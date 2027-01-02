@@ -397,17 +397,24 @@ def rows_of(campaign: Path, name: str) -> tuple[dict, list[dict], dict]:
     environment = env.get("environment", {})
     remote = environment.get("remote") or {}
     ran_sha = environment.get("netlist_sha256")
-    closure = {c.get("sha256") for c in remote.get("runner_netlist_closure") or []}
+    # What each worker says it simulated. A part run as one job reports it on
+    # `remote`; a part split into several jobs reports it per job, in `fleet`.
+    jobs = [remote] + [f for f in remote.get("fleet") or [] if isinstance(f, dict)]
+    closures = [{c.get("sha256") for c in j.get("runner_netlist_closure") or []} for j in jobs]
+    closures = [c for c in closures if c]
     info = {
         "part": name, "role": bench["role"], "mm_ok": bench["mm_ok"], "mos_cards": cards,
         "step_uv": bench["step_uv"], "span_uv": bench["span_uv"], "levels": bench["levels"],
         "series_uv": bench["series_uv"], "vcm_delta_uv": bench["vcm_delta_uv"],
         "tmax": bench.get("tmax"),
         "body_sha256": body_sha,
-        "body_is_what_ran": ran_sha == body_sha and (not closure or closure == {body_sha}),
+        "body_is_what_ran": ran_sha == body_sha and all(c == {body_sha} for c in closures),
+        "jobs_reporting_netlist": len(closures),
         "request_sha256": hashlib.sha256((campaign / f"{name}.request.json").read_bytes()).hexdigest(),
         "engine_version": environment.get("engine_version"),
-        "runner_klt_version": remote.get("runner_klt_version"),
+        "runner_klt_version": ", ".join(sorted({str(j["runner_klt_version"]) for j in jobs
+                                                if j.get("runner_klt_version")})) or None,
+        "instance_types": sorted({str(j["instance_type"]) for j in jobs if j.get("instance_type")}),
         "job_ids": sorted(set(_job_ids(environment))),
         "models_lib_sha256": environment.get("models_lib_sha256"),
         "seed_scope": (environment.get("monte_carlo") or {}).get("seed_scope"),

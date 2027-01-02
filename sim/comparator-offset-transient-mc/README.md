@@ -338,6 +338,16 @@ had been collected by then; their draws had not been reduced or looked at.
 The committed requests of both parts are unchanged and can be submitted
 again.
 
+### Split parts: every job's netlist is compared (02:30 UTC)
+
+"Body is what ran" compares the sha256 of the checked body with the one the
+worker reports for the netlist it simulated. A part run as one job reports
+it once; a part split into several jobs reports it per job, and the reducer
+read only the first place. For a split part it had therefore compared the
+client's staged copy alone. It now requires every job's report to equal the
+checked body, and `summary.json` says how many jobs reported. Found on
+`ctl_mmoff` (two jobs, both equal). No main draw had been reduced.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The

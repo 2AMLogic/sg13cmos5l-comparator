@@ -233,6 +233,32 @@ class ReduceTest(unittest.TestCase):
             rows = (campaign / "samples.csv").read_text().splitlines()
             self.assertEqual(len(rows), 1 + 9 * 200 + 200 + 45 * 20)
 
+    def test_a_split_part_is_checked_against_every_jobs_netlist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            fake_envelope(campaign, "main.tt", vos)
+            path = campaign / "main.tt.envelope.json"
+            env = json.loads(path.read_text())
+            sha = env["environment"]["netlist_sha256"]
+            env["environment"]["remote"] = {"job_ids": ["a", "b"], "fleet": [
+                {"job_id": "a", "runner_netlist_closure": [{"sha256": sha}],
+                 "runner_klt_version": "0.10.0", "instance_type": "m6i.4xlarge"},
+                {"job_id": "b", "runner_netlist_closure": [{"sha256": sha}],
+                 "runner_klt_version": "0.10.0", "instance_type": "c7i.4xlarge"}]}
+            path.write_text(json.dumps(env))
+            info = offset.reduce(campaign)["parts"]["main.tt"]
+            self.assertTrue(info["body_is_what_ran"])
+            self.assertEqual((info["jobs_reporting_netlist"], info["runner_klt_version"],
+                              info["instance_types"], info["job_ids"]),
+                             (2, "0.10.0", ["c7i.4xlarge", "m6i.4xlarge"], ["a", "b"]))
+            # one job that simulated something else is enough to say NO
+            env["environment"]["remote"]["fleet"][1]["runner_netlist_closure"] = [{"sha256": "0" * 64}]
+            path.write_text(json.dumps(env))
+            s = offset.reduce(campaign)
+            self.assertFalse(s["parts"]["main.tt"]["body_is_what_ran"])
+            self.assertIn("the checked body is not the netlist that ran",
+                          s["points"]["main.tt"]["tt_27c_1.20v"]["not_graded_because"])
+
     def test_mismatch_off_control_must_use_the_main_runs_seeds(self):
         with tempfile.TemporaryDirectory() as tmp:
             campaign, vos = self.build(tmp)
