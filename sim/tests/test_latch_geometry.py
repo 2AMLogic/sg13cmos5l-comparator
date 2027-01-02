@@ -417,6 +417,22 @@ class CostTest(unittest.TestCase):
         self.assertTrue(any(row.startswith("| ss/-40/1.32 | ") and "no value" in row
                             for row in lines))
 
+    def test_controls_report_the_polarity_flip_and_the_half_step_repeat(self):
+        port = cost.campaign(self.PORT)
+        self.assertEqual(port["control"]["fail_main_gates"], 135)
+        self.assertEqual(port["control"]["fail_mirrored_gates"], [])
+        lines = cost.control_tables(port)
+        self.assertTrue(any("135 of 135 decisions fail the gates of the main run and 0 fail "
+                            "the mirrored gates. klt failed 45 of 45 points" in row
+                            for row in lines))
+        slow = next(row for row in lines if row.startswith("| Decision time at 50 mV"))
+        self.assertTrue(slow.endswith("| 45 of 45 |"))
+        self.assertNotIn("no value", slow)
+        flipped = json.loads(json.dumps(port))
+        flipped["control"]["fail_mirrored_gates"] = ["tt/27/1.20 od01"]
+        self.assertTrue(any("1 fail the mirrored gates (tt/27/1.20 od01)" in row
+                            for row in cost.control_tables(flipped)))
+
     def test_wrong_decision_has_no_decision_time(self):
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / self.PORT.name
