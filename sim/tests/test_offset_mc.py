@@ -318,6 +318,13 @@ class ReduceTest(unittest.TestCase):
             again = offset.cm_study(s["parts"], s["points"], main)
             self.assertEqual(again["verdict"]["target"], "no verdict")
             self.assertEqual(again["not_run"], [("cm_m050", "ff_125c_1.08v")])
+            # a common-mode part whose job never ran has run no corner at all
+            fake_envelope(campaign, "cm_p050", vos, lost={
+                ("mos_" + pt[:2] + "_mismatch", 1.08, 125) for pt in five})
+            idle = offset.reduce(campaign)["cm_study"]
+            self.assertEqual(idle["not_selected"], [])
+            self.assertEqual([pt for n, pt in idle["not_run"] if n == "cm_p050"], sorted(idle["corners"]))
+            self.assertEqual(idle["verdict"]["target"], "no verdict")
 
     def test_a_job_that_did_not_run(self):
         """A refused submission and a shard that never ran are reported as not run,

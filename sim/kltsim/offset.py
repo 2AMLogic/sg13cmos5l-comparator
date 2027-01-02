@@ -607,8 +607,13 @@ def cm_study(parts: dict, points: dict, main: dict) -> dict:
     cm_parts = sorted(n for n, i in parts.items() if i["role"] == "cm")
     out = {"corners": chosen, "parts": cm_parts, "main_points_ranked": len(
         [1 for _, s in main.values() if s["complete"]]), "verdict": {}}
-    out["not_selected"] = sorted({pt for n in cm_parts for pt in points[n]} - set(chosen))
-    out["not_run"] = sorted({(n, pt) for n in cm_parts for pt in chosen if pt not in points[n]})
+    def ran(s):  # a point whose job never ran has rows, all of them "not_run"
+        return s is not None and s["not_run"] < s["returned"]
+
+    out["not_selected"] = sorted({pt for n in cm_parts for pt, s in points[n].items() if ran(s)}
+                                 - set(chosen))
+    out["not_run"] = sorted({(n, pt) for n in cm_parts for pt in chosen
+                             if not ran(points[n].get(pt))})
     for key, limit in LIMITS_MV.items():
         cells = [points[n].get(pt) for n in cm_parts for pt in chosen]
         if not chosen or len(cm_parts) < 2 or any(
