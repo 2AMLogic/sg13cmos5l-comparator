@@ -407,12 +407,38 @@ class CostTest(unittest.TestCase):
         lines = cost.latch_tables(port, port)
         charge = next(row for row in lines if row.startswith("| Kickback charge"))
         self.assertIn("| +0.00 to +0.00 | 45 of 45 |", charge)
+        slow = next(row for row in lines if row.startswith("| Decision time at 50 mV"))
+        self.assertIn("| 1.5 |", slow)
+        self.assertIn("| +0.000 to +0.000 | 45 of 45 |", slow)
         # Two points have a floating-input output that never rose: no residue there.
         residue = next(row for row in lines if row.startswith("| Kickback residue"))
         self.assertIn("| 43 of 45 |", residue)
         self.assertTrue(any("ss/-40/1.32 dout_float_small_end" in row for row in lines))
         self.assertTrue(any(row.startswith("| ss/-40/1.32 | ") and "no value" in row
                             for row in lines))
+
+    def test_wrong_decision_has_no_decision_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / self.PORT.name
+            shutil.copytree(self.PORT, copy, ignore=shutil.ignore_patterns("artifacts"))
+            path = copy / "regeneration.envelope.json"
+            env = json.loads(path.read_text())
+            corner = next(c for c in env["corners"] if c["process"] == "mos_tt"
+                          and c["temperature_c"] == 27 and c["supply_v"]["vsup"] == 1.2)
+            for m in corner["measurements"]:
+                if m["name"] == "dout_od01_end":
+                    m["value"] = 0.0
+            path.write_text(json.dumps(env))
+            wrong = cost.campaign(copy)
+        self.assertEqual(wrong["wrong"], ["tt/27/1.20 od01"])
+        point = wrong["data"]["regeneration"]["tt/27/1.20"]
+        self.assertIsNone(point["td_od01_ns"])
+        self.assertIsNone(point["tau_ps"])
+        self.assertIsNotNone(point["td_od50_ns"])
+        lines = cost.latch_tables(cost.campaign(self.PORT), wrong)
+        slow = next(row for row in lines if row.startswith("| Decision time at 0.1 mV"))
+        self.assertIn("| 44 of 45 |", slow)
+        self.assertIn("Wrong decisions after: tt/27/1.20 od01.", lines)
 
     def test_unqualified_point_has_no_difference(self):
         port = cost.campaign(self.PORT)

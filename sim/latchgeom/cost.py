@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kickback, power and noise of one latch netlist against an earlier one.
+"""Decision time, kickback, power and noise of one latch netlist against an earlier one.
 
     python3 sim/latchgeom/cost.py <before campaign> <after campaign> <output.md> \
         [--noise <noise campaign> --noise-before <topology record.json>] \
@@ -37,12 +37,17 @@ from kltsim import topology_report as noise_report
 
 #: measurement, label, unit, run, limit
 QUANTITIES = [
+    ("td_od50_ns", "Decision time at 50 mV, rising `dout`", "ns", "regeneration", 1.5),
+    ("td_od01_ns", "Decision time at 0.1 mV, rising `dout`", "ns", "regeneration", 2.0),
+    ("tau_ps", "Regeneration time constant, rising `dout`", "ps", "regeneration", 250.0),
     ("qkick_fc", "Kickback charge, worse side", "fC", "kickback", 25.0),
     ("kick_sigdep_uv", "Kickback residue", "µV", "kickback", 100.0),
     ("kick_1k_peak_mv", "Peak excursion at 1 kΩ", "mV", "kickback", None),
     ("p_avg_uw", "Average power, supply integral", "µW", "regeneration", None),
 ]
 RUNS = ("kickback", "regeneration")
+#: decimals by unit; two elsewhere
+DIGITS = {"ns": 3, "ps": 1}
 
 
 def sha(path: Path) -> str:
@@ -57,7 +62,14 @@ def campaign(path: Path) -> dict:
     for r in RUNS:
         compare.check_applied(r, data[r])
     unqualified = compare.gate_kickback(data["kickback"])
+    wrong = compare.decision_levels(data["regeneration"], first_low=True)
+    for entry in wrong:
+        k, od = entry.rsplit(" ", 1)
+        data["regeneration"][k][f"td_{od}_ns"] = None
+        if od != "od50":
+            data["regeneration"][k]["tau_ps"] = None
     return {"name": path.name, "dut": dut, "data": data, "unqualified": unqualified,
+            "wrong": wrong,
             "envelopes": {r: sha(path / f"{r}.envelope.json") for r in RUNS}}
 
 
@@ -66,37 +78,43 @@ def number(x, digits=2):
 
 
 def latch_tables(before: dict, after: dict) -> list[str]:
-    lines = ["## Kickback and power, 45 points", ""]
+    lines = ["## Decision time, kickback and power, 45 points", ""]
     for tag, c in (("Before", before), ("After", after)):
         lines.append(f"- {tag}: campaign `{c['name']}`, DUT `{c['dut']['id']}` SHA-256 "
                      f"`{c['dut']['sha256']}`; envelopes kickback `{c['envelopes']['kickback']}`, "
                      f"regeneration `{c['envelopes']['regeneration']}`")
     lines += ["", "A kickback value counts only if its output is at or above 0.9 of supply at "
-              "the end of the cycle (`compare.py` gates).", "",
+              "the end of the cycle (`compare.py` gates). A decision time counts only if `dout` "
+              "starts at or below 0.1 of supply and ends at or above 0.9. The schematic bench "
+              "times rising `dout` only.", "",
               "| Quantity | Limit | Before: range | Before: within | After: range | After: within "
               "| Change: range | Points compared |", "|---|---|---|---|---|---|---|---|"]
     for name, label, unit, run, limit in QUANTITIES:
         cells = [f"{label} ({unit})", "none" if limit is None else f"{limit:g}"]
+        d = DIGITS.get(unit, 2)
         for c in (before, after):
             have = [c["data"][run][k][name] for k in compare.POINTS
                     if c["data"][run][k].get(name) is not None]
-            cells.append(f"{min(have):.2f} to {max(have):.2f}" if have else "no value")
+            cells.append(f"{min(have):.{d}f} to {max(have):.{d}f}" if have else "no value")
             cells.append("—" if limit is None else
                          f"{sum(v <= limit for v in have)} of {len(compare.POINTS)}")
         delta = [after["data"][run][k][name] - before["data"][run][k][name]
                  for k in compare.POINTS
                  if None not in (after["data"][run][k].get(name), before["data"][run][k].get(name))]
-        cells.append(f"{min(delta):+.2f} to {max(delta):+.2f}" if delta else "no value")
+        cells.append(f"{min(delta):+.{d}f} to {max(delta):+.{d}f}" if delta else "no value")
         cells.append(f"{len(delta)} of {len(compare.POINTS)}")
         lines.append("| " + " | ".join(cells) + " |")
     for tag, c in (("before", before), ("after", after)):
         if c["unqualified"]:
             lines += ["", f"Unqualified outputs {tag}: " + ", ".join(c["unqualified"]) + "."]
+        if c["wrong"]:
+            lines += ["", f"Wrong decisions {tag}: " + ", ".join(c["wrong"]) + "."]
     head = " | ".join(f"{label.split(',')[0]} ({unit}): before | after"
                       for _, label, unit, _, _ in QUANTITIES)
     lines += ["", f"| Corner | {head} |", "|---|" + "---|" * (2 * len(QUANTITIES))]
     for k in compare.POINTS:
-        cells = [number(c["data"][run][k].get(name)) for name, _, _, run, _ in QUANTITIES
+        cells = [number(c["data"][run][k].get(name), DIGITS.get(unit, 2))
+                 for name, _, unit, run, _ in QUANTITIES
                  for c in (before, after)]
         lines.append(f"| {k} | " + " | ".join(cells) + " |")
     return lines
