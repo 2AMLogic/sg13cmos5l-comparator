@@ -23,15 +23,15 @@ the ones this strip geometry yields. Any disagreement is a hard failure.
 FLOORPLAN (bottom to top, every row centred on x = 0)::
 
     p-tap (vss)
-    R_T    MT          4 x 10.0u l=0.50  one strip
-    R_SW   MSW         4 x 10.0u l=0.13  one strip
+    R_T    MT          8 x 10.0u l=0.50  one strip
+    R_SW   MSW         2 x 10.0u l=0.13  one strip
     p-tap (vss)
     R_IN   M1 | M2     2 x 6.0u  l=0.34  one strip each, mirror-symmetric
-    R_LN   M3 | M4     4 x 0.75u l=0.13  one strip each
+    R_LN   M3 | M4     2 x 1.5u  l=0.13  one strip each
     p-tap (vss)
     ---- NWell (vdd) ----
     n-tap (vdd)
-    R_LP   M5 | M6     4 x 0.75u l=0.13
+    R_LP   M5 | M6     2 x 1.5u  l=0.13
     R_RST  M9 M7 | M8 M10   2 x 1.5u, 4 x 1.5u
     n-tap (vdd)
     ---- end NWell ----
@@ -177,9 +177,9 @@ def rows() -> list[Row]:
     """The device table, row by row. This is the single source of what is
     drawn; ``check_against_netlist`` reconciles it with the schematic."""
     return [
-        Row("R_T", "nmos", [strip("MT", "vss", "tmid", "vbias", 40.0, 0.50)],
+        Row("R_T", "nmos", [strip("MT", "vss", "tmid", "vbias", 80.0, 0.50)],
             gate_levels=[["vbias"]], sd_levels=[["tmid"], ["vss"]]),
-        Row("R_SW", "nmos", [strip("MSW", "tmid", "tail", "clk", 40.0, 0.13)],
+        Row("R_SW", "nmos", [strip("MSW", "tmid", "tail", "clk", 20.0, 0.13)],
             gate_levels=[["clk"]], sd_levels=[["tmid"], ["tail"]]),
         Row("R_IN", "nmos", [strip("M1", "tail", "np", "vinp", 12.0, 0.34),
                              strip("M2", "tail", "nn", "vinn", 12.0, 0.34)],

@@ -65,10 +65,17 @@
     "2027-01-01, issue #4. Pin 1c500df0 for the core parasitic extraction",
     "and the xschem export with --no-provenance-header. KLayout 0.30.14",
     "reproduced both smoke DRC outcomes, the clean core and its extraction.",
-    "The package floor stays 0.30. LVS remains unverified."
+    "The package floor stays 0.30. LVS remains unverified.",
+    "",
+    "2027-01-02, issue #4. Pin 1bfd9c4d, the commit that drew, checked and",
+    "extracted the resized core of DR-0009. KLayout 0.30.14 reproduced both",
+    "smoke DRC outcomes (trivial clean, exit 0; narrow metal1.width.1,",
+    "exit 3), the clean core and its extraction. The deck's PARASITICS",
+    "coefficients for Metal1 to Metal3 are those of 1c500df0. The package",
+    "floor stays 0.30. LVS remains unverified."
   ],
-  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@1c500df0554f0fe634b5a2dceeb1c97c0bdf8c49",
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@1bfd9c4d15aa1a21c85081df7fb852e48400dbb7",
   "klt_required_commands": ["drc", "extract", "sim", "netlist"],
-  "klt_last_verified_commit": "1c500df0554f0fe634b5a2dceeb1c97c0bdf8c49",
+  "klt_last_verified_commit": "1bfd9c4d15aa1a21c85081df7fb852e48400dbb7",
   "klayout_package_min": "0.30"
 }

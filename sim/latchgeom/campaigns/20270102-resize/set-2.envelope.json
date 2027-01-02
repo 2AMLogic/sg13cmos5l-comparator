@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 5,
+  "max_in_flight": 5,
+  "submitted": 5,
+  "refused": 4,
+  "refused_codes": [
+    "not_launched"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "kick_mt8_sw2.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-afd2971c1d8013cac8e3ae2f5569",
+      "job_ids": [
+        "klt-sim-afd2971c1d8013cac8e3ae2f5569"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-afd2971c1d8013cac8e3ae2f5569 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-afd2971c1d8013cac8e3ae2f5569; cancel it with klt sim --cancel klt-sim-afd2971c1d8013cac8e3ae2f5569, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-afd2971c1d8013cac8e3ae2f5569",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/kick_mt8_sw2/report.json"
+    },
+    {
+      "index": 1,
+      "request": "regen_dr0005.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-ea31fdf168dfd6390940438bd1c7",
+      "job_ids": [
+        "klt-sim-ea31fdf168dfd6390940438bd1c7"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-ea31fdf168dfd6390940438bd1c7 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-ea31fdf168dfd6390940438bd1c7; cancel it with klt sim --cancel klt-sim-ea31fdf168dfd6390940438bd1c7, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-ea31fdf168dfd6390940438bd1c7",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/regen_dr0005/report.json"
+    },
+    {
+      "index": 2,
+      "request": "regen_mt6_sw2.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-e7364d216559843134da9ce35b20",
+      "job_ids": [
+        "klt-sim-e7364d216559843134da9ce35b20"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-e7364d216559843134da9ce35b20 was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-e7364d216559843134da9ce35b20; cancel it with klt sim --cancel klt-sim-e7364d216559843134da9ce35b20, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-e7364d216559843134da9ce35b20",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/regen_mt6_sw2/report.json"
+    },
+    {
+      "index": 3,
+      "request": "regen_mt8_sw2.request.json",
+      "status": "pass",
+      "exit_code": 0,
+      "job_id": "klt-sim-505b240623ef33ef036501c1ebbd",
+      "job_ids": [
+        "klt-sim-505b240623ef33ef036501c1ebbd"
+      ],
+      "report": "artifacts/regen_mt8_sw2/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-505b240623ef33ef036501c1ebbd",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "request": "regen_sw2.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": "klt-sim-b374da31759967f6c141606bb0ff",
+      "job_ids": [
+        "klt-sim-b374da31759967f6c141606bb0ff"
+      ],
+      "report": null,
+      "error": {
+        "message": "batch job klt-sim-b374da31759967f6c141606bb0ff was accepted but did not launch within 600s (still pending) -- check it with klt sim --job-status klt-sim-b374da31759967f6c141606bb0ff; cancel it with klt sim --cancel klt-sim-b374da31759967f6c141606bb0ff, then submit the request again -- a set's --capacity-retries does this itself only when the fleet's provisioner supports queued-only withdrawal (cancel-queued, klayout-tools#10053)",
+        "code": "not_launched"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-b374da31759967f6c141606bb0ff",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ],
+      "expected_report": "artifacts/regen_sw2/report.json"
+    }
+  ]
+}

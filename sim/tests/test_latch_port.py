@@ -24,6 +24,7 @@ from layout.core import stitch
 
 PORTED = REPO / "design" / "comparator.spice"
 SOURCE = REPO / "design" / "reference" / "sg13g2-comparator-d0e54c9.spice"
+SOURCE_SHA256 = "b31b936dd78634b224d882e5f43ceb3b43eb34e5c3400336f09213cef8a39b90"
 
 
 GEOMETRY = ("mm_ok=", "as=", "ad=", "ps=", "pd=")
@@ -52,6 +53,12 @@ def cards(path: Path) -> dict[str, list[str]]:
     return out
 
 
+#: The widths that differ from the pinned source on purpose (DR-0009): card
+#: name -> (source, here). Finger counts and junctions are the plan's, checked
+#: by test_core_geometry_matches_plan. Everything else is the source's.
+RESIZED = {"XMT": ("w=40u", "w=80u"), "XMSW": ("w=40u", "w=20u")}
+
+
 class LatchPortTest(unittest.TestCase):
     def test_device_cards_match_source(self):
         ported, source = cards(PORTED), cards(SOURCE)
@@ -59,7 +66,24 @@ class LatchPortTest(unittest.TestCase):
             "comparator", "comparator_dut", "comparator_dut_analog",
             "comparator_dut_latch",
         ])
-        self.assertEqual(ported, source)
+        expected = {name: list(lines) for name, lines in source.items()}
+        seen = set()
+        for i, line in enumerate(expected["comparator"]):
+            name = line.split()[0]
+            if name in RESIZED:
+                before, after = RESIZED[name]
+                self.assertEqual(line.split().count(before), 1)
+                expected["comparator"][i] = line.replace(f" {before} ", f" {after} ")
+                seen.add(name)
+        self.assertEqual(seen, set(RESIZED))
+        self.assertEqual(ported, expected)
+        self.assertNotEqual(ported, source)
+
+    def test_pinned_source_is_unchanged(self):
+        """A resize edits design/, never the reference it is compared with."""
+        self.assertEqual(hashlib.sha256(SOURCE.read_bytes()).hexdigest(), SOURCE_SHA256)
+        lock = json.dumps(json.loads((REPO / "reuse.lock.json").read_text()))
+        self.assertIn(str(SOURCE.relative_to(REPO)), lock)
 
     def test_core_geometry_matches_plan(self):
         """Every core card carries design/geometry.py's fingers and junctions,
@@ -96,9 +120,10 @@ class LatchPortTest(unittest.TestCase):
     def test_reference_width_and_input_sharing(self):
         exported = PORTED.read_text().splitlines()
         cards = {c.name: c for s in exported if (c := geo.parse(s))}
-        ref, mt = cards["XMB"], cards["XMT"]
-        self.assertEqual((ref.ng, mt.ng), (1, 4))
+        ref, mt, msw = cards["XMB"], cards["XMT"], cards["XMSW"]
+        self.assertEqual((ref.ng, mt.ng, msw.ng), (1, 8, 2))
         self.assertEqual((mt.w / mt.ng, mt.l), (ref.w, ref.l))
+        self.assertEqual(msw.w / msw.ng, ref.w)
         for key in ("M1", "M2"):
             card = cards["X" + key]
             junction = geo.strip(card.ng, card.w * 1e6, geo.ENDS[key])
@@ -259,12 +284,13 @@ class CampaignIdentityTest(unittest.TestCase):
         bound = dut.load()
         self.assertEqual(result["dut_netlist_sha256"], bound.netlist_sha256)
         self.assertIn(f"DUT `{bound.dut_id}` netlist sha256 `{bound.netlist_sha256}`", record)
-        self.assertIn("40 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
+        self.assertEqual(sum(geo.FINGERS.values()), 34)
+        self.assertIn("34 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
         self.assertNotIn("no junction geometry", record)
 
     def test_grouped_geometry_is_described(self):
         self.assertEqual(compare.describe_core(PORTED.read_text()),
-                         "12 cards for 12 core devices, `ng=2/4`, drawn junction geometry")
+                         "12 cards for 12 core devices, `ng=2/4/8`, drawn junction geometry")
 
     def test_deck_that_was_not_simulated_is_refused(self):
         with (self.campaign / "kickback.body.spice").open("a") as f:

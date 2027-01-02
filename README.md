@@ -32,9 +32,11 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Latch core drawn and extracted.** The [grid record](sim/latchgeom/records/20270102-grid.md)
-grades both output directions at 45 points. The output stage is still
-schematic.
+**Latch core drawn, extracted and resized.** The
+[resize record](sim/latchgeom/records/20270102-resize.md) grades both
+output directions at 45 points on the schematic, the extracted devices and
+the wired core, and the three decision-time limits are met at every point.
+The output stage is still schematic.
 
 This is a port. The starting circuit is
 [sg13g2-comparator](https://github.com/2AMLogic/sg13g2-comparator), a clocked
@@ -50,19 +52,24 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No offset result, and no graded noise result.** Mismatch is off in every
-  run. Whole-circuit noise has been run at three points
-  ([DR-0004](spec/decision-records/0004-topology-comparison.md)); that is not
-  yet a grade of the noise row.
+- **No graded offset or noise result.** Whole-circuit noise and the offset
+  Monte Carlo have each been run at three points, not the 45 their rows ask
+  for ([DR-0004](spec/decision-records/0004-topology-comparison.md),
+  [resize record](sim/latchgeom/records/20270102-resize.md)).
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
   ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
-  The slower 50 mV flip misses the proposed 1.5 ns limit at 1 of 45 points
-  with devices alone and at 9 of 45 with the core's wires, where it takes up
-  to 1.798 ns. The 0.1 mV flip misses 2.0 ns at 26 of 45 with wires
-  ([grid record](sim/latchgeom/records/20270102-grid.md)). LVS remains open.
-- **No fix in the design for the kickback miss.** No sizing found so far meets
-  noise and kickback together. DR-0004 compares a double-tail latch and a
+  At DR-0005's sizes the wired core missed the proposed 1.5 ns limit at 9 of
+  45 points ([grid record](sim/latchgeom/records/20270102-grid.md)). After
+  the resize of [DR-0009](spec/decision-records/0009-tail-branch-resize.md)
+  it meets the 1.5 ns, 2.0 ns and 250 ps limits at all 45 points in both
+  directions, taking up to 0.720 ns at 50 mV and 1.747 ns at 0.1 mV
+  ([resize record](sim/latchgeom/records/20270102-resize.md)). That is a
+  first-order extraction of the core with a schematic output stage, not a
+  post-layout result for the block. LVS remains open.
+- **No fix in the design for the kickback miss.** The resized latch is inside
+  the 25 fC limit at 28 of 45 points, against 5 before the resize. No sizing
+  found so far meets noise and kickback together at every point. DR-0004 compares a double-tail latch and a
   preamplifier against the latch and picks the preamplifier: it is inside the
   kickback limit at the points run, for 1.7 to 1.9 times the supply power. It
   is a candidate in `design/candidates/`, not the bound design, and all three

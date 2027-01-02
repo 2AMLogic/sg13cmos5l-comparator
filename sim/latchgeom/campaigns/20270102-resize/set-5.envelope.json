@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "request_count": 1,
+  "max_in_flight": 1,
+  "submitted": 1,
+  "refused": 0,
+  "refused_codes": [],
+  "requests": [
+    {
+      "index": 0,
+      "request": "regen_sw2.request.json",
+      "status": "fail",
+      "exit_code": 3,
+      "job_id": "klt-sim-b374da31759967f67ebb59fe9105",
+      "job_ids": [
+        "klt-sim-b374da31759967f67ebb59fe9105"
+      ],
+      "report": "artifacts/regen_sw2/report.json",
+      "error": null,
+      "shards": [
+        {
+          "job_id": "klt-sim-b374da31759967f67ebb59fe9105",
+          "last_state": "failed",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

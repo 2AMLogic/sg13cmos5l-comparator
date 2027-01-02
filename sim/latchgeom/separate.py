@@ -6,7 +6,10 @@
     klt sim --batch-set *.request.json -o artifacts --wait-for-capacity 600
 
 --probe writes only a one-corner comparison for debugging. The historical
-plans stay fixed when the plan selected for manufacture changes.
+plans stay fixed when the plan selected for manufacture changes: every leg
+here is built on the frozen DR-0005 export of ``steps.REFERENCE``, and
+"bound" in this file means the DR-0005 plan. ``steps.py`` holds the sizing
+steps taken from it (DR-0009).
 
 --narrow writes one request, ``narrow``: the bound plan against a switch of
 two 10 um fingers, at four and at six mirror fingers, in both directions.
@@ -36,7 +39,7 @@ from harness import dut
 from kltsim import build
 
 from design import geometry as geo
-from latchgeom import timing
+from latchgeom import steps, timing
 
 SIBLING = {
     "MT": 8, "MSW": 8, "M1": 4, "M2": 4,
@@ -93,11 +96,11 @@ def widened(text, mt, msw):
     for line in text.splitlines():
         c = geo.parse(line)
         if c and c.name in want:
-            if not math.isclose(c.w, geo.FINGERS[c.name[1:]] * FINGER_W):
+            if not math.isclose(c.w, steps.DR0005[c.name[1:]] * FINGER_W):
                 raise ValueError(f"{c.name} is not drawn as {FINGER_W * 1e6:g} um fingers")
             line = geo.render(replace(c, w=want[c.name] * FINGER_W), want[c.name], None)
         out.append(line)
-    counts = dict(geo.FINGERS, MT=mt, MSW=msw)
+    counts = dict(steps.DR0005, MT=mt, MSW=msw)
     return geo.expand("\n".join(out) + "\n", counts, geo.ENDS)
 
 
@@ -107,8 +110,8 @@ NARROW = {"bound": (4, 4), "sw2": (4, 2), "mt6_sw2": (6, 2)}
 
 def ratios(text, plan=None):
     legs = {leg: widened(text, mt, msw) for leg, (mt, msw) in (plan or RATIO).items()}
-    if legs["bound"] != geo.EXPANDED.read_text():
-        raise ValueError("the bound leg is not the timing DUT")
+    if steps.sha256(legs["bound"]) != steps.DR0005_SHA256:
+        raise ValueError("the bound leg is not the DR-0005 timing DUT")
     return legs
 
 
@@ -121,7 +124,7 @@ def kickbacks(out: Path, legs):
     binding = dut.load()
     for leg in KICKED:
         data = legs[leg].encode()
-        copy = replace(binding, dut_id=f"{binding.dut_id}+{leg}", netlist_bytes=data,
+        copy = replace(binding, dut_id=f"{steps.DR0005_ID}+{leg}", netlist_bytes=data,
                        netlist_sha256=hashlib.sha256(data).hexdigest())
         name = f"kick_{leg}"
         req = build.request_for(name, "kickback", False, build.STEP)
@@ -156,16 +159,16 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--narrow", action="store_true")
     args = parser.parse_args(argv)
     if args.narrow:
-        timing.write(args.out, "narrow", ratios(geo.GROUPED.read_text(), NARROW),
+        timing.write(args.out, "narrow", ratios(steps.REFERENCE.read_text(), NARROW),
                      probe=args.probe, with_mirror=True)
         return
     if args.ratio:
-        legs = ratios(geo.GROUPED.read_text())
+        legs = ratios(steps.REFERENCE.read_text())
         timing.write(args.out, "ratio", legs, probe=args.probe, with_mirror=True)
         if not args.probe:
             kickbacks(args.out, legs)
         return
-    timing.write(args.out, "comparison", comparisons(geo.GROUPED.read_text()),
+    timing.write(args.out, "comparison", comparisons(steps.REFERENCE.read_text()),
                  probe=args.probe, directions=("rise",), with_mirror=True)
     if not args.probe:
         ranking(args.out)

@@ -6,7 +6,9 @@ Physical verification (DRC/LVS) and its tooling.
 
 `core/generate.py` draws the twelve core devices of `design/comparator.spice`
 as one flat SG13CMOS5L cell `comparator_core`, ported from the sibling's
-generator with the finger plan of `design/geometry.py` ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md)).
+generator with the finger plan of `design/geometry.py` ([DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md),
+resized in [DR-0009](../spec/decision-records/0009-tail-branch-resize.md)).
+The cell is 26.06 µm by 65.90 µm.
 The output stage is not drawn; `ln lp np nn` leave as top pins. From the repo
 root, activate the Python environment containing the pinned `klt` and its
 `klayout` package. The command below uses `jq` to keep the reproducible
@@ -39,7 +41,7 @@ nets on `.text`, hence the three `--label-layer` options.
 terminal order, geometry and multiplicity. It also binds every extracted
 finger to its strip by flavour, gate and drain/source pair to check counts
 and summed `as/ad/ps/pd`. The [report](core/extracted_check.json) gives
-40 fingers, 12 devices and zero mismatches. The p-tap bars tie the substrate
+34 fingers, 12 devices and zero mismatches. The p-tap bars tie the substrate
 to `vss`, so the stitched network maps the extractor's `vsubs` to `vss`.
 
 The [extractor report](core/comparator_core.pex.json) binds the raw netlist
@@ -52,7 +54,7 @@ An extraction made without `--parasitics` fails. On failure `stitch.py`
 exits 1 and leaves its outputs untouched. `bench.py` repeats the checks on
 the current inputs and refuses a missing or stale stitched file.
 
-The first-order extraction used klt 0.10.19.dev113+g1c500df0554f and KLayout
+The first-order extraction used klt 0.10.19.dev256+g1bfd9c4d15aa and KLayout
 0.30.14. The `sg13cmos5l` deck's `PARASITICS` coefficients for the metals
 present in the core are below.
 
@@ -64,11 +66,15 @@ present in the core are below.
 
 Both adjacent metal pairs use 0.067225 fF/µm² of vertical overlap.
 The extraction uses one ground capacitor per net, explicit overlap
-couplings and a star resistance per terminal (161 R and 34 C total).
+couplings and a star resistance per terminal (137 R and 34 C total:
+136 terminal resistors and the substrate tie, 12 ground and 22 coupling
+capacitors).
 No critical nets or distributed RC were requested. Lateral coupling,
 via resistance and diffusion/poly parasitics are omitted, so delay may
 read low. The [timing study](../sim/latchgeom/records/20270101-mirror.md)
-compares the two routing choices.
+compares the two routing choices. The
+[resize record](../sim/latchgeom/records/20270102-resize.md) grades this
+core at 45 points and lists the extracted capacitance of each node.
 
 ## Toolchain smoke check
 

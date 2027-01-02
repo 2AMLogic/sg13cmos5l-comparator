@@ -1,9 +1,9 @@
 {
   "_comment": "Device-under-test binding (sim/dut/README.md). Operating point copied from sg13g2-comparator sim/dut.json at d0e54c9.",
   "netlist": "../design/comparator.fingers.spice",
-  "id": "comparator-sg13g2-d0e54c9-matched-mirror",
+  "id": "comparator-sg13g2-d0e54c9-mt8-sw2-l2",
   "provenance": "schematic",
-  "description": "StrongARM port (DR-0002) with the core emitted one card per drawn finger and MT matched to the reference finger width (DR-0005). Total W and L unchanged. The analog wrapper is a loop-broken lower-bound model.",
+  "description": "StrongARM port (DR-0002) with one card per drawn finger (DR-0005) and the DR-0009 resize: MT as eight and MSW as two fingers of the 10 um reference width, and M3-M6 as two 1.5 um fingers. Other widths and every length are the port's. The analog wrapper is a loop-broken lower-bound model and keeps the port's tail sizes.",
   "params": {
     "dut_ib": 2e-05,
     "dut_vcm": 0.6

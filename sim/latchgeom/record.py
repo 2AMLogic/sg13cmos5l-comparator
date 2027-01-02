@@ -238,14 +238,14 @@ def fleet(env):
             f"worker PDK stamp `{stamp}`")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("comparison", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
     parser.add_argument("--core", type=Path, action="append", default=[])
     for key in ("rank", "switch", "grid", "ratio"):
         parser.add_argument("--" + key, type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     pin = json.loads((Path(__file__).parents[1] / "pdk.json").read_text())
     lines = ["# Geometry measurements", "", (f"PDK pin `{pin['revision']}`. "
              "MT current is the replica at 0.4 V drain bias with a 20 µA reference. "

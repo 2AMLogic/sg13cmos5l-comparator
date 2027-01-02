@@ -1,0 +1,274 @@
+{
+ "dut_id": "step-sw2",
+ "dut_netlist_sha256": "3449c13412ecea7359b4dcb4d86a6a0a35a974424244d12c733e0788523c2de2",
+ "process": "mos_tt",
+ "temperature_c": 27.0,
+ "supply_v": 1.2,
+ "overdrive_mv": 1.0,
+ "decision_nodes": [
+  "x0.x1.ln",
+  "x0.x1.lp"
+ ],
+ "t_clock_half_s": 1.05390464e-09,
+ "t_decided_100mv_s": 2e-09,
+ "window_s": 9.4609536e-10,
+ "t_reset_s": 9e-10,
+ "definition": "g = |gm| + |gds|; evaluate: time-weighted mean from the clock crossing half supply to the decision nodes differing by 100 mV; reset and always: value 0.1 ns before the clock ramp",
+ "devices": {
+  "xmb": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0004562116952672109,
+   "g_reset_s": 0.00036977217679999997
+  },
+  "x1.xmt_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00043392428944491625,
+   "g_reset_s": 0.00035581938067400003
+  },
+  "x1.xmt_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0004339242875202422,
+   "g_reset_s": 0.00035581937867398995
+  },
+  "x1.xmt_f3": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00043392428944491625,
+   "g_reset_s": 0.00035581938067400003
+  },
+  "x1.xmt_f4": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0004339242875202422,
+   "g_reset_s": 0.00035581937867398995
+  },
+  "x1.xmsw_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.010834820926775469,
+   "g_reset_s": 1.0708084786e-08
+  },
+  "x1.xmsw_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.010834820849801212,
+   "g_reset_s": 1.0708084786e-08
+  },
+  "x1.xm1_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00032218241092952897,
+   "g_reset_s": 6.235636027e-09
+  },
+  "x1.xm1_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00032218240976903154,
+   "g_reset_s": 6.235636027e-09
+  },
+  "x1.xm2_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00031996669069462766,
+   "g_reset_s": 6.041568381e-09
+  },
+  "x1.xm2_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0003199666894835145,
+   "g_reset_s": 6.041568381e-09
+  },
+  "x1.xm3_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 4.334377227785832e-05,
+   "g_reset_s": 1.80541918842e-12
+  },
+  "x1.xm3_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 4.3343772241678625e-05,
+   "g_reset_s": 1.80536892842e-12
+  },
+  "x1.xm3_f3": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 4.334377227785832e-05,
+   "g_reset_s": 1.80536892842e-12
+  },
+  "x1.xm3_f4": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 4.3343772241678625e-05,
+   "g_reset_s": 1.80541918842e-12
+  },
+  "x1.xm4_f1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 3.719077948820281e-05,
+   "g_reset_s": 1.80513725369e-12
+  },
+  "x1.xm4_f2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 3.71907794629044e-05,
+   "g_reset_s": 1.80513725369e-12
+  },
+  "x1.xm4_f3": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 3.719077948820281e-05,
+   "g_reset_s": 1.80513725369e-12
+  },
+  "x1.xm4_f4": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 3.71907794629044e-05,
+   "g_reset_s": 1.80513725369e-12
+  },
+  "x1.xm5_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 5.271025918650282e-06,
+   "g_reset_s": 3.94519030932e-10
+  },
+  "x1.xm5_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 5.2710259159825e-06,
+   "g_reset_s": 3.94519030932e-10
+  },
+  "x1.xm5_f3": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 5.271025918628049e-06,
+   "g_reset_s": 3.94519030932e-10
+  },
+  "x1.xm5_f4": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 5.271025916004735e-06,
+   "g_reset_s": 3.94519030932e-10
+  },
+  "x1.xm6_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 8.982015634785704e-06,
+   "g_reset_s": 3.94626259697e-10
+  },
+  "x1.xm6_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 8.982015622026221e-06,
+   "g_reset_s": 3.9462621269700004e-10
+  },
+  "x1.xm6_f3": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 8.982015634763462e-06,
+   "g_reset_s": 3.9462621269700004e-10
+  },
+  "x1.xm6_f4": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 8.982015622048461e-06,
+   "g_reset_s": 3.94626259697e-10
+  },
+  "x1.xm7_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.887125052876023e-06,
+   "g_reset_s": 0.0007704462745763699
+  },
+  "x1.xm7_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8871250561625661e-06,
+   "g_reset_s": 0.00077044626757631
+  },
+  "x1.xm7_f3": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8871250528419308e-06,
+   "g_reset_s": 0.0007704462745763699
+  },
+  "x1.xm7_f4": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.887125056200238e-06,
+   "g_reset_s": 0.00077044626757631
+  },
+  "x1.xm8_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8829853543874738e-06,
+   "g_reset_s": 0.00077044781034308
+  },
+  "x1.xm8_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8829853605835183e-06,
+   "g_reset_s": 0.000770447817343103
+  },
+  "x1.xm8_f3": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8829853543532869e-06,
+   "g_reset_s": 0.00077044781034308
+  },
+  "x1.xm8_f4": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.8829853606177052e-06,
+   "g_reset_s": 0.000770447817343103
+  },
+  "x1.xm9_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.6137491793287001e-06,
+   "g_reset_s": 0.0007704468844905131
+  },
+  "x1.xm9_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.6137491815373817e-06,
+   "g_reset_s": 0.0007704468774905079
+  },
+  "x1.xm10_f1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.6139212597265339e-06,
+   "g_reset_s": 0.000770446860857288
+  },
+  "x1.xm10_f2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.613921260821783e-06,
+   "g_reset_s": 0.000770446854857281
+  },
+  "x1.xmiap": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 5.666699567704219e-05,
+   "g_reset_s": 3.051430215e-09
+  },
+  "x1.xmian": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0017904300032653146,
+   "g_reset_s": 0.002220235316244
+  },
+  "x1.xmibp": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 3.6845732189686076e-05,
+   "g_reset_s": 3.050398052e-09
+  },
+  "x1.xmibn": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0018378246326061463,
+   "g_reset_s": 0.002219823008371
+  },
+  "x1.xmnap1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.00198561179736466,
+   "g_reset_s": 0.0019879988099000003
+  },
+  "x1.xmnap2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 3.994144206041619e-09,
+   "g_reset_s": 0.0003423019701
+  },
+  "x1.xmnan1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 4.149486467405054e-10,
+   "g_reset_s": 7.162324678e-10
+  },
+  "x1.xmnan2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0022191465543939855,
+   "g_reset_s": 0.0004297047433
+  },
+  "x1.xmnbp1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.001991993310100438,
+   "g_reset_s": 0.0019813850404
+  },
+  "x1.xmnbp2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.0019944158463783865,
+   "g_reset_s": 0.0004572778651
+  },
+  "x1.xmnbn1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 1.2612794274829853e-09,
+   "g_reset_s": 7.729004663e-10
+  },
+  "x1.xmnbn2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 1.1996392995027815e-09,
+   "g_reset_s": 0.0002962267621
+  }
+ }
+}

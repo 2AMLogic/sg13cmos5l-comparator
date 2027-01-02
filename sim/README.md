@@ -332,7 +332,57 @@ python3 sim/latchgeom/cost.py "$V/20261229-010234-6a87be4" "$V/<new id>" sim/bui
   --noise-before sim/topology-comparison/records/20270101-three.json
 ```
 
-Mismatch is off in all of these runs. None of them is an offset result.
+Mismatch is off in all of the runs above. None of them is an offset result.
+
+### Sizing steps ([DR-0009](../spec/decision-records/0009-tail-branch-resize.md))
+
+`separate.py` and the campaigns above stay on the DR-0005 netlist, frozen in
+`latchgeom/reference/comparator-dr0005.spice`, so their decks rebuild
+byte for byte after a resize. `steps.py` builds each sizing step from that
+file as a per-finger netlist and checks that the last step is
+`design/comparator.fingers.spice`.
+
+```sh
+S=sim/build/steps
+python3 sim/latchgeom/steps.py $S              # steps: timing of every leg, three corners, both directions
+python3 sim/latchgeom/steps.py $S --more       # more: the legs added after the first run
+python3 sim/latchgeom/steps.py $S --bindings   # kick_<leg>, regen_<leg> and netlists/step-<leg>.*
+python3 sim/latchgeom/offset.py build $S       # offset_<leg>, offset_<leg>_off, offset_<leg>_ser
+```
+
+The noise bench of a step needs its own source allocation. Calibrate and
+allocate on the step's binding, then build as for the bound design:
+
+```sh
+B=sim/latchgeom/campaigns/<id>/netlists/step-<leg>.dut.json
+python3 sim/kltsim/topology.py calibrate --dut $B ...   # as in topology-comparison/README.md
+```
+
+`offset.py` is the row-4 bench: a 0.25 mV staircase from −20 to +20 mV on
+the differential input, one decision per level, on the whole latch with
+the mismatch sections. Each draw's offset is the midpoint of the two levels
+around its single transition. A draw with no transition, or with more than
+one, has no value and is counted. Seed 20260916 and 200 draws per point
+follow the row's test condition. `_off` repeats eight draws with `mm_ok=0`
+on every card and must show zero spread. `_ser` adds 0.5 mV in series with
+one input at tt and must move every draw by that amount.
+
+```sh
+python3 sim/latchgeom/offset.py reduce sim/latchgeom/campaigns/<id> sim/build/offset.md
+python3 sim/latchgeom/stepcost.py sim/latchgeom/campaigns/<id> \
+  sim/klt-corner-verification/campaigns/<45-point id of the bound DUT> sim/build/steps.md \
+  --noise-dr0005 sim/latchgeom/campaigns/20270102-noise
+```
+
+`stepcost.py` tabulates every step: timing, kickback, power, noise and
+offset, each tied to its deck and netlist by hash.
+
+**Do not submit more than two or three requests at once.** Every launch in
+flight reserves 32 vCPU of the shared 1024 vCPU budget until its instance
+is up. On 2027-01-02 some 25 requests submitted within three minutes
+refused each other: eleven were accepted but not launched within the 600 s
+wait and had to be cancelled and sent again. `--max-in-flight 2` on a
+`--batch-set` avoids that.
 
 ## Refusals
 

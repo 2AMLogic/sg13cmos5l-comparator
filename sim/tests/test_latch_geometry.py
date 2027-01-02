@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO))
 
 from harness import dut
 from kltsim import build
-from latchgeom import cost, record, separate, timing
+from latchgeom import cost, offset, record, separate, stepcost, steps, timing
 from latchgeom import probe as switch_probe
 
 from design import geometry as geo
@@ -26,11 +26,12 @@ from layout.core import bench, stitch
 
 CAMPAIGNS = REPO / "sim/latchgeom/campaigns"
 CORE = REPO / "layout/core"
+RESIZE = CAMPAIGNS / "20270102-resize"
 
 
 class GeometryBenchTest(unittest.TestCase):
     def test_mt_is_the_only_difference_in_each_control_pair(self):
-        legs = separate.comparisons(geo.GROUPED.read_text())
+        legs = separate.comparisons(steps.REFERENCE.read_text())
         for before, after in (("baseline", "mt"), ("others", "fingers")):
             delta = [(a, b) for a, b in zip(legs[before].splitlines(), legs[after].splitlines())
                      if a != b]
@@ -40,11 +41,12 @@ class GeometryBenchTest(unittest.TestCase):
             self.assertEqual(a.replace("ng=1 ", "ng=8 "), b)
         for leg in ("minimum", "matched", "mixed"):
             self.assertEqual(timing.mirror(legs[leg], "test"), timing.mirror(legs["old_split"], "test"))
-        self.assertEqual(legs["mixed"], dut.load().netlist_bytes.decode())
+        self.assertEqual(steps.sha256(legs["mixed"]), steps.DR0005_SHA256)
 
     def test_ratio_legs_change_only_the_mirror_and_switch_fingers(self):
-        legs = separate.ratios(geo.GROUPED.read_text())
-        self.assertEqual(legs["bound"], dut.load().netlist_bytes.decode())
+        # "bound" in the probes of DR-0005 is the DR-0005 plan, whatever is bound today.
+        legs = separate.ratios(steps.REFERENCE.read_text())
+        self.assertEqual(steps.sha256(legs["bound"]), steps.DR0005_SHA256)
         core = lambda text, name: [s for s in text.splitlines() if s.startswith(name + "_F")]
         for leg, (mt, msw) in separate.RATIO.items():
             with self.subTest(leg=leg):
@@ -85,8 +87,8 @@ class GeometryBenchTest(unittest.TestCase):
                     self.assertIn(f"{leg}_{edge}_01_td", names)
 
     def test_narrow_legs_halve_only_the_switch(self):
-        legs = separate.ratios(geo.GROUPED.read_text(), separate.NARROW)
-        self.assertEqual(legs["bound"], dut.load().netlist_bytes.decode())
+        legs = separate.ratios(steps.REFERENCE.read_text(), separate.NARROW)
+        self.assertEqual(steps.sha256(legs["bound"]), steps.DR0005_SHA256)
         core = lambda text, name: [s for s in text.splitlines() if s.startswith(name + "_F")]
         others = lambda text: [s for s in text.splitlines()
                                if not s.startswith(("XMT_F", "XMSW_F"))]
@@ -177,7 +179,7 @@ class GeometryBenchTest(unittest.TestCase):
         self.assertNotIn("_F1 ", result)
         self.assertEqual(result.count("XMIAP "), 1)
         self.assertEqual(result.count("XMB "), 1)
-        self.assertEqual(result.count("XMT$"), 4)
+        self.assertEqual(result.count("XMT$"), geo.FINGERS["MT"])
         with self.assertRaises(ValueError):
             bench.with_core(geo.GROUPED.read_text(), "")
 
@@ -205,19 +207,161 @@ class GeometryBenchTest(unittest.TestCase):
         self.assertEqual(m["strip_ff"], m["equal_ff"])
 
     def test_bound_timing_dut_and_devices_match_at_both_edges(self):
-        campaign = CORE / "campaigns/20270101-balanced"
-        ids = json.loads((campaign / "legs.json").read_text())
+        # The DR-0005 core keeps its record. Its extraction is no longer in layout/core.
+        old = json.loads((CORE / "campaigns/20270101-balanced/legs.json").read_text())
+        self.assertEqual(old["graded"], steps.DR0005_SHA256)
+        ids = json.loads((RESIZE / "legs.json").read_text())
         self.assertEqual(ids["graded"], dut.load().netlist_sha256)
         for leg in ("devonly", "pex"):
             netlist = bench.with_core(geo.EXPANDED.read_text(), (CORE / f"core.{leg}.spice").read_text())
             self.assertEqual(ids[leg], hashlib.sha256(netlist.encode()).hexdigest())
-        envelope = json.loads((campaign / "core.json").read_text())
-        m = record.values(envelope["corners"][0])
-        for edge in ("rise", "fall"):
-            for od in record.DRIVES:
-                delay = m[f"graded_{edge}_{od}_td"]
-                self.assertGreater(delay, 0)
-                self.assertAlmostEqual(delay, m[f"devonly_{edge}_{od}_td"], delta=1e-13)
+        for envelope in (json.loads((CORE / "campaigns/20270101-balanced/core.json").read_text()),
+                         json.loads((RESIZE / "core.envelope.json").read_text())):
+            for corner in envelope["corners"]:
+                m = record.values(corner)
+                for edge in ("rise", "fall"):
+                    for od in record.DRIVES:
+                        delay = m[f"graded_{edge}_{od}_td"]
+                        self.assertGreater(delay, 0)
+                        self.assertAlmostEqual(delay, m[f"devonly_{edge}_{od}_td"], delta=1e-13)
+
+
+class SizingStepTest(unittest.TestCase):
+    """The steps of DR-0009 are fixed netlists, and the last one is the DUT."""
+
+    def test_sequence_starts_at_dr0005_and_ends_at_the_bound_dut(self):
+        legs = steps.legs(only=list(steps.ALL))
+        self.assertEqual(steps.sha256(legs["dr0005"]), steps.DR0005_SHA256)
+        self.assertEqual(legs[steps.BOUND], dut.load().netlist_bytes.decode())
+        self.assertEqual(steps.counts(steps.BOUND), geo.FINGERS)
+        self.assertEqual(steps.TAKEN[0], "dr0005")
+        recorded = json.loads((RESIZE / "steps.legs.json").read_text())
+        recorded.update(json.loads((RESIZE / "more.legs.json").read_text()))
+        self.assertEqual({leg: steps.sha256(text) for leg, text in legs.items()},
+                         {leg: row["sha256"] for leg, row in recorded.items()})
+
+    def test_each_step_taken_changes_one_device_group(self):
+        groups = [{"MSW"}, {"MT"}, {"M3", "M4", "M5", "M6"}]
+        for (before, after), group in zip(zip(steps.TAKEN, steps.TAKEN[1:]), groups, strict=True):
+            a, b = steps.counts(before), steps.counts(after)
+            self.assertEqual({k for k in a if a[k] != b[k]}, group)
+
+    def test_only_mirror_and_switch_change_width(self):
+        def widths(text):
+            total = {}
+            for line in text.splitlines():
+                card = geo.parse(line)
+                if card and card.in_core:
+                    key = card.name.removeprefix("X").partition("_F")[0]
+                    total[key] = total.get(key, 0) + round(card.w * 1e9)
+            return total
+        legs = steps.legs(only=list(steps.ALL))
+        base = widths(legs["dr0005"])
+        for leg, text in legs.items():
+            with self.subTest(leg=leg):
+                plan, now = steps.counts(leg), widths(text)
+                self.assertEqual(now, {**base, "MT": plan["MT"] * 10000, "MSW": plan["MSW"] * 10000})
+                for name, count in plan.items():
+                    self.assertEqual(sum(s.startswith(f"X{name}_F") for s in text.splitlines()), count)
+
+    def test_recorded_step_decks_reproduce(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            steps.main([tmp])
+            steps.main([tmp, "--more"])
+            built = sorted(p.name for p in out.glob("*.body.spice"))
+            self.assertEqual(built, sorted(
+                ["steps.body.spice", "more.body.spice"] +
+                [f"{kind}_{leg}.body.spice" for kind in ("kick", "regen") for leg in steps.KICKED]))
+            for name in built:
+                with self.subTest(deck=name):
+                    self.assertEqual((out / name).read_text(), (RESIZE / name).read_text())
+                    request = json.loads((out / name.replace(".body.spice", ".request.json")).read_text())
+                    self.assertEqual(request["backend"], "batch")
+                    self.assertIs(request["options"]["require_pdk_match"], True)
+                    self.assertEqual(len(request["corners"]["units"]), 3)
+            for leg in steps.KICKED:
+                held = build.embedded_dut(f"kick_{leg}", (out / f"kick_{leg}.body.spice").read_text())
+                self.assertEqual(held["sha256"], steps.sha256(steps.legs(only=[leg])[leg]))
+
+    def test_step_bindings_load_as_their_legs(self):
+        for leg in steps.TAKEN[1:-1]:
+            binding = dut.load(RESIZE / "netlists" / f"step-{leg}.dut.json")
+            self.assertEqual(binding.dut_id, f"step-{leg}")
+            self.assertEqual(binding.netlist_bytes.decode(), steps.legs(only=[leg])[leg])
+            self.assertEqual(binding.params, dut.load().params)
+
+
+class OffsetBenchTest(unittest.TestCase):
+    """Spec row 4 on the sizing steps: staircase, statistic and controls."""
+
+    def test_staircase_has_one_level_per_clock_period(self):
+        self.assertEqual(offset.LEVELS, 161)
+        self.assertLessEqual(offset.STEP_V, 3e-3)
+        self.assertAlmostEqual(offset.SERIES_V / offset.STEP_V, 2)
+        card = offset.staircase().split("pwl(")[1].rstrip(")").split()
+        times, volts = [float(x) for x in card[0::2]], [float(x) for x in card[1::2]]
+        self.assertEqual(times, sorted(times))
+        self.assertAlmostEqual(volts[0], -offset.SPAN_V)
+        self.assertAlmostEqual(volts[-1], offset.SPAN_V)
+        # Every level changes while the clock is low, 1 ns before the next rising edge.
+        for t in times[1:]:
+            phase = (t - offset.T_EDGE) % offset.PERIOD
+            self.assertGreater(phase, offset.T_HIGH + 0.2e-9)
+
+    def test_recorded_offset_decks_reproduce_and_controls_differ_as_stated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            offset.main(["build", tmp])
+            for leg in steps.TAKEN:
+                with self.subTest(leg=leg):
+                    for suffix in ("", "_off", "_ser"):
+                        name = f"offset_{leg}{suffix}"
+                        self.assertEqual((out / f"{name}.body.spice").read_text(),
+                                         (RESIZE / f"{name}.body.spice").read_text())
+                    main, off, ser = (json.loads((out / f"offset_{leg}{x}.request.json").read_text())
+                                      for x in ("", "_off", "_ser"))
+                    text = steps.legs(only=[leg])[leg]
+                    on_deck = (out / f"offset_{leg}.body.spice").read_text()
+                    off_deck = (out / f"offset_{leg}_off.body.spice").read_text()
+                    self.assertIn(text, on_deck)
+                    self.assertNotIn("mm_ok=0", on_deck)
+                    self.assertNotIn("mm_ok=1", off_deck)
+                    self.assertEqual(off_deck.replace("mm_ok=0", "mm_ok=1").splitlines()[2:],
+                                     on_deck.splitlines()[2:])
+                    for req in (main, off, ser):
+                        self.assertEqual(req["backend"], "batch")
+                        self.assertIs(req["options"]["require_pdk_match"], True)
+                        self.assertEqual(req["monte_carlo"]["seed"], 20260916)
+                        self.assertEqual(req["monte_carlo"]["seed_scope"], "shared")
+                        self.assertTrue(all(u["process"].endswith("_mismatch")
+                                            for u in req["corners"]["units"]))
+                    self.assertEqual((main["monte_carlo"]["n"], len(main["corners"]["units"])), (200, 3))
+                    self.assertEqual(ser["corners"]["units"], [dict(main["corners"]["units"][0],
+                                                                    params={"vser": 0.0005})])
+                    self.assertNotIn("params", main["corners"]["units"][0])
+
+    def test_interval_needs_one_clean_transition(self):
+        end = offset.T_END - 1e-10
+        good = {"d_first": 0.0, "d_last": 1.0, "v_high": -2.25e-3, "t_high": 4.28e-7,
+                "high_time": end - 4.28e-7}
+        self.assertEqual(offset.interval(good), (-2.25e-3 - offset.STEP_V / 2, ""))
+        for change, why in (({"d_first": 1.0}, "first level did not decide low"),
+                            ({"d_last": 0.0}, "never decided high"),
+                            ({"v_high": None}, "never decided high"),
+                            ({"high_time": good["high_time"] - offset.PERIOD}, "more than one transition"),
+                            ({"d_first": None}, "no reading")):
+            with self.subTest(why=why):
+                self.assertEqual(offset.interval({**good, **change}), (None, why))
+
+    def test_statistic_is_the_worked_example_of_the_spec(self):
+        # spec/grading-examples.md, "Offset below staircase resolution", rescaled to this step.
+        scale = offset.STEP_V / 3e-3
+        split = [-1.5e-3 * scale] * 100 + [1.5e-3 * scale] * 100
+        row = offset.statistic(split)
+        self.assertAlmostEqual(row["L"] / scale * 1e3, 0.0, places=2)
+        self.assertAlmostEqual(row["U"] / scale * 1e3, 10.52, places=2)
+        self.assertEqual(offset.statistic([1.5e-3] * 200)["sigma"], 0.0)
 
 
 class ExtractionGateTest(unittest.TestCase):
@@ -273,15 +417,15 @@ class ExtractionGateTest(unittest.TestCase):
         self.assertEqual(self.stitch()[0], 0)
         self.assertEqual(self.published(), before)
         bench.main([str(self.out), "--probe"], self.core)
-        recorded = CORE / "campaigns/20270101-balanced"
+        # The probe and the grid share one deck. The grid of the bound core is the record.
         for name in ("core.body.spice", "legs.json"):
-            self.assertEqual((self.out / name).read_text(), (recorded / name).read_text())
+            self.assertEqual((self.out / name).read_text(), (RESIZE / name).read_text())
 
     def test_device_only_extraction_is_refused(self):
         # klt extract without --parasitics: same devices on bare nets, no R or C.
         lines = [s for s in self.raw.splitlines() if not s.startswith(("R", "C"))]
         self.refuse_extraction(re.sub(r"__t\d+", "", "\n".join(lines)) + "\n",
-                               "clk: 16 of 16 device terminals lack")
+                               "clk: 14 of 14 device terminals lack")
 
     def test_changed_finger_is_refused(self):
         self.refuse_extraction(self.raw.replace("W=10U", "W=9U", 1), "unexpected finger: .* w=9u")
@@ -319,7 +463,7 @@ class ExtractionGateTest(unittest.TestCase):
 
     def test_incomplete_star_is_refused(self):
         for pattern, new, reason in (
-                (r"^Rnp_t3 .*\n", "", "np: 1 of 8 device terminals lack"),
+                (r"^Rnp_t3 .*\n", "", "np: 1 of 6 device terminals lack"),
                 (r"^Rnp_t3 np__t3 np ", "Rnp_t3 np__t3 nn ", "unexpected parasitic connection"),
                 (r"^(Rnp_t3 np__t3 np) .*", r"\1 0", "unusable parasitic element"),
                 (r"^(Cnp np vsubs) .*", r"\1 nan", "unusable parasitic element"),
@@ -527,6 +671,61 @@ class CostTest(unittest.TestCase):
     def test_noise_needs_its_record(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             cost.main([str(self.PORT), str(self.PORT), "unused.md", "--noise", str(self.STUDY)])
+
+
+class ResizeRecordTest(unittest.TestCase):
+    """The recorded resize campaign supports what its record states."""
+
+    VERIF = REPO / "sim/klt-corner-verification/campaigns/20270102-resize-ce71022"
+    NOISE_DR0005 = CAMPAIGNS / "20270102-noise"
+
+    def test_every_copy_meets_rows_6_to_8_at_all_45_points(self):
+        envelope = json.loads((RESIZE / "core.envelope.json").read_text())
+        deck = hashlib.sha256((RESIZE / "core.body.spice").read_bytes()).hexdigest()
+        self.assertEqual(envelope["environment"]["netlist_sha256"], deck)
+        self.assertEqual(len({record.point(c) for c in envelope["corners"]}), 45)
+        slowest = {leg: [0.0, 0.0, 0.0] for leg in record.CORE_LEGS}
+        for corner in envelope["corners"]:
+            m = record.applied(corner)
+            for leg in record.CORE_LEGS:
+                values, problems = record.graded(m, leg)
+                self.assertEqual(problems, [], (record.point(corner), leg))
+                for i, (value, limit) in enumerate(zip(values, (1.5e-9, 2e-9, 250))):
+                    self.assertLessEqual(value, limit, (record.point(corner), leg))
+                    slowest[leg][i] = max(slowest[leg][i], value)
+        self.assertEqual([round(slowest["pex"][0] * 1e9, 4), round(slowest["pex"][1] * 1e9, 4),
+                          round(slowest["pex"][2], 1)], [0.7196, 1.7472, 218.1])
+        self.assertEqual(slowest["graded"], slowest["devonly"])
+
+    def test_every_offset_run_has_both_mismatch_controls(self):
+        points = sorted(f"{p}/{t:g}/{v:.2f}" for p, t, v in offset.POINTS)
+        for leg in steps.TAKEN:
+            with self.subTest(leg=leg):
+                result = offset.reduce_leg(RESIZE, leg)
+                self.assertEqual(sorted(result["points"]), points)
+                for row in result["points"].values():
+                    # Mismatch on: every draw has an interval, a spread and unequal thresholds.
+                    self.assertEqual((row["draws"], row["n"], row["failed"]), (offset.N, offset.N, []))
+                    self.assertEqual(row["equal_vth_pairs"], 0)
+                    self.assertGreater(row["sigma"], 1e-3)
+                    self.assertLess(row["U"], 15e-3)
+                self.assertEqual(sorted(result["off"]), points)
+                for row in result["off"].values():
+                    # Mismatch off, same seeds: zero spread.
+                    self.assertEqual((row["draws"], row["distinct"], row["no_interval"]), (offset.N_OFF, 1, 0))
+                series = result["series"]
+                self.assertEqual((series["draws"], series["pairs"]), (offset.N_SERIES, offset.N_SERIES))
+                self.assertEqual(series["distinct_shifts"], [-round(offset.SERIES_V * 1e6)])
+                self.assertEqual({job["seed"] for job in result["jobs"].values()}, {offset.SEED})
+
+    def test_committed_tables_are_what_the_envelopes_give(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            stepcost.main([str(RESIZE), str(self.VERIF), str(out / "steps.md"),
+                           "--noise-dr0005", str(self.NOISE_DR0005)])
+            record.main([str(out / "measurements.md"), "--grid", str(RESIZE / "core.envelope.json")])
+            for name in ("steps.md", "measurements.md"):
+                self.assertEqual((out / name).read_text(), (RESIZE / name).read_text(), name)
 
 
 if __name__ == "__main__":
