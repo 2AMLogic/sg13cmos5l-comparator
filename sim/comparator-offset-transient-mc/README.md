@@ -351,6 +351,23 @@ client's staged copy alone. It now requires every job's report to equal the
 checked body, and `summary.json` says how many jobs reported. Found on
 `ctl_mmoff` (two jobs, both equal). No main draw had been reduced.
 
+### `main.fs`, `main.ss` and `main.sf` withdrawn (02:36 UTC)
+
+At 02:36 none of their six jobs had launched: the two of `main.sf` after
+2,400 s in the launch step (its client had ended at 02:16), the other four
+after 41 to 63 minutes and one or two capacity refusals each. A 900-draw job
+takes about 49 minutes, so none could still return before this session's
+hard limit at 04:02 left time to reduce and record it. They were withdrawn
+with `klt sim --cancel` to leave the room to `main.tt` and to the last job
+of `main.ff`, whose 600-draw jobs still could.
+
+The fleet admitted one `main.fs` job (its second, 900 draws) and the last
+`main.ff` job at about 02:40, while the cancels were being recorded. The
+`main.fs` job's cancel was already in flight and ended it after a few
+minutes of running; no draw of it is used. Nothing of these three parts had
+returned, and no main draw had been reduced or looked at, when this was
+decided. Their committed requests are unchanged and can be submitted again.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
