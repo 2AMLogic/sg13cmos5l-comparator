@@ -964,8 +964,21 @@ echo "$SUMMARY"
 
 
 class ArchivedCampaignTest(unittest.TestCase):
+    campaign = rm.EXPERIMENT / "campaigns" / "20270101-214757-67a5bf3"
+
+    def test_compressed_completion_files_preserve_original_bytes(self):
+        # SHA-256 of the uncompressed batch-complete.json files at b895fe7.
+        digests = {
+            "memory": "ee199e9b742420dafdbf3b44c77998988830afa21ca5c9594f0bff577c1bf65d",
+            "long": "4475f49bd452af6f11aba49d90aa1466ef0db66034f669f286a2ceb197b8b586",
+        }
+        for run, expected in digests.items():
+            path = self.campaign / "artifacts" / run / "batch-complete.json.gz"
+            with self.subTest(run=run), gzip.open(path) as evidence_file:
+                self.assertEqual(hashlib.sha256(evidence_file.read()).hexdigest(), expected)
+
     def test_withdrawal_covers_every_saved_corner_including_resumed_jobs(self):
-        campaign = rm.EXPERIMENT / "campaigns" / "20270101-214757-67a5bf3"
+        campaign = self.campaign
         correction = json.loads((campaign / "results.json").read_text())
         prior = (campaign / "results.withdrawn.json").read_bytes()
         self.assertEqual(hashlib.sha256(prior).hexdigest(), correction["supersedes_sha256"])

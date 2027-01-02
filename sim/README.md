@@ -413,6 +413,11 @@ campaign ID for the revised bench. Sampling both pins at S1 and every active
 S2 adds 84 readings per `memory` unit and 72 per `long` unit to the requests
 at `9bbc885`, bringing the totals to 1,057 and 949 respectively.
 
+The first campaign's `artifacts/<run>/batch-complete.json.gz` files
+preserve the client's completion files byte for byte after decompression.
+Use `gzip -dc` to inspect one. Keep the original JSON files in place while
+an active campaign may need `klt sim --resume`.
+
 Threshold change after a full-overdrive decision one period earlier, at the
 SAR ADC profile's strobe, source and load (R7). The definitions are
 [DR-0008](../spec/decision-records/0008-reset-memory-definitions.md), which is
