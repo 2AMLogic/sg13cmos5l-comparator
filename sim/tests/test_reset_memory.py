@@ -21,8 +21,10 @@ VFO = rm.full_overdrive(VDD, VCM)
 def arm(level_uv, decision, s2=0):
     """Measurements of one qualifying probe that decides as named."""
     rails = {"high": (VDD, 0.0), "low": (0.0, VDD), "unresolved": (0.6, 0.55)}[decision]
+    # before the probed strobe the outputs hold S1's decision, or S2's where there is one
     out = {"d_t0": level_uv * 1e-6, "prog": level_uv * 1e-6, "vp_t0": VCM, "vn_t0": VCM,
-           "lp_t0": VDD, "ln_t0": VDD, "do_t0": 0.0, "do_s1": 0.0, "dob_s1": VDD,
+           "lp_t0": VDD, "ln_t0": VDD, "do_t0": VDD if s2 > 0 else 0.0,
+           "do_s1": 0.0, "dob_s1": VDD,
            "d_s1": -VFO, "cal_max": 0.0, "sp_max": VCM, "sp_min": VCM, "sn_max": VCM,
            "sn_min": VCM, "lp_cap": rails[0], "ln_cap": rails[1], "do_cap": rails[0],
            "dob_cap": rails[1], "do_hold": rails[0], "dob_hold": rails[1], "tres": 1e-9}
@@ -34,10 +36,16 @@ def arm(level_uv, decision, s2=0):
     return out
 
 
-def history(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, clock=None):
-    """Envelope values of a history whose threshold sits at ``threshold_uv``."""
-    values = {f"{name}_est": threshold_uv * 1e-6, f"{name}_est_max": threshold_uv * 1e-6,
-              f"{name}_est_min": threshold_uv * 1e-6}
+def history(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, clock=None,
+            estimate_uv=None):
+    """Envelope values of a history whose threshold sits at ``threshold_uv``.
+
+    The bracket probes are placed around ``estimate_uv``, the threshold itself
+    unless given, so an estimate that missed can be built.
+    """
+    estimate_uv = threshold_uv if estimate_uv is None else estimate_uv
+    values = {f"{name}_est": estimate_uv * 1e-6, f"{name}_est_max": estimate_uv * 1e-6,
+              f"{name}_est_min": estimate_uv * 1e-6}
     cfg = rm.HISTORIES[name]
     spacing = 6.25e-9 * ((1 if cfg["s2"] else 2) + cfg["long"])
     for group in (0, 1):
@@ -49,7 +57,7 @@ def history(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, c
     specs = rm.arms(name)
     order = [specs[0], *specs[2:4], *specs[4:], specs[1]]
     for spec, offset in zip(order, levels):
-        level = offset if spec["group"] == 0 else threshold_uv + offset
+        level = offset if spec["group"] == 0 else estimate_uv + offset
         probe = arm(level, "high" if level > threshold_uv else "low", rm.HISTORIES[name]["s2"])
         if edit:
             edit(spec["name"], probe)
@@ -90,6 +98,15 @@ class BracketTest(unittest.TestCase):
                 self.assertFalse(b["valid"])
                 self.assertIn(reason, b["reason"])
 
+    def test_an_open_width_still_needs_one_transition(self):
+        wide = grade.bracket([(-34, "low"), (-30, "low"), (-20, "high")], None)
+        self.assertTrue(wide["valid"])
+        self.assertEqual(wide["high"] - wide["low"], 10)
+        self.assertFalse(grade.bracket([(-34, "low"), (-30, "low")], None)["valid"])
+        self.assertFalse(grade.bracket(
+            [(-34, "low"), (-25, "unresolved"), (-20, "high"), (-10, "unresolved")],
+            None)["valid"])
+
 
 class ChangeTest(unittest.TestCase):
     """The worked examples of spec/grading-examples.md."""
@@ -121,6 +138,7 @@ class DecisionTest(unittest.TestCase):
             "not reset": {"ln_t0": 0.5},
             "preceding pin level": {"d_s2": 0.9 * VFO},
             "preceding decision": {"lp_s2": 0.0, "ln_s2": VDD},
+            "outputs did not hold": {"do_t0": 0.0},
             "d_t0 missing": {"d_t0": None},
         }
         for reason, edit in cases.items():
@@ -129,6 +147,10 @@ class DecisionTest(unittest.TestCase):
                 probe.update(edit)
                 self.assertTrue(any(reason in m for m in grade.arm_checks(probe, "pos", VDD, VFO, VCM)))
         self.assertEqual(grade.arm_checks(arm(1, "high", s2=1), "pos", VDD, VFO, VCM), [])
+        self.assertEqual(grade.arm_checks(arm(1, "high", s2=-1), "neg", VDD, VFO, VCM), [])
+        low = arm(1, "high")
+        low.update(do_t0=VDD)                 # dout high before a probe that follows S1 alone
+        self.assertTrue(grade.arm_checks(low, "ref", VDD, VFO, VCM))
 
 
 class UnitTest(unittest.TestCase):
@@ -161,10 +183,72 @@ class UnitTest(unittest.TestCase):
         self.assertGreater(unit["controls"]["disturbed"]["L"], 0)
         self.assertIsNone(unit["U_uv"])
 
-    def test_memory_that_survives_a_long_reset_gives_no_value(self):
-        unit = grade.grade_unit(*self.runs(lpos=5.0))
+    def test_memory_that_survives_a_long_reset_keeps_the_full_nominal_shift(self):
+        # the consumer's reading: long reset is a diagnostic, the nominal shift is R7
+        unit = grade.grade_unit(*self.runs(pos=5.0, lpos=5.0))
+        self.assertEqual(unit["withheld"], [])
+        self.assertEqual(unit["notes"], [])
+        self.assertAlmostEqual(unit["L_uv"], 3.9)
+        self.assertGreater(unit["controls"]["long_pos"]["L"], 0)
+        removed = unit["long_removed"]["pos"]
+        self.assertLess(removed[0], 0)
+        self.assertGreater(removed[1], 0)                 # nothing was removed
+
+    def test_the_change_a_long_reset_removes_is_reported(self):
+        unit = grade.grade_unit(*self.runs(pos=5.0))
+        self.assertEqual(unit["controls"]["long_pos"]["L"], 0)
+        removed = unit["long_removed"]
+        self.assertGreater(removed["pos"][0], 0)           # the nominal shift is gone at long reset
+        self.assertGreater(removed["pos"][0], removed["neg"][1])
+        self.assertLessEqual(abs(unit["controls"]["long_pos"]["signed"][0]), 1.0)
+
+    def test_a_long_reset_history_without_a_bracket_is_a_note_not_a_withholding(self):
+        memory, long = self.runs()
+        long["lpos"] = history("lpos", 0.1, levels=(20, 20, 20, 20, 20, 20))
+        self.assertEqual(long["lpos"]["reason"], "no probe decided low")
+        unit = grade.grade_unit(memory, long)
+        self.assertIsNotNone(unit["U_uv"])
+        self.assertTrue(any("long run, lpos" in n for n in unit["notes"]))
+        self.assertNotIn("pos", unit["long_removed"])
+
+    def test_a_long_reset_reference_without_a_bracket_withholds_the_unit(self):
+        memory, long = self.runs()
+        long["ref"] = history("ref", 0.1, levels=(20, 20, 20, 20, 20, 20))
+        unit = grade.grade_unit(memory, long)
         self.assertIsNone(unit["U_uv"])
-        self.assertTrue(any("long-reset control (long_pos)" in w for w in unit["withheld"]))
+        self.assertTrue(any(w.startswith("long run, ref") for w in unit["withheld"]))
+
+    def test_a_disturbance_bracketed_widely_still_controls_the_point(self):
+        # the estimate missed by 6 uV: the finders at -20 and +20 uV both decide
+        # high and the four bracket probes around -30 uV all decide low, so the
+        # interval is one resolved transition 8 uV wide
+        memory, long = self.runs()
+        memory["dis"] = history("dis", -24.0, estimate_uv=-30.0)
+        unit = grade.grade_unit(memory, long)
+        self.assertEqual(unit["withheld"], [])
+        self.assertTrue(unit["disturbed_wide"])
+        self.assertEqual(unit["memory"]["dis"]["width_uv"], 8.0)
+        self.assertGreater(unit["controls"]["disturbed_excess_uv"], grade.RESOLUTION_UV)
+        self.assertIsNotNone(unit["U_uv"])
+        self.assertFalse(grade.grade_unit(*self.runs())["disturbed_wide"])
+
+    def test_a_disturbance_without_a_transition_gives_no_value(self):
+        memory, long = self.runs()
+        memory["dis"] = history("dis", 30.0, levels=(-20, -35, -30, -25, -20, 20))
+        self.assertEqual(memory["dis"]["reason"], "no probe decided high")
+        unit = grade.grade_unit(memory, long)
+        self.assertIsNone(unit["U_uv"])
+        self.assertTrue(any(w.startswith("dis: no probe decided high") for w in unit["withheld"]))
+
+    def test_outputs_that_do_not_hold_the_preceding_decision_withhold_the_history(self):
+        def flipped(name, probe):
+            if name == "posb2":
+                probe.update(do_t0=0.0)           # dout fell although S2 decided high
+        memory, long = self.runs()
+        memory["pos"] = history("pos", -0.3, edit=flipped)
+        unit = grade.grade_unit(memory, long)
+        self.assertIsNone(unit["L_uv"])
+        self.assertTrue(any("outputs did not hold" in w for w in unit["withheld"]))
 
     def test_runs_that_disagree_on_the_reference_give_no_value(self):
         unit = grade.grade_unit(*self.runs(again=3.0))

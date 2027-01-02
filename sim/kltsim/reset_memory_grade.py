@@ -40,13 +40,15 @@ def decide(arm: dict, vdd: float) -> str:
     return "unresolved"
 
 
-def bracket(probes: list[tuple[float, str]], max_width: float = rm.MAX_WIDTH_UV) -> dict:
+def bracket(probes: list[tuple[float, str]], max_width: float | None = rm.MAX_WIDTH_UV) -> dict:
     """Highest level that decides low and lowest that decides high.
 
     ``probes`` holds (measured pin differential, decision). The bracket is
     valid only for one low-to-high transition: every low below every high,
     every unresolved probe strictly between them, and a width within
-    ``max_width``. Otherwise ``reason`` says why there is none.
+    ``max_width``. ``max_width`` of ``None`` leaves the width open, for a
+    history whose interval only has to bound a shift. Otherwise ``reason``
+    says why there is none.
     """
     lows = [v for v, d in probes if d == "low"]
     highs = [v for v, d in probes if d == "high"]
@@ -63,7 +65,7 @@ def bracket(probes: list[tuple[float, str]], max_width: float = rm.MAX_WIDTH_UV)
     if any(not a < v < b for v in out["unresolved"]):
         out["reason"] = "an unresolved probe lies outside the bracket"
         return out
-    if b - a > max_width:
+    if max_width is not None and b - a > max_width:
         out["reason"] = f"bracket {b - a:.3g} uV wider than {max_width:g} uV"
         return out
     out["valid"] = True
@@ -100,7 +102,7 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
             return None
         return arm[name]
 
-    for name in ("d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_s1", "dob_s1", "d_s1",
+    for name in ("d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_t0", "do_s1", "dob_s1", "d_s1",
                  "cal_max", "sp_max", "sp_min", "sn_max", "sn_min"):
         need(name)
     if bad:
@@ -109,6 +111,13 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         bad.append("initialising pin level outside 2 % of -V_FO")
     if not (arm["do_s1"] <= LOW_FRACTION * vdd and arm["dob_s1"] >= HIGH_FRACTION * vdd):
         bad.append("initialising decision did not leave dout low")
+    # the outputs still hold the preceding decision just before the probed rise
+    if cfg["s2"] > 0:
+        held = arm["do_t0"] >= HIGH_FRACTION * vdd
+    else:
+        held = arm["do_t0"] <= LOW_FRACTION * vdd
+    if not held:
+        bad.append("outputs did not hold the preceding decision before the probed strobe")
     if arm["cal_max"] != 0:
         bad.append("trim on during the probed strobe")
     if moved(arm["sp_max"], arm["sp_min"]) or moved(arm["sn_max"], arm["sn_min"]):
@@ -164,7 +173,13 @@ def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float
         out.update({"low": None, "high": None, "valid": False, "unresolved": [],
                     "reason": "; ".join(failed)})
         return out
-    out.update(bracket([(p["level_uv"], p["decision"]) for p in probes]))
+    # the disturbance is a control: its interval bounds a shift and may be wide
+    control = rm.HISTORIES[history]["idis"]
+    out.update(bracket([(p["level_uv"], p["decision"]) for p in probes],
+                       None if control else rm.MAX_WIDTH_UV))
+    if out["low"] is not None and out["high"] is not None:
+        out["width_uv"] = out["high"] - out["low"]
+        out["wide"] = out["width_uv"] > rm.MAX_WIDTH_UV
     return out
 
 
@@ -196,8 +211,16 @@ def clock_checks(values: dict, history: str, vdd: float) -> list[str]:
 
 
 def grade_unit(memory: dict | None, long: dict | None) -> dict:
-    """R7 bounds at one unit from its graded histories, or why there are none."""
-    out = {"memory": memory, "long": long, "L_uv": None, "U_uv": None, "withheld": []}
+    """R7 bounds at one unit from its graded histories, or why there are none.
+
+    The nominal run decides the value: its three brackets and the disturbance
+    control. The long-reset run is a diagnostic. Its reference repeats the
+    nominal one, which is a check on the fixture, and its two conditioned
+    histories are reported with the change the extra reset removed, not
+    required. What does not gate the value is listed under ``notes``.
+    """
+    out = {"memory": memory, "long": long, "L_uv": None, "U_uv": None,
+           "withheld": [], "notes": []}
     controls = out["controls"] = {}
     if memory is None:
         out["withheld"].append("memory run missing")
@@ -209,6 +232,7 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
         out["pos"] = pair(memory["ref"], memory["pos"])
         nominal, disturbed = out["pos"], pair(memory["ref"], memory["dis"])
         controls["disturbed"] = disturbed
+        out["disturbed_wide"] = bool(memory["dis"].get("wide"))
         if nominal and disturbed:
             controls["disturbed_excess_uv"] = disturbed["L"] - nominal["U"]
             if not (disturbed["L"] > 0 and controls["disturbed_excess_uv"] > RESOLUTION_UV):
@@ -220,19 +244,22 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
     else:
         for h in rm.RUNS["long"]:
             if not long[h]["valid"]:
-                out["withheld"].append(f"long run, {h}: {long[h]['reason']}")
+                where = out["withheld"] if h == "ref" else out["notes"]
+                where.append(f"long run, {h}: {long[h]['reason']}")
         for key, h in (("long_neg", "lneg"), ("long_pos", "lpos")):
             controls[key] = pair(long["ref"], long[h])
-            if controls[key] and controls[key]["L"] > 0:
-                out["withheld"].append(
-                    f"long-reset control ({key}): the change stays at least "
-                    f"{controls[key]['L']:.3g} uV from zero")
         if memory is not None:
             controls["repeat"] = pair(memory["ref"], long["ref"])
             if controls["repeat"] and controls["repeat"]["L"] > 0:
                 out["withheld"].append(
                     "repeat check: the reference brackets of the two runs are "
                     f"{controls['repeat']['L']:.3g} uV apart")
+            removed = {}
+            for sign, key in (("neg", "long_neg"), ("pos", "long_pos")):
+                if out.get(sign) and controls.get(key):
+                    n, g = out[sign]["signed"], controls[key]["signed"]
+                    removed[sign] = [n[0] - g[1], n[1] - g[0]]
+            out["long_removed"] = removed
     if not out["withheld"]:
         out["L_uv"] = max(out["neg"]["L"], out["pos"]["L"])
         out["U_uv"] = max(out["neg"]["U"], out["pos"]["U"])

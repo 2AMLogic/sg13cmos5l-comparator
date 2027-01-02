@@ -303,10 +303,14 @@ fleet. `build <dir> --pilot` writes six units per run for bring-up, and
 `build <dir> --probe <corner> <VDD> <°C> <C_s pF> <V_CM>` writes one unit to
 run locally. Neither is graded.
 
-A unit has a value only if its three histories bracket within 4 µV, every
-probe qualifies, and the controls of the same unit pass: a stated imbalance
-must move the threshold, a long reset must leave no change, and the reference
-must repeat between the two runs. Everything else is listed as withheld.
+A unit has a value only if the reference, negative and positive brackets of
+the nominal run are within 4 µV with every probe qualified, and the controls
+of the same unit pass: a stated imbalance must move the threshold by more than
+the search resolution, on an interval that may be wider than 4 µV (it bounds a
+shift and does not enter R8), and the reference must repeat between the two
+runs. The long-reset run is a diagnostic: its changes, and how much of the
+nominal shift the extra reset removed, are reported and do not gate, as the
+consumer's answer asks. Everything else is listed as withheld or noted.
 
 ## Refusals
 

@@ -27,6 +27,13 @@ def span(values: list[float]) -> str:
     return "none" if not values else f"{min(values):.3f} to {max(values):.3f}"
 
 
+def value_of(unit: dict) -> str:
+    """The value column: yes, yes on a wide disturbed interval, or withheld."""
+    if unit["U_uv"] is None:
+        return "withheld"
+    return "yes*" if unit.get("disturbed_wide") else "yes"
+
+
 def br(history: dict | None) -> str:
     if history is None:
         return "not run"
@@ -87,7 +94,12 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("Definitions: [DR-0007](../../../spec/decision-records/0007-reset-memory-definitions.md), "
         "`Status: proposed`. The consumer was asked about the reference history in "
         "[sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34) "
-        "before the run and had not answered when it was submitted.")
+        "before the run. Its answer, [PR #35]"
+        "(https://github.com/2AMLogic/sg13cmos5l-sar-adc/pull/35), merged after the campaign "
+        "was submitted and before any unit of it was read: one reference at `−V_FO` without "
+        "the pulse for both signs, `S1` at `−V_FO` in every history, the level read at the "
+        "pins at `t0`, capture at the end of the evaluation half, and a shift that survives a "
+        "long reset counted in R7. DR-0007 takes each reading and lists what it changed.")
     add("")
     add("**Scope.** Schematic netlist, noise and mismatch off, at the sampled supplies, "
         "temperatures, corners, common modes (0.500, 0.600, 0.700 V) and source sizes "
@@ -133,23 +145,44 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     imb = [v for u in units.values() if u["memory"]
            for v in (u["memory"]["dis"].get("imbalance_mv") or []) if v is not None]
     passed_dis = sum(1 for e in excess if e > results["resolution_uv"])
+    wide = [k for k, u in valued.items() if u.get("disturbed_wide")]
     add(f"- **Disturbance** ({rm.DISTURB_A * 1e9:g} nA drawn from `np` from the end of the "
         "preceding strobe's fall, without switching again): "
-        f"bracketed at {len(dis)} of {len(units)} units. `np − nn` at `t0` is "
+        f"an interval at {len(dis)} of {len(units)} units. `np − nn` at `t0` is "
         f"{span(imb)} mV. `L` of the disturbed history against the reference is "
         f"{span([d['L'] for d in dis])} µV, and it exceeds `U` of the undisturbed "
         f"positive history by {span(excess)} µV. The control passes "
         f"(excess above {results['resolution_uv']:g} µV) at {passed_dis} units.")
+    if wide:
+        widths = [valued[k]["memory"]["dis"]["width_uv"] for k in wide]
+        add(f"- {len(wide)} valued units pass the disturbance control on an interval wider "
+            f"than {results['max_width_uv']:g} µV ({span(widths)} µV), marked `yes*` below and "
+            "`disturbed_wide` in `results.json`. Every probe of such an interval resolved, "
+            "with one low-to-high transition; its `L` is a bound whatever its width. The "
+            "width limit is for the three graded brackets, whose uncertainty enters R8. "
+            "Under DR-0007 as first written these units would be withheld.")
     for key, title in (("long_neg", "negative"), ("long_pos", "positive")):
         got = [u["controls"][key] for u in units.values() if u["controls"].get(key)]
         zero = sum(1 for g in got if g["L"] == 0)
-        add(f"- **Long reset, {title}** ({3.125 + 6.25 * rm.LONG_PERIODS:g} ns of reset): "
-            f"bracketed at {len(got)} units. `L` = 0 at {zero} of them; `L` is "
-            f"{span([g['L'] for g in got])} µV and `U` is {span([g['U'] for g in got])} µV.")
+        add(f"- **Long reset, {title}** ({3.125 + 6.25 * rm.LONG_PERIODS:g} ns of reset; a "
+            f"diagnostic, not a gate): bracketed at {len(got)} units. `L` = 0 at {zero} of "
+            f"them, so the shift is within bracket uncertainty of zero there; `L` is "
+            f"{span([g['L'] for g in got])} µV and `U` is {span([g['U'] for g in got])} µV. "
+            "The signed change against the long-reset reference is in `results.json`.")
+    for sign, title in (("neg", "negative"), ("pos", "positive")):
+        removed = [r for u in units.values() for r in [u.get("long_removed", {}).get(sign)] if r]
+        if not removed:
+            continue
+        above = sum(1 for r in removed if r[0] > 0)
+        below = sum(1 for r in removed if r[1] < 0)
+        add(f"- **Removed by the long reset, {title}** (the nominal change minus the "
+            f"long-reset change): compared at {len(removed)} units. The interval lies above "
+            f"zero at {above} of them, where the extra reset took part of the shift away, "
+            f"below zero at {below}, and holds zero at {len(removed) - above - below}.")
     rep = [u["controls"]["repeat"] for u in units.values() if u["controls"].get("repeat")]
-    add(f"- **Repeat** (the reference in both runs): compared at {len(rep)} units. "
-        f"The brackets overlap at {sum(1 for r in rep if r['L'] == 0)}; `U` is "
-        f"{span([r['U'] for r in rep])} µV.")
+    add(f"- **Repeat** (the reference in both runs, a check on the fixture): compared at "
+        f"{len(rep)} units. The brackets overlap at {sum(1 for r in rep if r['L'] == 0)}; "
+        f"`U` is {span([r['U'] for r in rep])} µV.")
     add("")
 
     add("## Fixture checks")
@@ -164,8 +197,9 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     times = [p["resolve_ns"] - (rm.times(h, 0 if p["arm"][-2] == "f" else 1)["t0"])
              for _, h, p in probes if p["resolve_ns"] is not None]
     add(f"- {len(probes)} probes ran. {len(failed)} failed a qualification check "
-        "(clock, initialisation, preceding pin level and decision, sources still, pins, "
-        "reset). The checks are those of DR-0007, read from each probe's own waveforms.")
+        "(clock, initialisation, preceding pin level and decision, outputs holding that "
+        "decision before the next rise, sources still, pins, reset). The checks are those "
+        "of DR-0007, read from each probe's own waveforms.")
     add(f"- {len(resolved)} probes resolved high or low by capture; "
         f"{len(probes) - len(resolved) - len(failed)} did not. {len(kept)} of the resolved "
         "probes left `dout` at the polarity it already had: they count as resolved because "
@@ -203,7 +237,9 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
                 f"| {f(neg.get('L'))} | {f(neg.get('U'))} | {f(pos.get('L'))} | {f(pos.get('U'))} "
                 f"| **{f(u['L_uv'])}** | **{f(u['U_uv'])}** "
                 f"| {f(c['disturbed']['L']) if c.get('disturbed') else '–'} | {long_l} "
-                f"| {'yes' if u['U_uv'] is not None else 'withheld'} |")
+                f"| {value_of(u)} |")
+    add("")
+    add("`*`: the disturbance control passed on an interval wider than 4 µV (see Controls).")
     add("")
 
     add("## Withheld units")
@@ -276,7 +312,10 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
         "digits show (about 1.5 µV for a source near 0.5 V). Below that it rests on the "
         "trim being measured off.")
     add("- The mirrored initialisation (`dout` high before the preceding strobe) was not run.")
-    add("- The reference history is this repository's reading until the consumer answers.")
+    add("- The latch nodes at the end of `S1`: the deck reads the outputs there, and the "
+        "latch nodes from the rise of `S2` or `S3` on. The chain the consumer asks for, a "
+        "low node that rises in reset and falls again in the next evaluation, is read for "
+        "`S2` to `S3`; for `S1` to `S3` in the reference its first link is the outputs.")
     add("- No verdict for R7 or R8. #26 forms the sum.")
     record.write_text("\n".join(out) + "\n")
     print(record)
