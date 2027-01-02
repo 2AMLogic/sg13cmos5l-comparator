@@ -18,8 +18,8 @@ sys.path.insert(0, str(REPO))
 
 from harness import dut
 from kltsim import build
+from latchgeom import cost, record, separate, timing
 from latchgeom import probe as switch_probe
-from latchgeom import record, separate, timing
 
 from design import geometry as geo
 from layout.core import bench, stitch
@@ -41,6 +41,35 @@ class GeometryBenchTest(unittest.TestCase):
         for leg in ("minimum", "matched", "mixed"):
             self.assertEqual(timing.mirror(legs[leg], "test"), timing.mirror(legs["old_split"], "test"))
         self.assertEqual(legs["mixed"], dut.load().netlist_bytes.decode())
+
+    def test_ratio_legs_change_only_the_mirror_and_switch_fingers(self):
+        legs = separate.ratios(geo.GROUPED.read_text())
+        self.assertEqual(legs["bound"], dut.load().netlist_bytes.decode())
+        core = lambda text, name: [s for s in text.splitlines() if s.startswith(name + "_F")]
+        for leg, (mt, msw) in separate.RATIO.items():
+            with self.subTest(leg=leg):
+                for name, count in (("XMT", mt), ("XMSW", msw)):
+                    cards = core(legs[leg], name)
+                    self.assertEqual(len(cards), count)
+                    self.assertTrue(all(" w=10u " in card and " ng=1 " in card for card in cards))
+                    # One strip: count + 1 columns of 0.5 um by 10 um, each counted once.
+                    area = sum(float(x) for c in cards for x in re.findall(r" a[sd]=(\S+)p", c))
+                    self.assertAlmostEqual(area, (count + 1) * 5.0)
+                others = lambda text: [s for s in text.splitlines()
+                                       if not s.startswith(("XMT_F", "XMSW_F"))]
+                self.assertEqual(others(legs[leg]), others(legs["bound"]))
+                self.assertEqual(len(timing.mirror(legs[leg], leg)), mt + 6)
+        with tempfile.TemporaryDirectory() as tmp:
+            separate.main([tmp, "--ratio"])
+            request = json.loads((Path(tmp) / "ratio.request.json").read_text())
+            self.assertEqual([p.name for p in Path(tmp).glob("*.request.json")], ["ratio.request.json"])
+            self.assertEqual(request["backend"], "batch")
+            self.assertEqual(len(request["corners"]["units"]), 3)
+            names = {m["name"] for m in request["measurements"]}
+            for leg in separate.RATIO:
+                self.assertIn(f"{leg}_ids", names)
+                for edge in ("rise", "fall"):
+                    self.assertIn(f"{leg}_{edge}_01_td", names)
 
     def test_batch_set_requires_the_pinned_worker_stamp_on_every_member(self):
         archived = CAMPAIGNS / "20270101-separation/artifacts/separate_both/report.json"
@@ -299,6 +328,52 @@ class GeometryRecordTest(unittest.TestCase):
         for key, v in (("dut_fall_01_td", 1e-9), ("dut_fall_1_end", 1), ("dut_fall_1_td", None)):
             self.assertIsNone(record.timing({**m, key: v}, "dut", "fall")[1][2])
 
+    @staticmethod
+    def core_point(supply, pex_delay=1.4e-9, **changed):
+        """One corner of a core envelope: every flip valid unless changed."""
+        m = {"vdd_meas": supply, "vdda_meas": supply, "temp_meas": 27}
+        for leg in record.CORE_LEGS:
+            for edge in ("rise", "fall"):
+                for od, extra in (("50", 0), ("1", 0.4e-9), ("01", 0.5e-9)):
+                    key = f"{leg}_{edge}_{od}"
+                    delay = (pex_delay if leg == "pex" else 1.2e-9) + extra
+                    m.update({key + "_first": float(edge == "fall"),
+                              key + "_end": float(edge == "rise"), key + "_td": delay})
+        m.update(changed)
+        return {"corner_id": f"tt/{supply}", "process": "mos_tt", "temperature_c": 27,
+                "supply_v": {"vsup": supply, "vsupa": supply}, "status": "pass",
+                "measurements": [{"name": k, "value": v} for k, v in m.items()]}
+
+    def test_grid_counts_only_points_with_both_flips(self):
+        slow = self.core_point(1.08, pex_delay=1.6e-9)
+        wrong = self.core_point(1.2, pex_rise_01_first=1.0, pex_rise_01_td=None)
+        wrong["status"] = "error"  # klt's status for one unreached crossing
+        absent = self.core_point(1.32)
+        absent["measurements"] = [dict(m, value=None) for m in absent["measurements"]]
+        lines = record.grid({"corners": [slow, wrong, absent]})
+        self.assertIn("| graded | 50 mV | 1.5 ns | 2 | 0 | 1 | tt/27/1.20 | 1.2000 ns |", lines)
+        self.assertIn("| pex | 50 mV | 1.5 ns | 1 | 1 | 1 | tt/27/1.08 | 1.6000 ns |", lines)
+        # 1.6 + 0.5 ns misses 2.0 ns. The wrong first state leaves no value.
+        self.assertIn("| pex | 0.1 mV | 2 ns | 0 | 1 | 2 | tt/27/1.08 | 2.1000 ns |", lines)
+        self.assertIn("| pex | τ | 250 ps | 1 | 0 | 2 | tt/27/1.08 | 43.4 ps |", lines)
+        self.assertIn("| tt/27/1.20 | pex | rise 0.1 mV: wrong first, no delay |", lines)
+        self.assertIn("Flips without a value: 1. Points that did not run: 1.", lines)
+        self.assertIn("Did not run: tt/27/1.32.", lines)
+        self.assertTrue(any(row.startswith("| tt/27/1.32 | error | error |") for row in lines))
+        with self.assertRaisesRegex(ValueError, "unverified vdda_meas"):
+            record.grid({"corners": [self.core_point(1.2, vdda_meas=1.08)]})
+
+    def test_two_direction_table_grades_the_slower_flip(self):
+        c = self.core_point(1.2)
+        c["measurements"] = [dict(m, name=m["name"].replace("pex_", "wide_"))
+                             for m in c["measurements"] if m["name"].startswith(("pex_", "v", "t"))]
+        c["measurements"] += [{"name": "wide_ids", "value": -80.63e-6},
+                              {"name": "wide_fall_50_td", "value": 1.51e-9}]
+        rows = record.table({"corners": [c]}, edges=("rise", "fall"))
+        self.assertIn("| tt/27/1.20 | wide | rise | 80.63 | 1.4000 | 1.8000 | 1.9000 | 43.4 |", rows)
+        self.assertIn("| tt/27/1.20 | wide | slower | 80.63 | 1.5100 (miss) | — | "
+                      "1.9000 (met) | 43.4 (met) |", rows)
+
     def test_rank_errors_list_the_failed_drive_and_state_at_each_point(self):
         e = json.loads((CAMPAIGNS / "20270101-separation/local/rank_nodes.json").read_text())
         lines = record.ranking(e)
@@ -307,6 +382,48 @@ class GeometryRecordTest(unittest.TestCase):
         self.assertTrue(all("0.1 mV" in row and "no delay" in row for row in failures))
         self.assertEqual(sum(" | 1 mV" in row for row in failures), 8)
         self.assertIn("| nn | +4.1 | +4.6 | +4.1 | +12.8 |", lines)
+
+
+class CostTest(unittest.TestCase):
+    PORT = REPO / "sim/klt-corner-verification/campaigns/20261229-010234-6a87be4"
+    STUDY = REPO / "sim/topology-comparison"
+
+    def test_a_campaign_against_itself_costs_nothing(self):
+        port = cost.campaign(self.PORT)
+        self.assertEqual(port["dut"]["id"], "comparator-sg13g2-d0e54c9-port")
+        lines = cost.latch_tables(port, port)
+        charge = next(row for row in lines if row.startswith("| Kickback charge"))
+        self.assertIn("| +0.00 to +0.00 | 45 of 45 |", charge)
+        # Two points have a floating-input output that never rose: no residue there.
+        residue = next(row for row in lines if row.startswith("| Kickback residue"))
+        self.assertIn("| 43 of 45 |", residue)
+        self.assertTrue(any("ss/-40/1.32 dout_float_small_end" in row for row in lines))
+        self.assertTrue(any(row.startswith("| ss/-40/1.32 | ") and "no value" in row
+                            for row in lines))
+
+    def test_unqualified_point_has_no_difference(self):
+        port = cost.campaign(self.PORT)
+        other = json.loads(json.dumps(port))
+        other["data"]["kickback"]["tt/27/1.20"]["qkick_fc"] = None
+        other["data"]["kickback"]["ff/125/1.32"]["qkick_fc"] += 1.5
+        charge = next(row for row in cost.latch_tables(port, other)
+                      if row.startswith("| Kickback charge"))
+        self.assertIn("| +0.00 to +1.50 | 44 of 45 |", charge)
+
+    def test_noise_of_the_recorded_baseline_reproduces_its_record(self):
+        lines = cost.noise_tables(self.STUDY / "campaigns/20270101-three/baseline",
+                                  self.STUDY / "records/20270101-three.json")
+        rows = [row for row in lines if row.startswith(("| tt/", "| ss/", "| ff/"))]
+        self.assertEqual(len(rows), 6)
+        self.assertIn("| tt/27/1.20 | 0.312 ± 0.014 | ±0.5 | 0.312 ± 0.014 | ±0.5 | +0.000 | +0.0 | "
+                      "0 / 0 / 0 / 0 of 400 each |", rows)
+        self.assertIn("| tt/27/1.20 | 464 | 464 | 4, True, True | none | 33 of 33 |", rows)
+        with self.assertRaises(SystemExit):
+            cost.noise_tables(self.STUDY / "campaigns/20270101-three", self.STUDY / "records/20270101-three.json")
+
+    def test_noise_needs_its_record(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            cost.main([str(self.PORT), str(self.PORT), "unused.md", "--noise", str(self.STUDY)])
 
 
 if __name__ == "__main__":

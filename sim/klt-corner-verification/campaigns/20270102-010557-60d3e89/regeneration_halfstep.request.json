@@ -193,5 +193,8 @@
         "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
       }
     ]
+  },
+  "batch": {
+    "launch_timeout_s": 3000
   }
 }

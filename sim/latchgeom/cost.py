@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Kickback, power and noise of one latch netlist against an earlier one.
+
+    python3 sim/latchgeom/cost.py <before campaign> <after campaign> <output.md> \
+        [--noise <noise campaign> --noise-before <topology record.json>]
+
+The two latch campaigns are those of ``sim/kltsim/build.py``, on the 45-point
+grid. Each netlist is named from its own decks, checked against the envelope
+hashes. Kickback values pass the same output gates as ``compare.py``. A point
+without a qualified value on either side has no difference.
+
+The noise campaign holds ``noise``, ``noise_zero`` and ``noise_activity`` from
+``sim/kltsim/topology.py build``. It is reduced by the functions of
+``topology_report.py``, and set beside the ``baseline`` circuit of a
+topology-comparison record. All interpretation belongs in a separate record.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
+
+from kltsim import compare
+from kltsim import topology_report as noise_report
+
+#: measurement, label, unit, run, limit
+QUANTITIES = [
+    ("qkick_fc", "Kickback charge, worse side", "fC", "kickback", 25.0),
+    ("kick_sigdep_uv", "Kickback residue", "µV", "kickback", 100.0),
+    ("kick_1k_peak_mv", "Peak excursion at 1 kΩ", "mV", "kickback", None),
+    ("p_avg_uw", "Average power, supply integral", "µW", "regeneration", None),
+]
+RUNS = ("kickback", "regeneration")
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def campaign(path: Path) -> dict:
+    """Identified DUT and gated values of one latch campaign."""
+    env = {r: json.loads((path / f"{r}.envelope.json").read_text()) for r in compare.RUNS}
+    dut = compare.campaign_dut(path, env)
+    data = {r: compare.values(env[r]) for r in RUNS}
+    for r in RUNS:
+        compare.check_applied(r, data[r])
+    unqualified = compare.gate_kickback(data["kickback"])
+    return {"name": path.name, "dut": dut, "data": data, "unqualified": unqualified,
+            "envelopes": {r: sha(path / f"{r}.envelope.json") for r in RUNS}}
+
+
+def number(x, digits=2):
+    return "no value" if x is None else f"{x:.{digits}f}"
+
+
+def latch_tables(before: dict, after: dict) -> list[str]:
+    lines = ["## Kickback and power, 45 points", ""]
+    for tag, c in (("Before", before), ("After", after)):
+        lines.append(f"- {tag}: campaign `{c['name']}`, DUT `{c['dut']['id']}` SHA-256 "
+                     f"`{c['dut']['sha256']}`; envelopes kickback `{c['envelopes']['kickback']}`, "
+                     f"regeneration `{c['envelopes']['regeneration']}`")
+    lines += ["", "A kickback value counts only if its output is at or above 0.9 of supply at "
+              "the end of the cycle (`compare.py` gates).", "",
+              "| Quantity | Limit | Before: range | Before: within | After: range | After: within "
+              "| Change: range | Points compared |", "|---|---|---|---|---|---|---|---|"]
+    for name, label, unit, run, limit in QUANTITIES:
+        cells = [f"{label} ({unit})", "none" if limit is None else f"{limit:g}"]
+        for c in (before, after):
+            have = [c["data"][run][k][name] for k in compare.POINTS
+                    if c["data"][run][k].get(name) is not None]
+            cells.append(f"{min(have):.2f} to {max(have):.2f}" if have else "no value")
+            cells.append("—" if limit is None else
+                         f"{sum(v <= limit for v in have)} of {len(compare.POINTS)}")
+        delta = [after["data"][run][k][name] - before["data"][run][k][name]
+                 for k in compare.POINTS
+                 if None not in (after["data"][run][k].get(name), before["data"][run][k].get(name))]
+        cells.append(f"{min(delta):+.2f} to {max(delta):+.2f}" if delta else "no value")
+        cells.append(f"{len(delta)} of {len(compare.POINTS)}")
+        lines.append("| " + " | ".join(cells) + " |")
+    for tag, c in (("before", before), ("after", after)):
+        if c["unqualified"]:
+            lines += ["", f"Unqualified outputs {tag}: " + ", ".join(c["unqualified"]) + "."]
+    head = " | ".join(f"{label.split(',')[0]} ({unit}): before | after"
+                      for _, label, unit, _, _ in QUANTITIES)
+    lines += ["", f"| Corner | {head} |", "|---|" + "---|" * (2 * len(QUANTITIES))]
+    for k in compare.POINTS:
+        cells = [number(c["data"][run][k].get(name)) for name, _, _, run, _ in QUANTITIES
+                 for c in (before, after)]
+        lines.append(f"| {k} | " + " | ".join(cells) + " |")
+    return lines
+
+
+def noise_tables(path: Path, before_record: Path) -> list[str]:
+    envs, hashes = {}, {}
+    for run in ("noise", "noise_zero", "noise_activity"):
+        envs[run], hashes[run] = noise_report.load(path / f"{run}.envelope.json")
+        if envs[run] is None or "corners" not in envs[run]:
+            raise SystemExit(f"{run}: no envelope with results in {path}")
+    body = (path / "noise.body.spice").read_text().splitlines()[1]
+    after = noise_report.reduce_noise(envs["noise"], noise_report.PAIRS_MV, noise_report.N_PILOT)
+    zero = noise_report.reduce_zero(envs["noise_zero"])
+    activity = noise_report.reduce_activity(envs["noise_activity"])
+    seed = noise_report.seed_note(envs["noise"])
+    record = json.loads(before_record.read_text())["circuits"]["baseline"]
+    lines = ["", "## Noise, three points", "",
+             f"- Before: `{before_record.name}` SHA-256 `{sha(before_record)}`, circuit `baseline`, "
+             f"DUT `{record['dut_id']}` SHA-256 `{record['dut_netlist_sha256']}`",
+             f"- After: campaign `{path.name}`, deck line `{body.removeprefix('* ')}`; envelopes "
+             + ", ".join(f"{run} `{hashes[run]}`" for run in envs),
+             f"- {noise_report.N_PILOT} pilot trials choose the pair of rungs and "
+             f"{noise_report.N_GRADE} grading trials give σ, at every point. Seed {seed['seed']} is "
+             f"recorded; {seed['unseeded_sources']} `trnoise` sources do not follow it on ngspice "
+             f"{seed['engine_version']}, so a rerun draws other values.",
+             "- σ is the white-noise part only. ± is one standard error of the two-rung estimate.",
+             "", "| Corner | Before: σ (mV) | Pair (mV) | After: σ (mV) | Pair (mV) | Change (mV) "
+             "| Change / its standard error | After: unresolved at 0 / ±0.2 / ±0.5 / ±1 mV |",
+             "|---|---|---|---|---|---|---|---|"]
+    for pt, a in after.items():
+        b = record["noise"].get(pt)
+        be = b["estimate"] if b and b.get("valid") else None
+        ae = a["estimate"] if a.get("valid") else None
+        cell = lambda e: ("no value | —" if e is None else
+                          f"{e['sigma_mv']:.3f} ± {e['se_mv']:.3f} | ±{e['pair_mv']:g}")
+        if be and ae:
+            d = ae["sigma_mv"] - be["sigma_mv"]
+            change = f"{d:+.3f} | {d / math.hypot(ae['se_mv'], be['se_mv']):+.1f}"
+        else:
+            change = "no value | —"
+        lost = [a["rungs"]["+0"]["grade_unresolved"]] + [
+            a["rungs"][f"{mv:+g}"]["grade_unresolved"] + a["rungs"][f"{-mv:+g}"]["grade_unresolved"]
+            for mv in noise_report.PAIRS_MV]
+        lines.append(f"| {pt} | {cell(be)} | {cell(ae)} | {change} | "
+                     + " / ".join(str(n) for n in lost) + f" of {a['grade_samples']} each |")
+    bad = {pt: a["invalid_causes"] for pt, a in after.items() if not a.get("valid")}
+    for pt, causes in bad.items():
+        lines += ["", f"No value after at {pt}: " + "; ".join(causes) + "."]
+    lines += ["", "| Corner | Trials | Distinct draws | Zero-noise control: samples, same decision "
+              "in each, sources at zero | Unresolved with no noise | Sources active of listed |",
+              "|---|---|---|---|---|---|"]
+    for pt, a in after.items():
+        z, act = zero.get(pt, {}), activity.get(pt, {})
+        lines.append(
+            f"| {pt} | {a['samples']} | {a['distinct_draws']} | {z.get('samples')}, "
+            f"{z.get('identical_decisions')}, {z.get('sources_zero')} | "
+            f"{', '.join(z.get('unresolved', [])) or 'none'} | "
+            f"{act.get('sources', 0) - act.get('silent', 0)} of {act.get('sources')} |")
+    return lines
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path)
+    parser.add_argument("after", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--noise", type=Path)
+    parser.add_argument("--noise-before", type=Path)
+    args = parser.parse_args(argv)
+    if bool(args.noise) != bool(args.noise_before):
+        raise SystemExit("--noise and --noise-before go together")
+    lines = ["# Cost of the netlist change", "",
+             "GENERATED by `sim/latchgeom/cost.py`. Mismatch is off in every run here, "
+             "so nothing on this page is an offset result.", "",
+             *latch_tables(campaign(args.before.resolve()), campaign(args.after.resolve()))]
+    if args.noise:
+        lines += noise_tables(args.noise.resolve(), args.noise_before.resolve())
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()

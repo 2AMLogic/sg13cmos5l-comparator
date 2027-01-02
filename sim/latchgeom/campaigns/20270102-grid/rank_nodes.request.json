@@ -44,7 +44,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_tmid": 1e-15
+          "c_tmid": 1E-15
         }
       },
       {
@@ -55,7 +55,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_tmid": 1e-15
+          "c_tmid": 1E-15
         }
       },
       {
@@ -66,7 +66,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_tmid": 1e-15
+          "c_tmid": 1E-15
         }
       },
       {
@@ -77,7 +77,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_tail": 1e-15
+          "c_tail": 1E-15
         }
       },
       {
@@ -88,7 +88,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_tail": 1e-15
+          "c_tail": 1E-15
         }
       },
       {
@@ -99,7 +99,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_tail": 1e-15
+          "c_tail": 1E-15
         }
       },
       {
@@ -110,7 +110,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_np": 1e-15
+          "c_np": 1E-15
         }
       },
       {
@@ -121,7 +121,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_np": 1e-15
+          "c_np": 1E-15
         }
       },
       {
@@ -132,7 +132,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_np": 1e-15
+          "c_np": 1E-15
         }
       },
       {
@@ -143,7 +143,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_nn": 1e-15
+          "c_nn": 1E-15
         }
       },
       {
@@ -154,7 +154,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_nn": 1e-15
+          "c_nn": 1E-15
         }
       },
       {
@@ -165,7 +165,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_nn": 1e-15
+          "c_nn": 1E-15
         }
       },
       {
@@ -176,7 +176,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_ln": 1e-15
+          "c_ln": 1E-15
         }
       },
       {
@@ -187,7 +187,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_ln": 1e-15
+          "c_ln": 1E-15
         }
       },
       {
@@ -198,7 +198,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_ln": 1e-15
+          "c_ln": 1E-15
         }
       },
       {
@@ -209,7 +209,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_lp": 1e-15
+          "c_lp": 1E-15
         }
       },
       {
@@ -220,7 +220,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_lp": 1e-15
+          "c_lp": 1E-15
         }
       },
       {
@@ -231,7 +231,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_lp": 1e-15
+          "c_lp": 1E-15
         }
       },
       {
@@ -242,7 +242,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_lnb": 1e-15
+          "c_lnb": 1E-15
         }
       },
       {
@@ -253,7 +253,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_lnb": 1e-15
+          "c_lnb": 1E-15
         }
       },
       {
@@ -264,7 +264,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_lnb": 1e-15
+          "c_lnb": 1E-15
         }
       },
       {
@@ -275,7 +275,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_lpb": 1e-15
+          "c_lpb": 1E-15
         }
       },
       {
@@ -286,7 +286,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_lpb": 1e-15
+          "c_lpb": 1E-15
         }
       },
       {
@@ -297,7 +297,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_lpb": 1e-15
+          "c_lpb": 1E-15
         }
       },
       {
@@ -308,7 +308,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_na": 1e-15
+          "c_na": 1E-15
         }
       },
       {
@@ -319,7 +319,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_na": 1e-15
+          "c_na": 1E-15
         }
       },
       {
@@ -330,7 +330,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_na": 1e-15
+          "c_na": 1E-15
         }
       },
       {
@@ -341,7 +341,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_nb": 1e-15
+          "c_nb": 1E-15
         }
       },
       {
@@ -352,7 +352,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_nb": 1e-15
+          "c_nb": 1E-15
         }
       },
       {
@@ -363,7 +363,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_nb": 1e-15
+          "c_nb": 1E-15
         }
       },
       {
@@ -374,7 +374,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_dout": 1e-15
+          "c_dout": 1E-15
         }
       },
       {
@@ -385,7 +385,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_dout": 1e-15
+          "c_dout": 1E-15
         }
       },
       {
@@ -396,7 +396,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_dout": 1e-15
+          "c_dout": 1E-15
         }
       },
       {
@@ -407,7 +407,7 @@
           "vsupa": 1.32
         },
         "params": {
-          "c_doutb": 1e-15
+          "c_doutb": 1E-15
         }
       },
       {
@@ -418,7 +418,7 @@
           "vsupa": 1.08
         },
         "params": {
-          "c_doutb": 1e-15
+          "c_doutb": 1E-15
         }
       },
       {
@@ -429,7 +429,7 @@
           "vsupa": 1.2
         },
         "params": {
-          "c_doutb": 1e-15
+          "c_doutb": 1E-15
         }
       }
     ]
@@ -591,5 +591,8 @@
         "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
       }
     ]
+  },
+  "batch": {
+    "launch_timeout_s": 3000
   }
 }
