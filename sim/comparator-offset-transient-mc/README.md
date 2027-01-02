@@ -333,12 +333,15 @@ admitted in that state. Twelve launches of this campaign were waiting, and
 The 0.550 V and 0.650 V study is graded on the corners the rule picks from a
 complete main run, which this session will not have. So the four jobs of
 `cm_p050` and `cm_m050` were withdrawn with `klt sim --cancel`, none having
-launched, to leave what room there is to the main parts. Two `main.ff` jobs
+launched, to leave what room there is to the main parts. (The fleet recorded
+all four as cancelled between 02:26 and 02:29. One client stamped its job
+"launched" 36 s after the fleet had recorded that job's cancel; the fleet's
+state for it is `cancelled` and no draw of either part ran.) Two `main.ff` jobs
 had been collected by then; their draws had not been reduced or looked at.
 The committed requests of both parts are unchanged and can be submitted
 again.
 
-### Split parts: every job's netlist is compared (02:30 UTC)
+### Split parts: every job's netlist is compared (02:27 UTC)
 
 "Body is what ran" compares the sha256 of the checked body with the one the
 worker reports for the netlist it simulated. A part run as one job reports

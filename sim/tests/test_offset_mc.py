@@ -258,6 +258,13 @@ class ReduceTest(unittest.TestCase):
             self.assertFalse(s["parts"]["main.tt"]["body_is_what_ran"])
             self.assertIn("the checked body is not the netlist that ran",
                           s["points"]["main.tt"]["tt_27c_1.20v"]["not_graded_because"])
+            self.assertIn("| 200 | NO | a, b |", offset.tables(s))
+            # a part none of whose jobs ran has no netlist to compare
+            grid = [("mos_ff_mismatch", v, c) for v in offset.SUPPLIES for c in offset.TEMPERATURES]
+            fake_envelope(campaign, "main.ff", vos, lost=grid)
+            s = offset.reduce(campaign)
+            self.assertEqual(s["parts"]["main.ff"]["draws_ran"], 0)
+            self.assertIn("| 200 | nothing ran | klt-sim-main.ff |", offset.tables(s))
 
     def test_mismatch_off_control_must_use_the_main_runs_seeds(self):
         with tempfile.TemporaryDirectory() as tmp:

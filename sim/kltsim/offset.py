@@ -445,6 +445,7 @@ def rows_of(campaign: Path, name: str) -> tuple[dict, list[dict], dict]:
                                        "vdiff_first_v", "vdiff_last_v", "vdd_meas", "temp_meas",
                                        "vcm_meas", "vbias_v")},
         })
+    info["draws_ran"] = sum(1 for r in rows if r["draw_status"] != "not_run")
     return info, rows, env
 
 
@@ -805,7 +806,8 @@ def tables(summary: dict) -> str:
                "body is what ran | jobs | body sha256 |\n|---|---|---|---|---|---|---|---|---|---|")
     for name, i in parts.items():
         out.append(f"| `{name}` | {i['role']} | {i['mm_ok']} | {i['mos_cards']} | {i['step_uv']} | "
-                   f"{i['levels']} | {i['requested']} | {'yes' if i['body_is_what_ran'] else 'NO'} | "
+                   f"{i['levels']} | {i['requested']} | "
+                   f"{'nothing ran' if not i['draws_ran'] else 'yes' if i['body_is_what_ran'] else 'NO'} | "
                    f"{', '.join(i['job_ids']) or '—'} | `{i['body_sha256'][:16]}…` |")
     for role, title in (("main", "0.600 V, 45 points"), ("cm", "0.550 V and 0.650 V"),
                         ("rerun", "Reruns")):
