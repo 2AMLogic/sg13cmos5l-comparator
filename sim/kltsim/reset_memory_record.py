@@ -46,9 +46,12 @@ def br(history: dict | None) -> str:
 
 def jobs_of(envelope: dict | None) -> list[dict]:
     remote = ((envelope or {}).get("environment") or {}).get("remote") or {}
-    jobs = remote.get("jobs") or remote.get("shards") or []
+    jobs = remote.get("jobs") or remote.get("shards") or remote.get("fleet") or []
     if not jobs and remote.get("job_id"):
         jobs = [remote]
+    seen = {j.get("job_id") for j in jobs}
+    # a resumed request reports its last pass's jobs and the fleet rows it saw
+    jobs += [{"job_id": j} for j in remote.get("job_ids") or [] if j not in seen]
     return jobs
 
 
@@ -113,6 +116,19 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add(f"- **{len(valued)} of {len(units)} units have an R7 value.** "
         f"{len(withheld)} are withheld and listed with the reason under "
         "[Withheld units](#withheld-units). A withheld unit is not a pass.")
+    if withheld:
+        close = ("bracket", "no probe decided")
+        unclosed = [k for k, u in withheld.items()
+                    if u["withheld"] and all(w.split(": ")[-1].startswith(close)
+                                             or "run missing" in w for w in u["withheld"])]
+        others = [k for k in withheld if k not in unclosed]
+        add(f"- Of the withheld units, {len(unclosed)} have no bracket that closes and no "
+            "other reason: probes within 2 µV of the threshold had not reached the rails at "
+            "capture, or the finders at ±20 µV both lie on one side of it. That is decision "
+            "time, which R3 grades; such a unit says nothing about a threshold change. "
+            + (f"The other {len(others)} fail a qualification or control check: "
+               f"{', '.join(f'`{k}`' for k in others)}." if others else
+               "No unit fails a qualification or control check."))
     if valued:
         ls, us = [u["L_uv"] for u in valued.values()], [u["U_uv"] for u in valued.values()]
         worst = max(valued, key=lambda k: valued[k]["U_uv"])

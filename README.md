@@ -120,6 +120,19 @@ campaign ran. Against its answer the campaign lacks one sign of R6 and, at
 ([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
 The other rows are not measured.
 
+**Reset memory (R7) is measured on the same schematic**
+([record](sim/reset-memory/records/20270101-214757-67a5bf3.md), definitions
+proposed in [DR-0007](spec/decision-records/0007-reset-memory-definitions.md)).
+Noise and mismatch are off. At 244 of 270 units the reference and both
+histories after a full-overdrive decision bracket the threshold within 4 µV
+and the controls pass: there the threshold change one period after the
+decision is at most 3.97 µV, and no change above the brackets was found. The
+26 withheld units are at the slow corners, where probes near the threshold had
+not decided by the end of the strobe; they are listed, not counted. The
+converter's answer on the reference history and on a shift that survives a long
+reset was taken in before grading
+([sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34)).
+
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews
 against the PR's head; the operator then ratifies, and the `2am/ratification`

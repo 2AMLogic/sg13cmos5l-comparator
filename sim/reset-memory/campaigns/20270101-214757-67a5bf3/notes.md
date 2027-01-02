@@ -1,5 +1,10 @@
 # Campaign 20270101-214757-67a5bf3: state when the session stopped
 
+> **Finished on 2027-01-02.** Both reports were collected at 03:05 UTC and the
+> campaign is graded: [the record](../../records/20270101-214757-67a5bf3.md)
+> and `results.json`. The sections below are kept as written at each stop; the
+> last one, "Resumed on 2027-01-02", says how it ended.
+
 This is not a record. The campaign is incomplete and nothing here grades R7.
 The record is written by `reset_memory.py grade` once both runs cover the 270
 units.
@@ -169,3 +174,56 @@ collected units at 0.600 and 0.700 V with both runs all have a value.
 The grader's source-stillness comparison was changed at commit `a17b00a`,
 after the first 90 `long` units had been read. DR-0007 describes the change
 and its effect (one history of one unit moved from withheld to valid).
+
+## Resumed on 2027-01-02
+
+The resume began at 01:10:24 UTC (`resume.time`, `resume.log`), from the
+same directory, requests and decks.
+
+- `--resume` harvested the 162 `memory` and 135 `long` units of the six
+  collected jobs and re-split the rest: five `memory` jobs of 21 to 22 units
+  and five `long` jobs of 18 units. The `long` shard that had been launching at
+  the interruption (`klt-sim-ed9681c28d4c930b814d09909053`, 45 units) is kept
+  as it was; its status was unreadable.
+- Three of the four never-launched jobs had been replaced by the new split and
+  were cancelled at 01:13 UTC so that they would not run the same units twice:
+  `klt-sim-1a698fe0fb0b778712b47b0751e9` (`memory`, ss),
+  `klt-sim-ed9681c28d4c930b4e6301fe7990` and
+  `klt-sim-ed9681c28d4c930bb0fad09a69cb` (`long`). The fourth had already
+  gone from the fleet's job store.
+- The fleet still answered `batch_no_capacity` (limit `shared_vcpu_budget`)
+  to most launches while reporting 64 to 192 of 1024 vCPU in use and
+  `reservation_status: timeout`. Jobs went through one at a time, about nine
+  minutes apart. The client was run under `sim/reset-memory/resume-until-done.sh`,
+  which repeats the resume until both reports exist.
+
+The consumer's answer ([sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34), its PR #35) had merged at
+22:36 UTC the day before, after the submission and before any result was
+posted. It was taken into DR-0007 and the grader before this campaign was
+graded; the decks did not change. What that moved on the units collected the
+day before is counted in DR-0007 under "The consumer's answer".
+
+### How it ended
+
+The first client ran until 02:52 UTC: the `long` request completed there (six
+collected jobs of the first split, then the 45-unit shard and three of the
+18-unit jobs), and the `memory` request used its three capacity retries and
+ended refused. The resume pass of 02:52:23 UTC harvested the 206 `memory`
+units done by then, re-split the remaining 64 into five jobs of 12 to 13
+units, and the fleet launched all five within eight minutes. The client
+exited 0 at 03:05:01 UTC with both reports: 270 corners each, every one
+`pass`, none errored. Nothing ran on the worker host.
+
+| run | report | corners | envelope kept |
+|---|---|---|---|
+| `memory` | `artifacts/memory/report.json` (101.5 MB, local) | 270 pass | `memory.envelope.json.gz` |
+| `long` | `artifacts/long/report.json` (73.9 MB, local) | 270 pass | `long.envelope.json.gz` |
+
+The three jobs of the first split that had been superseded were cancelled at
+01:13 UTC and never ran. `artifacts/<run>/batch-run-history.json` holds every
+job id and state of both passes (15 `memory` jobs, 11 `long`, with the
+cancelled and superseded ones unlaunched); the final pass consumed the shard
+maps and wrote `batch-complete.json`, and the maps of the first pass are in
+git history at `b44eb1d`. `partial/` stays as the reading of the day before.
+The record's job counts (5 and 9) are those the final reports carry; the
+first three `memory` jobs of the campaign are in the run history only.
