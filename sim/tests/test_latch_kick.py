@@ -1,7 +1,5 @@
 """Guard the kickback bench of the sizing steps and its separate row 9 and row 10 gates."""
 
-import contextlib
-import io
 import json
 import sys
 import tempfile
@@ -14,6 +12,8 @@ sys.path.insert(0, str(REPO))
 
 from kltsim import build, compare
 from latchgeom import kick, offset, steps
+
+CAMPAIGN = REPO / "sim/latchgeom/campaigns/20270102-steps-30ns"
 
 GOOD = {
     "drv_on": 1.0, "drv_max": 0.0, "drv_min": 0.0,
@@ -79,6 +79,29 @@ class KickBenchTest(unittest.TestCase):
 
     def test_corrected_gates_are_those_of_the_shared_reducer(self):
         self.assertEqual(compare.kickback_issues(GOOD), {9: [], 10: []})
+
+
+class RecordedCampaignTest(unittest.TestCase):
+    """The committed tables of 20270102-steps-30ns follow from the committed runs."""
+
+    def test_kickback_tables_reproduce(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "kickback.md"
+            kick.main(["reduce", str(CAMPAIGN), str(out)])
+            self.assertEqual(out.read_text(), (CAMPAIGN / "kickback.md").read_text())
+
+    def test_offset_tables_reproduce(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "offset.md"
+            offset.main(["reduce", str(CAMPAIGN), str(out)])
+            self.assertEqual(out.read_text(), (CAMPAIGN / "offset.md").read_text())
+
+    def test_a_run_of_another_design_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for path in CAMPAIGN.glob("fresh_sw2.*"):
+                (Path(tmp) / path.name.replace("sw2", "dr0005")).write_bytes(path.read_bytes())
+            with self.assertRaisesRegex(ValueError, "deck differs"):
+                kick.load(Path(tmp), "fresh_dr0005")
 
 
 class OffsetComparisonTest(unittest.TestCase):

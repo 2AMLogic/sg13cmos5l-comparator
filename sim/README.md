@@ -505,6 +505,30 @@ offset. Each statistical result must match its deck and the expected
 sizing step, including the controls. The reducer rejects missing corner
 probes, repeated indices and incomplete sample sets.
 
+`offset.py reduce` needs the main run and both controls of every design it
+finds. For 200-draw runs it adds the 95 % interval of σ, the check of each
+point against 15 and 8 mV, and the change from DR-0005 and from the step
+before. The designs have different numbers of transistor cards, so one seed
+does not give them the same die, and the standard errors add in quadrature.
+
+`kick.py` measures rows 9 and 10 on the same four designs at the same three
+points. The plain kickback bench starts from a DC solution. Its output can
+already be high before the strobe, and leakage through 1 GΩ moves its
+floating pins off the programmed input. `kick.py` changes only the setup
+before 29 ns. An earlier strobe decides the reversed input, so the graded
+strobe has to flip the output. A temporary 1 kΩ drive holds the floating pins
+until 28 ns. Its control is recorded and must read 0 from 29 to 60 ns.
+
+```sh
+K=sim/build/kick
+python3 sim/latchgeom/kick.py build $K      # fresh_<leg> and fresh_calibration
+python3 sim/latchgeom/kick.py reduce sim/latchgeom/campaigns/<id> sim/build/kickback.md
+```
+
+The reducer expects `fresh_<name>.envelope.json` beside each deck. Each row
+qualifies on its own evidence. Row 9 also needs the calibration run of the
+same bench to read +30 fC within 1 % on both pins at that point.
+
 **Do not submit more than two or three requests at once.** Every launch in
 flight reserves 32 vCPU of the shared 1024 vCPU budget until its instance
 is up. On 2027-01-02 some 25 requests submitted within three minutes
