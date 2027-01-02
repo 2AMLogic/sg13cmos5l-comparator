@@ -32,6 +32,7 @@ import json
 import math
 import sys
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -220,7 +221,7 @@ def report(campaign: Path) -> list[str]:
         for point in LABELS:
             m = runs[leg][0][point]
             why = issues(m, control[point])
-            g = lambda name: finite(m, name)  # noqa: E731
+            g = partial(finite, m)
             first = [usable(i - 1, steps.TAKEN[0], point, r, n)
                      for r, n in ((9, "qkick_fc"), (10, "kick_sigdep_uv"))]
             prior = [usable(i - 1, steps.TAKEN[i - 1], point, r, n)
