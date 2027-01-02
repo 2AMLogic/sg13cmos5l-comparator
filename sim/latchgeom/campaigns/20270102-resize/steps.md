@@ -66,9 +66,9 @@ Schematic, one card per finger, no wires. Slower of rising and falling `dout`. T
 
 ## Kickback and power at three corners
 
-Kickback bench and regeneration bench of `sim/kltsim`, schematic. A charge counts only if the 1 kΩ output ends high, a residue only if both floating-input outputs do. Power is the supply integral of one instance with its 20 µA reference, over one 30 ns cycle at 50 mV.
+Schematic kickback diagnostics only. The legacy 55 ns output screen cannot establish a fresh decision or a 60 ns residue. Power is the supply integral of one instance with its 20 µA reference, over one 30 ns cycle at 50 mV.
 
-| Leg | Corner | Charge, worse side (fC) | Residue (µV) | Peak at 1 kΩ (mV) | Average power (µW) |
+| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Peak at 1 kΩ (mV) | Average power (µW) |
 |---|---|---|---|---|---|
 | `dr0005` | ss/-40/1.32 | 25.51 | 13.27 | 107.08 | 35.36 |
 | `dr0005` | ss/-40/1.08 | 23.40 | 13.75 | 87.35 | 27.73 |
@@ -86,11 +86,21 @@ Kickback bench and regeneration bench of `sim/kltsim`, schematic. A charge count
 | `mt8_sw2_l2` | ss/-40/1.08 | 20.50 | 13.51 | 84.46 | 26.86 |
 | `mt8_sw2_l2` | tt/27/1.20 | 24.04 | 10.15 | 111.46 | 30.87 |
 
-- `dr0005`: kickback job `klt-sim-56d5f8cec4ee7da9b57e51ff5b90` envelope `51714febd87a6bde4dbe529ca25e406f721412e2ee6a730dce794955c7c3c91a`; regeneration job `klt-sim-ea31fdf168dfd639010c974f9213` envelope `4849f8d833f67217e32bae6684351479f25161422ae8f1be36fcabf1dc2ee6b7`
-- `sw2`: kickback job `klt-sim-f9f34f9499aac29663b4c7b14062` envelope `647cdd9bd1c942dd051d663866b2f9e56f1790b2f4af6f02d13dc81aa6eeeb91`; regeneration job `klt-sim-b374da31759967f67ebb59fe9105` envelope `1403423f5bc73bb2545bdb6ddcaa7885eb3f57dd44570f8dd0d6953aae32d0b1`
-- `mt6_sw2`: kickback job `klt-sim-22b3805d19d5114082b17ea17a6e` envelope `5ceaf215d978efb0fbded8fbff2bcf03d74dccde0e00a6c4a934cb06db0a6191`; regeneration job `klt-sim-e7364d21655984314dffb1e8b4bc` envelope `c29d1dfe255cec45f84e017bc0d52ec6e63a40a6d8e803c905b6d79f9b970c9e`
-- `mt8_sw2`: kickback job `klt-sim-afd2971c1d8013ca0304c0d3b8b4` envelope `6b651df7d6ae4ba465876074b85f9c214c9d2050a97181452f04a1084a55ec27`; regeneration job `klt-sim-505b240623ef33ef036501c1ebbd` envelope `1df7c7b17f592793f5ca2f96176491388099558c272e64b3bd676930a3e81b39`
-- `mt8_sw2_l2`: kickback job `klt-sim-a942b5e618567fcc44b59a7703e9` envelope `2d553800d04cc47eee8614a2f15ab9951fbc0c2dd3f4818d68b26850cfffe5cc`; regeneration job `klt-sim-c8f775d1618725d3c53f4db8225f` envelope `3c5606b9a1eb908d770a0b76fb280f18e40a82a0b9e9118fecbc83365a3abd19`
+- `dr0005` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `dr0005` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
+- `dr0005` kickback job `klt-sim-56d5f8cec4ee7da9b57e51ff5b90` envelope `51714febd87a6bde4dbe529ca25e406f721412e2ee6a730dce794955c7c3c91a`. regeneration job `klt-sim-ea31fdf168dfd639010c974f9213` envelope `4849f8d833f67217e32bae6684351479f25161422ae8f1be36fcabf1dc2ee6b7`
+- `sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
+- `sw2` kickback job `klt-sim-f9f34f9499aac29663b4c7b14062` envelope `647cdd9bd1c942dd051d663866b2f9e56f1790b2f4af6f02d13dc81aa6eeeb91`. regeneration job `klt-sim-b374da31759967f67ebb59fe9105` envelope `1403423f5bc73bb2545bdb6ddcaa7885eb3f57dd44570f8dd0d6953aae32d0b1`
+- `mt6_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt6_sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
+- `mt6_sw2` kickback job `klt-sim-22b3805d19d5114082b17ea17a6e` envelope `5ceaf215d978efb0fbded8fbff2bcf03d74dccde0e00a6c4a934cb06db0a6191`. regeneration job `klt-sim-e7364d21655984314dffb1e8b4bc` envelope `c29d1dfe255cec45f84e017bc0d52ec6e63a40a6d8e803c905b6d79f9b970c9e`
+- `mt8_sw2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt8_sw2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
+- `mt8_sw2` kickback job `klt-sim-afd2971c1d8013ca0304c0d3b8b4` envelope `6b651df7d6ae4ba465876074b85f9c214c9d2050a97181452f04a1084a55ec27`. regeneration job `klt-sim-505b240623ef33ef036501c1ebbd` envelope `1df7c7b17f592793f5ca2f96176491388099558c272e64b3bd676930a3e81b39`
+- `mt8_sw2_l2` Row 9 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_1k_pre, missing dout_1k_edge, missing dout_1k_rise, missing dout_1k_60).
+- `mt8_sw2_l2` Row 10 unqualified at ss/-40/1.32, ss/-40/1.08, tt/27/1.20 (missing dout_float_small_pre, missing dout_float_small_edge, missing dout_float_small_rise, missing dout_float_small_60, missing dout_float_big_pre, missing dout_float_big_edge, missing dout_float_big_rise, missing dout_float_big_60, missing bd30, missing cd30, missing bd60, missing cd60).
+- `mt8_sw2_l2` kickback job `klt-sim-a942b5e618567fcc44b59a7703e9` envelope `2d553800d04cc47eee8614a2f15ab9951fbc0c2dd3f4818d68b26850cfffe5cc`. regeneration job `klt-sim-c8f775d1618725d3c53f4db8225f` envelope `3c5606b9a1eb908d770a0b76fb280f18e40a82a0b9e9118fecbc83365a3abd19`
 
 ## Noise at three points
 
@@ -135,61 +145,68 @@ No value for `sw2` at ss/-40/1.08: 2 unresolved trials at the chosen pair.
 
 ## Whole-latch offset at three points
 
-Staircase bench of `sim/latchgeom/offset.py`, schematic, mismatch sections `mos_<corner>_mismatch`, `mm_ok=1` on every card.
+The archived 6 ns runs lack the required clock and per-level readings. All offsets from those runs are excluded. First crossings after the falling ramp ended, by draw index
 
-Seed 20260916, shared between points. Step 0.25 mV, span ±20 mV, one decision per level, 6 ns per level. σ is the raw sample standard deviation of the interval midpoints. ± is one standard error, σ/√(2(N−1)). L and U bound |mean| + 3σ as spec row 4 defines them.
+- `dr0005` ss/-40/1.08 — 2, 9, 21, 49, 69, 76, 82, 87, 102, 112, 148, 154, 169, 179
+- `sw2` ss/-40/1.08 — 121, 151
 
-| Leg | Point | Draws | No interval | Mean (mV) | σ (mV) | L (mV) | U (mV) | Equal threshold pairs |
-|---|---|---|---|---|---|---|---|---|
-| dr0005 | tt/27/1.20 | 200 | 0 | +0.266 | 2.796 ± 0.140 | 8.15 | 9.15 | 0 |
-| dr0005 | ss/-40/1.08 | 200 | 0 | +0.290 | 2.801 ± 0.140 | 8.19 | 9.19 | 0 |
-| dr0005 | ff/125/1.32 | 200 | 0 | +0.261 | 2.813 ± 0.141 | 8.20 | 9.20 | 0 |
-| sw2 | tt/27/1.20 | 200 | 0 | -0.291 | 2.903 ± 0.145 | 8.50 | 9.50 | 0 |
-| sw2 | ss/-40/1.08 | 200 | 0 | -0.306 | 2.874 ± 0.144 | 8.43 | 9.43 | 0 |
-| sw2 | ff/125/1.32 | 200 | 0 | -0.286 | 2.990 ± 0.150 | 8.76 | 9.76 | 0 |
-| mt8_sw2 | tt/27/1.20 | 200 | 0 | -0.230 | 2.886 ± 0.145 | 8.39 | 9.39 | 0 |
-| mt8_sw2 | ss/-40/1.08 | 200 | 0 | -0.221 | 2.867 ± 0.144 | 8.32 | 9.32 | 0 |
-| mt8_sw2 | ff/125/1.32 | 200 | 0 | -0.260 | 2.964 ± 0.149 | 8.65 | 9.65 | 0 |
-| mt8_sw2_l2 | tt/27/1.20 | 200 | 0 | +0.031 | 2.824 ± 0.142 | 8.10 | 9.01 | 0 |
-| mt8_sw2_l2 | ss/-40/1.08 | 200 | 0 | +0.021 | 2.819 ± 0.141 | 8.08 | 8.98 | 0 |
-| mt8_sw2_l2 | ff/125/1.32 | 200 | 0 | +0.014 | 2.895 ± 0.145 | 8.31 | 9.20 | 0 |
+### Corrected 30 ns pilot
+
+Serial diagnostic only. Four draws cannot estimate production spread or grade row 4.
+
+Seed 20260916, shared between points. Step 0.5 mV, span ±20 mV, one decision per level, 30 ns per level, 10 ns high. σ is the raw sample standard deviation of the interval midpoints. ± is one standard error, σ/√(2(N−1)). L and U bound |mean| + 3σ as spec row 4 defines them.
+
+| Leg | Point | Draws | No interval | Mean (mV) | σ (mV) | L (mV) | U (mV) | Equal threshold pairs | Controls OK |
+|---|---|---|---|---|---|---|---|---|---|
+| dr0005 | tt/27/1.20 | 4 | 0 | -0.500 | 3.202 ± 1.307 | — | — | 0 | True |
+| dr0005 | ss/-40/1.08 | 4 | 0 | -0.500 | 3.227 ± 1.318 | — | — | 0 | True |
+| dr0005 | ff/125/1.32 | 4 | 0 | -0.750 | 3.240 ± 1.323 | — | — | 0 | True |
+| sw2 | tt/27/1.20 | 4 | 0 | +0.000 | 2.398 ± 0.979 | — | — | 0 | True |
+| sw2 | ss/-40/1.08 | 4 | 0 | -0.125 | 2.250 ± 0.919 | — | — | 0 | True |
+| sw2 | ff/125/1.32 | 4 | 0 | -0.000 | 2.754 ± 1.124 | — | — | 0 | True |
+| mt8_sw2 | tt/27/1.20 | 4 | 0 | +0.750 | 2.345 ± 0.957 | — | — | 0 | True |
+| mt8_sw2 | ss/-40/1.08 | 4 | 0 | +0.625 | 2.529 ± 1.032 | — | — | 0 | True |
+| mt8_sw2 | ff/125/1.32 | 4 | 0 | +1.000 | 2.021 ± 0.825 | — | — | 0 | True |
+| mt8_sw2_l2 | tt/27/1.20 | 4 | 0 | -0.125 | 3.497 ± 1.428 | — | — | 0 | True |
+| mt8_sw2_l2 | ss/-40/1.08 | 4 | 0 | -0.125 | 3.750 ± 1.531 | — | — | 0 | True |
+| mt8_sw2_l2 | ff/125/1.32 | 4 | 0 | +0.000 | 3.069 ± 1.253 | — | — | 0 | True |
 
 Controls.
 
 | Leg | Point | Control | Draws | Result |
 |---|---|---|---|---|
-| dr0005 | tt/27/1.20 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| dr0005 | ss/-40/1.08 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| dr0005 | ff/125/1.32 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| dr0005 | tt/27/1.20 | 0.5 mV in series, same draws | 50 | mean shift -0.500 mV over 50 pairs, shifts seen (µV): -500 |
-| sw2 | tt/27/1.20 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| sw2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| sw2 | ff/125/1.32 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| sw2 | tt/27/1.20 | 0.5 mV in series, same draws | 50 | mean shift -0.500 mV over 50 pairs, shifts seen (µV): -500 |
-| mt8_sw2 | tt/27/1.20 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2 | ff/125/1.32 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2 | tt/27/1.20 | 0.5 mV in series, same draws | 50 | mean shift -0.500 mV over 50 pairs, shifts seen (µV): -500 |
-| mt8_sw2_l2 | tt/27/1.20 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2_l2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2_l2 | ff/125/1.32 | `mm_ok=0`, same seeds | 8 | 1 distinct value (+0.125 mV), 0 without an interval |
-| mt8_sw2_l2 | tt/27/1.20 | 0.5 mV in series, same draws | 50 | mean shift -0.500 mV over 50 pairs, shifts seen (µV): -500 |
+| dr0005 | tt/27/1.20 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| dr0005 | ss/-40/1.08 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| dr0005 | ff/125/1.32 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| dr0005 | tt/27/1.20 | 0.5 mV in series, same draws | 4 | mean shift -0.500 mV over 4 pairs, shifts seen (µV): -500 |
+| sw2 | tt/27/1.20 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| sw2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| sw2 | ff/125/1.32 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| sw2 | tt/27/1.20 | 0.5 mV in series, same draws | 4 | mean shift -0.500 mV over 4 pairs, shifts seen (µV): -500 |
+| mt8_sw2 | tt/27/1.20 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2 | ff/125/1.32 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2 | tt/27/1.20 | 0.5 mV in series, same draws | 4 | mean shift -0.500 mV over 4 pairs, shifts seen (µV): -500 |
+| mt8_sw2_l2 | tt/27/1.20 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2_l2 | ss/-40/1.08 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2_l2 | ff/125/1.32 | `mm_ok=0`, same seeds | 2 | 1 distinct value (+0.250 mV), 0 without an interval |
+| mt8_sw2_l2 | tt/27/1.20 | 0.5 mV in series, same draws | 4 | mean shift -0.500 mV over 4 pairs, shifts seen (µV): -500 |
 
-Draws without an interval: 0.
+Draws without an interval, including controls: 0.
 
-Jobs.
+Jobs and SHA-256 of the deck and uncompressed result.
 
-| Leg | Run | Job | Deck SHA-256 |
-|---|---|---|---|
-| dr0005 | main | `klt-sim-2310ce12c4781fab713eec38982b`, `klt-sim-2310ce12c4781fabc96578678546`, `klt-sim-2310ce12c4781fabf8e0aeff5cf6` | `69e812cee7850ca855ee4fdda3d5d43f90a6143fa28e806702b1933da73ed7fb` |
-| dr0005 | off | `klt-sim-f7c8ba8560226d48c2762e0f3c18` | `4211a210968afccd51f8d259f6b365dc4543c4bf6fd2c14341dc0f253a9d0982` |
-| dr0005 | series | `klt-sim-02d71713f37fa08504711a675714` | `0ebde4f68a8ea443f90e21a435ef89bb92b2090f370cbde8406fc3a10839d263` |
-| sw2 | main | `klt-sim-e459645a481f7cf84419aa3e1f06`, `klt-sim-e459645a481f7cf82fb98adcf4db`, `klt-sim-e459645a481f7cf8bff8bce466ed` | `f204e984ee3cab6ebcf919ac0d6e33d31dd26a9921041971001addd2480c612a` |
-| sw2 | off | `klt-sim-f20fe0ba1e59fa3ed6c556d5c659` | `39ad98221ca6f41763f1b246cd2b9335bf2faabeda0df234f18e863b1c6a9af6` |
-| sw2 | series | `klt-sim-448b4ce306c4872712301e61e768` | `7c1e180205ab44abd6f5666ab1eacf940933a0da52986189ade659f902479c9e` |
-| mt8_sw2 | main | `klt-sim-abfa5c044fb7e8bda6306cef14e9`, `klt-sim-abfa5c044fb7e8bd1296c7165f47`, `klt-sim-abfa5c044fb7e8bd8204c513991b` | `d02b154f9b2eee3da540247c971583f29a60240c4779d1386c368a5b40c13fb3` |
-| mt8_sw2 | off | `klt-sim-6db341122462831d5f0d3287b2c9` | `f240d05b163775622b418eee119b150dec76c53fc99aa63dd94005f4783705e3` |
-| mt8_sw2 | series | `klt-sim-fbb02769c9501e2932ca31fbc343` | `8f5b01a9e412d95b63551be98cb46b43aae8924d83b599f0537fd88a9c9bd0c5` |
-| mt8_sw2_l2 | main | `klt-sim-5105822ea0178e39f3f1e93e4974`, `klt-sim-5105822ea0178e3900fd62d01877`, `klt-sim-5105822ea0178e39ad4f0013fb44` | `d89338bb34cdbff67a0cc4725707ad315c2b30017d1b700abb0b54888b7cc153` |
-| mt8_sw2_l2 | off | `klt-sim-98fb2f31b9b31741c665e2931a3e` | `97a3c334c7656ca05a92101f2ca5adf5ba69ee3165d74e8ff4559b1a03a5fa1f` |
-| mt8_sw2_l2 | series | `klt-sim-2e3e07b9beb2c306dac88deebc3d` | `9e1a1f0be14a7fa2bc47e869713352ca8bdf0d8538b152a13915705654d1545e` |
+| Leg | Run | Job | Deck | Result |
+|---|---|---|---|---|
+| dr0005 | main | `local` | `1004580e478bbc7637e25a88283b22ee3914bb6b2d712196524dd7f072d04fb9` | `d02d5c8d765f182f1cd880bd7a3206222b4b5ef69cf3db3bb641efe0da9f901e` |
+| dr0005 | off | `local` | `538505b4826e039a31499b6495d3afa5a2e3f700cb75a07f3485df82060b1249` | `a3c575231b3446cfac4db85f7deb9792e0f5291d7c6188a58feb52f57451756a` |
+| dr0005 | series | `local` | `7b4bd578e3be66c6c1c8dd9066a1afa9f66135e20279a84af7747e563dffa209` | `2d1b8828158008e2efa1a4efe3906282a5462d27b86f56a85507b3da4999cdd7` |
+| sw2 | main | `local` | `323eaf0f681a14906e0509d9ede1303d6055c68bad9f04faa2bc4fb42b0b122f` | `c44b8630e924151d253b33ecff8f1701bfbafb7de6c12a24b9264d58d24c715e` |
+| sw2 | off | `local` | `5f817ab9e5d2cc5375bd352c054f5b07c08b92bd66db5ae0599608d6ab281808` | `e39e6b993a10e5459c282cab21f22b1d83f26d0c97a1f7a24bdced5d34b46a91` |
+| sw2 | series | `local` | `8fdd6a1bd112487d7d11a9b758d79e32f940093b06ab7b0493526175cec395e7` | `1afd09ab9e279921673497416c30b86e8670969395fcf4c0140e3c10c9ec9ef6` |
+| mt8_sw2 | main | `local` | `564094cfad5e3d3e5ddf207d70eb07f9e76981a863f24bf3fc2db47c628ed9bf` | `2952ebf49babc32268401b87769b0cbed7e41f1ff1eb51b512913e3debabbf86` |
+| mt8_sw2 | off | `local` | `9b8555501629cd9debc3719f3528ec21d0c6990b4a8ba81d5b7b7cc38ae55188` | `1692bb5995fc3c9a4788ae94c991e74e4274b9a5a35ba7f29675f193c87f4f15` |
+| mt8_sw2 | series | `local` | `458f63c5af7ba7464ea4ff093fecb9c3b7a68daa770d080bc686b29537e91f7b` | `5ec3aee51ad6196498670973d3150c1a394ab391a705541d16e0070a4652d647` |
+| mt8_sw2_l2 | main | `local` | `636304a058f1df475e9e1e35d9317fbb17892955b774412d3de04438fcd63296` | `4aacdb961ab880a535fc5397051eaa6892cba29494b9b29b3f0304536de2c92f` |
+| mt8_sw2_l2 | off | `local` | `2d8160685c01a72cd6654afe9281f62b6de850192fabe92bde60a8ed072cd988` | `8a6b81db9b29404f28347cdb9149e36381456b483c890ee86c3c1a8894be8ee1` |
+| mt8_sw2_l2 | series | `local` | `24277897156aeafb04d7877aab1f519c6d158682aaaec12a06deb782946203b8` | `b2b1adca2ae2c137b01a3a9cb8e7f3ca83fb66a18cc699299f58c25e2c0cb235` |

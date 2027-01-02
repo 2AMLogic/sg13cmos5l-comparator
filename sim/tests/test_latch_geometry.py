@@ -17,8 +17,8 @@ sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
 from harness import dut
-from kltsim import build
-from latchgeom import cost, offset, record, separate, stepcost, steps, timing
+from kltsim import build, compare
+from latchgeom import cost, evidence, offset, record, separate, stepcost, steps, timing
 from latchgeom import probe as switch_probe
 
 from design import geometry as geo
@@ -29,7 +29,19 @@ CORE = REPO / "layout/core"
 RESIZE = CAMPAIGNS / "20270102-resize"
 
 
+PILOT = RESIZE / "offset-30ns"
+
+
 class GeometryBenchTest(unittest.TestCase):
+    def test_historical_probes_rebuild_from_the_frozen_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            separate.ranking(out)
+            switch_probe.main(out)
+            for directory, name in (("20270102-grid", "rank_nodes"), ("20270101-mirror", "switch")):
+                filename = f"{name}.body.spice"
+                self.assertEqual((out / filename).read_bytes(), (CAMPAIGNS / directory / filename).read_bytes())
+
     def test_mt_is_the_only_difference_in_each_control_pair(self):
         legs = separate.comparisons(steps.REFERENCE.read_text())
         for before, after in (("baseline", "mt"), ("others", "fingers")):
@@ -296,9 +308,15 @@ class OffsetBenchTest(unittest.TestCase):
     """Spec row 4 on the sizing steps: staircase, statistic and controls."""
 
     def test_staircase_has_one_level_per_clock_period(self):
-        self.assertEqual(offset.LEVELS, 161)
+        self.assertEqual(offset.LEVELS, 81)
+        self.assertEqual((offset.PERIOD, offset.T_HIGH), (30e-9, 10e-9))
+        self.assertIn("pulse(0 1 1e-09 100p 100p 1e-08 3e-08)", offset.circuit())
+        probes = {m["name"]: m["spice"] for m in offset.measurements()}
+        for i in range(offset.LEVELS):
+            for probe in ("d", "db"):
+                self.assertIn(f"at={(11 + 30*i)*1e-9:.6e}", probes[f"{probe}_{i}"])
         self.assertLessEqual(offset.STEP_V, 3e-3)
-        self.assertAlmostEqual(offset.SERIES_V / offset.STEP_V, 2)
+        self.assertAlmostEqual(offset.SERIES_V / offset.STEP_V, 1)
         card = offset.staircase().split("pwl(")[1].rstrip(")").split()
         times, volts = [float(x) for x in card[0::2]], [float(x) for x in card[1::2]]
         self.assertEqual(times, sorted(times))
@@ -318,7 +336,7 @@ class OffsetBenchTest(unittest.TestCase):
                     for suffix in ("", "_off", "_ser"):
                         name = f"offset_{leg}{suffix}"
                         self.assertEqual((out / f"{name}.body.spice").read_text(),
-                                         (RESIZE / f"{name}.body.spice").read_text())
+                                         (PILOT / f"{name}.body.spice").read_text())
                     main, off, ser = (json.loads((out / f"offset_{leg}{x}.request.json").read_text())
                                       for x in ("", "_off", "_ser"))
                     text = steps.legs(only=[leg])[leg]
@@ -342,17 +360,18 @@ class OffsetBenchTest(unittest.TestCase):
                     self.assertNotIn("params", main["corners"]["units"][0])
 
     def test_interval_needs_one_clean_transition(self):
-        end = offset.T_END - 1e-10
-        good = {"d_first": 0.0, "d_last": 1.0, "v_high": -2.25e-3, "t_high": 4.28e-7,
-                "high_time": end - 4.28e-7}
-        self.assertEqual(offset.interval(good), (-2.25e-3 - offset.STEP_V / 2, ""))
-        for change, why in (({"d_first": 1.0}, "first level did not decide low"),
-                            ({"d_last": 0.0}, "never decided high"),
-                            ({"v_high": None}, "never decided high"),
-                            ({"high_time": good["high_time"] - offset.PERIOD}, "more than one transition"),
-                            ({"d_first": None}, "no reading")):
-            with self.subTest(why=why):
-                self.assertEqual(offset.interval({**good, **change}), (None, why))
+        good = {}
+        for k in range(offset.LEVELS):
+            good[f"d_{k}"] = float(k >= 36)
+            good[f"db_{k}"] = float(k < 36)
+        self.assertEqual(offset.interval(good), (-4.5 * offset.STEP_V, ""))
+        for change, why in (({"d_0": 1., "db_0": 0.}, "first level did not decide low"),
+                            ({"d_12": 0.5}, "unresolved at level 12"),
+                            ({"db_35": None}, "missing reading at level 35"),
+                            ({"db_36": 1.}, "unresolved at level 36"),
+                            ({"d_38": 0., "db_38": 1.}, "returned low at level 38")):
+            self.assertEqual(offset.interval({**good, **change}), (None, why))
+        self.assertIsNone(offset.interval({"d_first": 0., "d_last": 1., "v_high": 0.})[0])
 
     def test_statistic_is_the_worked_example_of_the_spec(self):
         # spec/grading-examples.md, "Offset below staircase resolution", rescaled to this step.
@@ -658,15 +677,17 @@ class CostTest(unittest.TestCase):
                 cost.probe_tables(port, [other])
 
     def test_noise_of_the_recorded_baseline_reproduces_its_record(self):
+        expected = cost.campaign(self.PORT)["dut"]
         lines = cost.noise_tables(self.STUDY / "campaigns/20270101-three/baseline",
-                                  self.STUDY / "records/20270101-three.json")
+                                  self.STUDY / "records/20270101-three.json", expected)
         rows = [row for row in lines if row.startswith(("| tt/", "| ss/", "| ff/"))]
         self.assertEqual(len(rows), 6)
         self.assertIn("| tt/27/1.20 | 0.312 ± 0.014 | ±0.5 | 0.312 ± 0.014 | ±0.5 | +0.000 | +0.0 | "
                       "0 / 0 / 0 / 0 of 400 each |", rows)
         self.assertIn("| tt/27/1.20 | 464 | 464 | 4, True, True | none | 33 of 33 |", rows)
-        with self.assertRaises(SystemExit):
-            cost.noise_tables(self.STUDY / "campaigns/20270101-three", self.STUDY / "records/20270101-three.json")
+        with self.assertRaisesRegex(ValueError, "missing results"):
+            cost.noise_tables(self.STUDY / "campaigns/20270101-three",
+                              self.STUDY / "records/20270101-three.json", expected)
 
     def test_noise_needs_its_record(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
@@ -697,26 +718,81 @@ class ResizeRecordTest(unittest.TestCase):
                           round(slowest["pex"][2], 1)], [0.7196, 1.7472, 218.1])
         self.assertEqual(slowest["graded"], slowest["devonly"])
 
-    def test_every_offset_run_has_both_mismatch_controls(self):
-        points = sorted(f"{p}/{t:g}/{v:.2f}" for p, t, v in offset.POINTS)
+    def test_short_clock_draws_cannot_be_graded(self):
+        for leg, count in zip(steps.TAKEN, (14, 2, 0, 0)):
+            late = offset.late_crossings(RESIZE, leg)
+            self.assertEqual(len(late.get("ss/-40/1.08", [])), count)
+            with self.assertRaisesRegex(ValueError, "deck differs"):
+                offset.reduce_leg(RESIZE, leg)
+
+    def test_corrected_offset_pilot_has_controls_but_no_row_4_bounds(self):
         for leg in steps.TAKEN:
-            with self.subTest(leg=leg):
-                result = offset.reduce_leg(RESIZE, leg)
-                self.assertEqual(sorted(result["points"]), points)
-                for row in result["points"].values():
-                    # Mismatch on: every draw has an interval, a spread and unequal thresholds.
-                    self.assertEqual((row["draws"], row["n"], row["failed"]), (offset.N, offset.N, []))
+            result = offset.reduce_leg(PILOT, leg, pilot=True)
+            self.assertEqual(len(result["points"]), 3)
+            for point, row in result["points"].items():
+                self.assertEqual(row["draws"], offset.PILOT_COUNTS[0])
+                self.assertNotIn("L", row)
+                self.assertNotIn("U", row)
+                if row["failed"]:
+                    self.assertNotIn("sigma", row)
+                    self.assertFalse(row["controls_ok"])
+                else:
+                    self.assertGreater(row["sigma"], 0)
                     self.assertEqual(row["equal_vth_pairs"], 0)
-                    self.assertGreater(row["sigma"], 1e-3)
-                    self.assertLess(row["U"], 15e-3)
-                self.assertEqual(sorted(result["off"]), points)
-                for row in result["off"].values():
-                    # Mismatch off, same seeds: zero spread.
-                    self.assertEqual((row["draws"], row["distinct"], row["no_interval"]), (offset.N_OFF, 1, 0))
-                series = result["series"]
-                self.assertEqual((series["draws"], series["pairs"]), (offset.N_SERIES, offset.N_SERIES))
-                self.assertEqual(series["distinct_shifts"], [-round(offset.SERIES_V * 1e6)])
-                self.assertEqual({job["seed"] for job in result["jobs"].values()}, {offset.SEED})
+                self.assertEqual(result["off"][point]["distinct"], 1)
+            self.assertEqual(result["series"]["distinct_shifts"], [-500])
+
+    def test_missing_probes_and_duplicate_indices_are_rejected(self):
+        for path in (RESIZE / "offset_dr0005_off.envelope.json",
+                     RESIZE / "noise-sw2/noise_zero.envelope.json"):
+            for name in ("temp_meas", "vdd_meas"):
+                env = json.loads(path.read_bytes())
+                readings = env["corners"][0]["measurements"]
+                next(m for m in readings if m["name"] == name)["value"] = None
+                with self.assertRaisesRegex(ValueError, name):
+                    evidence.samples(env)
+            env = json.loads(path.read_bytes())
+            env["corners"][1]["monte_carlo"]["sample_index"] = 0
+            with self.assertRaisesRegex(ValueError, "duplicate sample index"):
+                evidence.samples(env)
+
+    def test_reject_swapped_statistical_results_even_with_their_decks(self):
+        for noise, runs in ((True, ("noise", "noise_zero", "noise_activity")),
+                            (False, ("offset_mt8_sw2_l2", "offset_mt8_sw2_l2_off", "offset_mt8_sw2_l2_ser"))):
+            source = RESIZE / "noise-mt8_sw2_l2" if noise else RESIZE
+            wrong = RESIZE / "noise-sw2" if noise else RESIZE
+            for run in runs:
+                with self.subTest(run=run), tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp)
+                    for name in runs:
+                        for f in source.glob(name + ".*"):
+                            if f.is_file():
+                                shutil.copy(f, out)
+                    name = run.replace("mt8_sw2_l2", "sw2")
+                    for swap_deck in (False, True):
+                        for f in wrong.glob(name + ".*"):
+                            if ".envelope." in f.name or (swap_deck and f.name.endswith(".body.spice")):
+                                shutil.copy(f, out / f.name.replace(name, run, 1))
+                        reason = "deck differs" if swap_deck else "another deck"
+                        with self.assertRaisesRegex(ValueError, reason):
+                            if noise:
+                                stepcost.noise_runs(out, steps.BOUND)
+                            else:
+                                offset.runs(out, steps.BOUND, legacy=True)
+
+    def test_real_kickback_probe_and_legacy_grid_are_gated_separately(self):
+        env = json.loads((RESIZE / "kick-ff/kickback.envelope.json").read_bytes())
+        self.assertEqual(env["environment"]["netlist_sha256"],
+                         hashlib.sha256((RESIZE / "kick-ff/kickback.body.spice").read_bytes()).hexdigest())
+        data = compare.values(env)
+        compare.gate_kickback(data)
+        ff = data["ff/125/1.32"]
+        self.assertGreater(ff["qkick_fc"], 25)
+        self.assertIsNone(ff["kick_sigdep_uv"])
+        archived = compare.values(json.loads((self.VERIF / "kickback.envelope.json").read_bytes()))
+        self.assertEqual(len(compare.gate_kickback(archived)), 90)
+        self.assertTrue(all(m["qkick_fc"] is None and m["kick_sigdep_uv"] is None
+                            for m in archived.values()))
 
     def test_committed_tables_are_what_the_envelopes_give(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -724,7 +800,10 @@ class ResizeRecordTest(unittest.TestCase):
             stepcost.main([str(RESIZE), str(self.VERIF), str(out / "steps.md"),
                            "--noise-dr0005", str(self.NOISE_DR0005)])
             record.main([str(out / "measurements.md"), "--grid", str(RESIZE / "core.envelope.json")])
-            for name in ("steps.md", "measurements.md"):
+            cost.main([str(self.VERIF.parent / "20270102-010557-60d3e89"), str(self.VERIF),
+                       str(out / "cost.md"), "--noise", str(RESIZE / "noise-mt8_sw2_l2"),
+                       "--noise-before", str(REPO / "sim/topology-comparison/records/20270101-three.json")])
+            for name in ("steps.md", "measurements.md", "cost.md"):
                 self.assertEqual((out / name).read_text(), (RESIZE / name).read_text(), name)
 
 

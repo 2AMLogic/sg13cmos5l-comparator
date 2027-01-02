@@ -150,25 +150,28 @@ class LatchPortTest(unittest.TestCase):
 
     def test_kickback_gates_are_independent_and_include_the_threshold(self):
         valid = {"qkick_fc": 25.0, "kick_sigdep_uv": 30.0,
-                 "dout_1k_end": 0.9, "dout_float_small_end": 0.9,
-                 "dout_float_big_end": 0.9}
-        data = {"valid": valid.copy(),
-                "small": dict(valid, dout_float_small_end=0.89),
-                "big": dict(valid, dout_float_big_end=None),
-                "charge": dict(valid, dout_1k_end=0.0)}
-        compare.gate_kickback(data)
+                 "bd30": 0.00098, "cd30": 0.102, "bd0": 0.001, "bd60": 0.001,
+                 "cd0": 0.1, "cd60": 0.10003}
+        for branch in ("1k", "float_small", "float_big"):
+            for suffix, value in (("pre", 0.1), ("edge", 0.1), ("rise", 45e-9), ("60", 0.9)):
+                valid[f"dout_{branch}_{suffix}"] = value
+        data = {"valid": valid.copy()}
+        self.assertEqual(compare.gate_kickback(data), [])
         self.assertEqual(data["valid"], valid)
-        for point in ("small", "big"):
-            self.assertIsNone(data[point]["kick_sigdep_uv"])
-            self.assertEqual(data[point]["qkick_fc"], 25.0)
-        self.assertIsNone(data["charge"]["qkick_fc"])
-        self.assertEqual(data["charge"]["kick_sigdep_uv"], 30.0)
+        for name, value in (("dout_1k_edge", 0.101), ("dout_1k_rise", 30e-9),
+                            ("dout_1k_60", 0.899), ("dout_float_small_pre", 1.0),
+                            ("dout_float_big_rise", 45.1e-9), ("dout_float_small_60", None),
+                            ("bd30", 0.000931), ("cd30", 0.103), ("bd60", float("nan"))):
+            data = {"bad": {**valid, name: value}}
+            self.assertEqual(len(compare.gate_kickback(data)), 1)
+            self.assertEqual(data["bad"]["qkick_fc"] is None, "1k" in name)
+            self.assertEqual(data["bad"]["kick_sigdep_uv"] is None, "1k" not in name)
 
-    def test_recorded_kickback_residue_excludes_failed_decisions(self):
+    def test_legacy_diagnostic_screen_excludes_failed_decisions(self):
         campaign = compare.VERIF / "campaigns" / "20261229-010234-6a87be4"
         envelope = json.loads((campaign / "kickback.envelope.json").read_text())
         data = compare.values(envelope)
-        compare.gate_kickback(data)
+        compare.screen_outputs(data)
         residue = compare.span(data, "kick_sigdep_uv")
         self.assertEqual(residue["no_value"], ["ss/-40/1.20", "ss/-40/1.32"])
         self.assertGreater(residue["min"], 1.84)
@@ -250,7 +253,11 @@ class CampaignIdentityTest(unittest.TestCase):
         self.assertIn(f"DUT `comparator-sg13g2-d0e54c9-port` netlist sha256 `{self.OLD_DUT}`", record)
         self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
         committed = json.loads((self.OLD / "comparison.json").read_text())
-        self.assertEqual(result["grades"], committed["grades"])
+        for row, old in zip(result["grades"], committed["grades"], strict=True):
+            if row["measurement"] in compare.KICKBACK_GATES:
+                self.assertEqual(row["invalid_points"], compare.POINTS)
+            else:
+                self.assertEqual(row, old)
         self.assertEqual(result["comparison"], committed["comparison"])
         self.assertIn("Tail probe excluded", record)
         self.assertEqual(result["tail_probe_bracketed_differences"], [])
@@ -326,7 +333,10 @@ class CampaignIdentityTest(unittest.TestCase):
         record, _ = self.report()
         self.assertIn(f"Tail probe deck: `{deck}`", record)
         committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
-        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+        def provenance(text):
+            return text.partition("| Run |")[2].partition("## Grades")[0]
+        self.assertEqual(provenance(record), provenance(committed))
+        self.assertIn("45 invalid points", record)
 
     def test_tail_probe_of_another_deck_is_refused(self):
         path = self.campaign / "tail_probe.json"

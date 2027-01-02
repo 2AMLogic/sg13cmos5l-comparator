@@ -8,8 +8,8 @@
 The two latch campaigns are those of ``sim/kltsim/build.py``, on the 45-point
 grid. The after campaign's reversed-polarity control and half-timestep repeats
 are reported under their own heading. Each netlist is named from its own decks, checked against the envelope
-hashes. Kickback values pass the same output gates as ``compare.py``. A point
-without a qualified value on either side has no difference.
+hashes. Kickback ranges are diagnostics only. Report missing waveform
+evidence separately for rows 9 and 10.
 
 A kickback probe is the same bench on another netlist at a few points
 (``separate.py --ratio``). Its rows sit beside the after campaign's.
@@ -27,23 +27,26 @@ import hashlib
 import json
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
+from harness import dut
 from kltsim import build, compare
 from kltsim import topology_report as noise_report
+from latchgeom import evidence
 
 #: measurement, label, unit, run, limit
 QUANTITIES = [
     ("td_od50_ns", "Decision time at 50 mV, rising `dout`", "ns", "regeneration", 1.5),
     ("td_od01_ns", "Decision time at 0.1 mV, rising `dout`", "ns", "regeneration", 2.0),
     ("tau_ps", "Regeneration time constant, rising `dout`", "ps", "regeneration", 250.0),
-    ("qkick_fc", "Kickback charge, worse side", "fC", "kickback", 25.0),
-    ("kick_sigdep_uv", "Kickback residue", "µV", "kickback", 100.0),
-    ("kick_1k_peak_mv", "Peak excursion at 1 kΩ", "mV", "kickback", None),
+    ("qkick_fc", "Kickback charge diagnostic, worse side", "fC", "kickback", None),
+    ("kick_sigdep_uv", "Kickback residue diagnostic", "µV", "kickback", None),
+    ("kick_1k_peak_mv", "Peak excursion diagnostic at 1 kΩ", "mV", "kickback", None),
     ("p_avg_uw", "Average power, supply integral", "µW", "regeneration", None),
 ]
 RUNS = ("kickback", "regeneration")
@@ -66,6 +69,17 @@ def gate_timing(data: dict) -> list[str]:
     return wrong
 
 
+def qualification(data: dict) -> list[str]:
+    """Group points with identical missing or failed waveform checks, per row."""
+    groups = {}
+    for point, measurements in data.items():
+        for row, reasons in compare.kickback_issues(measurements).items():
+            if reasons:
+                groups.setdefault((row, tuple(reasons)), []).append(point)
+    return [f"Row {row} unqualified at {', '.join(points)} ({', '.join(reasons)})."
+            for (row, reasons), points in groups.items()]
+
+
 def campaign(path: Path) -> dict:
     """Identified DUT and gated values of one latch campaign."""
     env = {r: json.loads((path / f"{r}.envelope.json").read_text()) for r in compare.RUNS}
@@ -73,8 +87,9 @@ def campaign(path: Path) -> dict:
     data = {r: compare.values(env[r]) for r in compare.RUNS}
     for r in compare.RUNS:
         compare.check_applied(r, data[r])
-    unqualified = compare.gate_kickback(data["kickback"])
-    compare.gate_kickback(data["kickback_halfstep"])
+    unqualified = qualification(data["kickback"])
+    screened = compare.screen_outputs(data["kickback"])
+    compare.screen_outputs(data["kickback_halfstep"])
     reversed_run = data["regeneration_reversed"]
     control = {"points": len(compare.POINTS),
                "fail_main_gates": len(compare.decision_levels(reversed_run, first_low=True)),
@@ -83,7 +98,7 @@ def campaign(path: Path) -> dict:
     wrong = gate_timing(data["regeneration"])
     gate_timing(data["regeneration_halfstep"])
     return {"name": path.name, "dut": dut, "data": data, "unqualified": unqualified,
-            "wrong": wrong, "control": control,
+            "screened": screened, "wrong": wrong, "control": control,
             "envelopes": {r: sha(path / f"{r}.envelope.json") for r in RUNS}}
 
 
@@ -97,8 +112,11 @@ def latch_tables(before: dict, after: dict) -> list[str]:
         lines.append(f"- {tag}: campaign `{c['name']}`, DUT `{c['dut']['id']}` SHA-256 "
                      f"`{c['dut']['sha256']}`; envelopes kickback `{c['envelopes']['kickback']}`, "
                      f"regeneration `{c['envelopes']['regeneration']}`")
-    lines += ["", "A kickback value counts only if its output is at or above 0.9 of supply at "
-              "the end of the cycle (`compare.py` gates). A decision time counts only if `dout` "
+    lines += ["", "Kickback ranges and differences are diagnostics only. The legacy 55 ns "
+              "output screen excludes low outputs. Rows 9 and 10 separately require low outputs "
+              "at 29 and 30 ns, a fresh rise by 45 ns and high outputs at 60 ns. Row 10 also "
+              "requires both pin inputs within 2% at 30 ns and displacements through 60 ns. "
+              "A decision time counts only if `dout` "
               "starts at or below 0.1 of supply and ends at or above 0.9. The schematic bench "
               "times rising `dout` only.", "",
               "| Quantity | Limit | Before: range | Before: within | After: range | After: within "
@@ -119,8 +137,11 @@ def latch_tables(before: dict, after: dict) -> list[str]:
         cells.append(f"{len(delta)} of {len(compare.POINTS)}")
         lines.append("| " + " | ".join(cells) + " |")
     for tag, c in (("before", before), ("after", after)):
+        if c["screened"]:
+            lines += ["", f"Excluded by the output screen {tag}: " + ", ".join(c["screened"]) + "."]
         if c["unqualified"]:
-            lines += ["", f"Unqualified outputs {tag}: " + ", ".join(c["unqualified"]) + "."]
+            lines += ["", f"Missing qualification {tag}", ""]
+            lines += [f"- {note}" for note in c["unqualified"]]
         if c["wrong"]:
             lines += ["", f"Wrong decisions {tag}: " + ", ".join(c["wrong"]) + "."]
     head = " | ".join(f"{label.split(',')[0]} ({unit}): before | after"
@@ -160,7 +181,7 @@ def control_tables(c: dict) -> list[str]:
 def probe_tables(after: dict, paths: list[Path]) -> list[str]:
     """Kickback of other netlists at the points they ran, beside the after campaign."""
     lines = ["", "## Kickback of the wider-mirror copies", "",
-             "Same bench and output gates. The copies change total width and are not a netlist "
+             "Kickback diagnostics only, with the same output screen. The copies change total width and are not a netlist "
              "of this repo.", "",
              "| Corner | Netlist | Charge, worse side (fC) | Residue (µV) | Peak at 1 kΩ (mV) |",
              "|---|---|---|---|---|"]
@@ -169,9 +190,10 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
         env = json.loads(path.read_text())
         name = path.name.split(".")[0]
         body = path.with_name(f"{name}.body.spice")
-        if sha(body) != env["environment"]["netlist_sha256"]:
+        deck = body.read_bytes()
+        if hashlib.sha256(deck).hexdigest() != env["environment"]["netlist_sha256"]:
             raise SystemExit(f"{name}: the envelope ran another deck than {body.name}")
-        dut = build.embedded_dut(name, body.read_text())
+        dut = build.embedded_dut(name, deck.decode())
         data = compare.values(env)
         for corner in env["corners"]:
             k, m = compare.key(corner), data[compare.key(corner)]
@@ -179,7 +201,8 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
                     abs(m["vdd_meas"] - corner["supply_v"]["vsup"]) > 1e-6
                     or abs(m["temp_meas"] - corner["temperature_c"]) > 1e-6):
                 raise SystemExit(f"{name} {k}: corner not applied")
-        unqualified = compare.gate_kickback(data)
+        unqualified = qualification(data)
+        compare.screen_outputs(data)
         notes.append(f"- `{dut['id']}` SHA-256 `{dut['sha256']}`, envelope `{path.name}` "
                      f"`{sha(path)}`" + (f"; unqualified: {', '.join(unqualified)}"
                                          if unqualified else ""))
@@ -192,13 +215,12 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
     return lines + ["", *notes]
 
 
-def noise_tables(path: Path, before_record: Path) -> list[str]:
-    envs, hashes = {}, {}
-    for run in ("noise", "noise_zero", "noise_activity"):
-        envs[run], hashes[run] = noise_report.load(path / f"{run}.envelope.json")
-        if envs[run] is None or "corners" not in envs[run]:
-            raise SystemExit(f"{run}: no envelope with results in {path}")
-    body = (path / "noise.body.spice").read_text().splitlines()[1]
+def noise_tables(path: Path, before_record: Path, expected: dict) -> list[str]:
+    binding = replace(dut.load(), dut_id=expected["id"], netlist_bytes=expected["netlist"].encode(),
+                      netlist_sha256=expected["sha256"])
+    if "\n".join(binding.param_lines()) != expected["params"]:
+        raise ValueError("noise operating point differs from the timing campaign")
+    envs, hashes, body = evidence.noise_runs(path, binding)
     after = noise_report.reduce_noise(envs["noise"], noise_report.PAIRS_MV, noise_report.N_PILOT)
     zero = noise_report.reduce_zero(envs["noise_zero"])
     activity = noise_report.reduce_activity(envs["noise_activity"])
@@ -269,7 +291,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.kick_probe:
         lines += probe_tables(after, [p.resolve() for p in args.kick_probe])
     if args.noise:
-        lines += noise_tables(args.noise.resolve(), args.noise_before.resolve())
+        lines += noise_tables(args.noise.resolve(), args.noise_before.resolve(), after["dut"])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as f:
         f.write("\n".join(lines) + "\n")

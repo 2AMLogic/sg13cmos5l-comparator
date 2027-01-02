@@ -52,9 +52,9 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No graded offset or noise result.** Whole-circuit noise and the offset
-  Monte Carlo have each been run at three points, not the 45 their rows ask
-  for ([DR-0004](spec/decision-records/0004-topology-comparison.md),
+- **No graded offset or noise result.** Noise covers three points. The
+  original offset run used a 6 ns clock. The corrected 30 ns pilot checks
+  the bench with four draws per point. A full comparison remains open ([DR-0004](spec/decision-records/0004-topology-comparison.md),
   [resize record](sim/latchgeom/records/20270102-resize.md)).
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
@@ -67,11 +67,13 @@ Not here, and what each item waits on:
   ([resize record](sim/latchgeom/records/20270102-resize.md)). That is a
   first-order extraction of the core with a schematic output stage, not a
   post-layout result for the block. LVS remains open.
-- **No fix in the design for the kickback miss.** The resized latch is inside
-  the 25 fC limit at 28 of 45 points, against 5 before the resize. No sizing
-  found so far meets noise and kickback together at every point. DR-0004 compares a double-tail latch and a
-  preamplifier against the latch and picks the preamplifier: it is inside the
-  kickback limit at the points run, for 1.7 to 1.9 times the supply power. It
+- **Kickback remains open.** The 45-point runs provide diagnostics only.
+  They lack fresh decisions and end-of-cycle measurements. A new
+  [single-point probe](sim/latchgeom/records/20270102-resize.md#kickback-and-power-at-45-points)
+  measured 28.35 fC at ff/125 °C/1.32 V against the 25 fC limit. The
+  floating inputs failed qualification there. DR-0004 compared a double-tail
+  latch and a preamplifier against the latch and selected the preamplifier
+  using the earlier diagnostics, at 1.7 to 1.9 times the supply power. It
   is a candidate in `design/candidates/`, not the bound design, and all three
   circuits of that comparison are drawn with one finger per device and no
   junction geometry, as the latch was before DR-0005. The same record finds

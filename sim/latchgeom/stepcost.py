@@ -22,33 +22,31 @@ import hashlib
 import json
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 sys.path.insert(0, str(REPO))
 
+from harness import dut
 from kltsim import build, compare
 from kltsim import topology_report as noise_report
 
-from latchgeom import offset, record, steps
+from latchgeom import cost, evidence, offset, record, steps
 
-KICK = (("qkick_fc", "Charge, worse side (fC)", 25.0), ("kick_sigdep_uv", "Residue (µV)", 100.0),
-        ("kick_1k_peak_mv", "Peak at 1 kΩ (mV)", None))
+KICK = ("qkick_fc", "kick_sigdep_uv", "kick_1k_peak_mv")
 CORNERS = ["ss/-40/1.32", "ss/-40/1.08", "tt/27/1.20"]
 
 
-def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def envelope(path: Path) -> dict:
-    """An envelope whose deck is the file beside it."""
-    env = json.loads(path.read_text())
-    body = path.with_name(path.name.split(".")[0] + ".body.spice")
-    if sha(body) != env["environment"]["netlist_sha256"]:
-        raise SystemExit(f"{path.name}: the envelope ran another deck than {body.name}")
-    return env
+def envelope(path: Path) -> tuple[dict, str, str]:
+    """Hash the exact deck and result bytes used by the report."""
+    raw = path.read_bytes()
+    env = json.loads(raw)
+    body = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
+    if hashlib.sha256(body).hexdigest() != env["environment"]["netlist_sha256"]:
+        raise SystemExit(f"{path.name}: the envelope ran another deck")
+    return env, body.decode(), hashlib.sha256(raw).hexdigest()
 
 
 def describe(leg: str) -> str:
@@ -75,9 +73,9 @@ def timing_table(campaign: Path) -> list[str]:
     rows: dict[str, dict[str, str]] = {}
     for name in ("steps", "more"):
         path = campaign / f"{name}.envelope.json"
-        env = envelope(path)
+        env, _, digest = envelope(path)
         remote = env["environment"].get("remote") or {}
-        lines += ["", f"- `{path.name}` SHA-256 `{sha(path)}`, job `{remote.get('job_id')}`, "
+        lines += ["", f"- `{path.name}` SHA-256 `{digest}`, job `{remote.get('job_id')}`, "
                   f"ngspice {env['environment']['engine_version']}"]
         for c in env["corners"]:
             m = record.applied(c)
@@ -99,9 +97,9 @@ def timing_table(campaign: Path) -> list[str]:
 
 
 def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list[str]]:
-    env = envelope(path)
+    env, deck, digest = envelope(path)
     name = path.name.split(".")[0]
-    held = build.embedded_dut(name, path.with_name(f"{name}.body.spice").read_text())
+    held = build.embedded_dut(name, deck)
     if held["sha256"] != steps.sha256(texts[leg]):
         raise SystemExit(f"{path.name}: not the {leg} netlist")
     data = compare.values(env)
@@ -115,16 +113,16 @@ def kick_values(path: Path, leg: str, texts: dict[str, str]) -> tuple[dict, list
         if m.get("temp_meas") is None or m.get("vdd_meas") is None \
                 or abs(m["temp_meas"] - float(temp)) > 0.01 or abs(m["vdd_meas"] - float(vdd)) > 1e-4:
             raise SystemExit(f"{path.name} {corner}: corner not applied")
-    return data, [(env["environment"].get("remote") or {}).get("job_id"), sha(path)]
+    return data, [(env["environment"].get("remote") or {}).get("job_id"), digest]
 
 
 def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
     lines = ["", "## Kickback and power at three corners", "",
-             "Kickback bench and regeneration bench of `sim/kltsim`, schematic. A charge counts "
-             "only if the 1 kΩ output ends high, a residue only if both floating-input outputs do. "
+             "Schematic kickback diagnostics only. The legacy 55 ns output screen cannot "
+             "establish a fresh decision or a 60 ns residue. "
              "Power is the supply integral of one instance with its 20 µA reference, over one "
              "30 ns cycle at 50 mV.", "",
-             "| Leg | Corner | Charge, worse side (fC) | Residue (µV) | Peak at 1 kΩ (mV) | Average power (µW) |",
+             "| Leg | Corner | Charge diagnostic (fC) | Residue diagnostic (µV) | Peak at 1 kΩ (mV) | Average power (µW) |",
              "|---|---|---|---|---|---|"]
     notes = []
     for leg in (*steps.KICKED, steps.BOUND):
@@ -136,20 +134,32 @@ def cost_table(campaign: Path, bound: Path, texts: dict[str, str]) -> list[str]:
         # A request that never ran has no envelope. Its cells say so; nothing is filled in.
         kick, kick_id = kick_values(kick_path, leg, texts) if kick_path.is_file() else (None, None)
         regen, regen_id = kick_values(regen_path, leg, texts) if regen_path.is_file() else (None, None)
-        unqualified = [u for u in compare.gate_kickback(kick) if u.split(" ")[0] in CORNERS] if kick else []
+        if kick:
+            notes.extend(f"- `{leg}` {note}" for note in cost.qualification(kick))
+            compare.screen_outputs(kick)
         for corner in CORNERS:
-            cells = [record_number(kick[corner].get(q)) if kick else "not run" for q, _, _ in KICK]
+            cells = [record_number(kick[corner].get(q)) if kick else "not run" for q in KICK]
             cells.append(record_number(regen[corner].get("p_avg_uw")) if regen else "not run")
             lines.append(f"| `{leg}` | {corner} | " + " | ".join(cells) + " |")
         said = [f"{name} job `{ident[0]}` envelope `{ident[1]}`" if ident else f"{name}: no envelope, not run"
                 for name, ident in (("kickback", kick_id), ("regeneration", regen_id))]
-        notes.append(f"- `{leg}`: " + "; ".join(said)
-                     + (f"; unqualified: {', '.join(unqualified)}" if unqualified else ""))
+        notes.append(f"- `{leg}` " + ". ".join(said))
     return lines + ["", *notes]
 
 
 def record_number(x, digits=2):
     return "no value" if x is None or not math.isfinite(x) else f"{x:.{digits}f}"
+
+
+def noise_runs(path: Path, leg: str) -> tuple[dict, dict, str]:
+    """Rebuild all three decks, including the sources allocated to this netlist."""
+    text = steps.legs(only=[leg])[leg]
+    binding = steps.binding_for(leg, text)
+    if leg == "dr0005":
+        binding = replace(binding, dut_id=steps.DR0005_ID)
+    elif leg == steps.BOUND:
+        binding = replace(binding, dut_id=dut.load().dut_id)
+    return evidence.noise_runs(path, binding)
 
 
 def noise_table(campaign: Path, dr0005: Path) -> list[str]:
@@ -168,19 +178,10 @@ def noise_table(campaign: Path, dr0005: Path) -> list[str]:
     controls = ["", "| Leg | Point | Trials | Distinct draws | Zero-noise control: samples, same decision "
                 "in each, sources at zero | Unresolved with no noise | Sources active of listed |",
                 "|---|---|---|---|---|---|---|"]
-    notes, previous, missing = [], {}, []
+    notes, previous = [], {}
     for leg in steps.TAKEN:
         path = dr0005 if leg == "dr0005" else campaign / f"noise-{leg}"
-        envs, hashes = {}, {}
-        for run in ("noise", "noise_zero", "noise_activity"):
-            envs[run], hashes[run] = noise_report.load(path / f"{run}.envelope.json")
-        if any(e is None or "corners" not in e for e in envs.values()):
-            missing.append(leg)
-            continue
-        deck = (path / "noise.body.spice").read_text().splitlines()[1]
-        wanted = steps.DR0005_SHA256 if leg == "dr0005" else steps.sha256(steps.legs(only=[leg])[leg])
-        if f"sha256={wanted}" not in deck:
-            raise SystemExit(f"{path}: the noise deck is not the {leg} netlist")
+        envs, hashes, deck = noise_runs(path, leg)
         after = noise_report.reduce_noise(envs["noise"], noise_report.PAIRS_MV, noise_report.N_PILOT)
         zero = noise_report.reduce_zero(envs["noise_zero"])
         activity = noise_report.reduce_activity(envs["noise_activity"])
@@ -209,24 +210,26 @@ def noise_table(campaign: Path, dr0005: Path) -> list[str]:
                 f"{act.get('sources', 0) - act.get('silent', 0)} of {act.get('sources')} |")
             if not a.get("valid"):
                 notes.append(f"No value for `{leg}` at {pt}: " + "; ".join(a["invalid_causes"]) + ".")
-        notes.append(f"- `{leg}`: campaign `{path.name}`, deck line `{deck.removeprefix('* ')}`, seed "
+        notes.append(f"- `{leg}`: campaign `{path.name}`, deck line `{deck}`, seed "
                      f"{seed['seed']} recorded; jobs " + ", ".join(
                          f"{run} `{noise_report.job(envs[run])}`" for run in envs)
                      + "; envelopes " + ", ".join(f"{run} `{hashes[run]}`" for run in envs))
-    if missing:
-        notes.append("No noise envelopes for: " + ", ".join(f"`{m}`" for m in missing) + ".")
     return lines + controls + ["", *notes]
 
 
 def offset_table(campaign: Path) -> list[str]:
-    legs = [leg for leg in steps.TAKEN
-            if any(campaign.glob(f"offset_{leg}.envelope.json*"))]
-    lines = ["", "## Whole-latch offset at three points", "",
-             "Staircase bench of `sim/latchgeom/offset.py`, schematic, mismatch sections "
-             "`mos_<corner>_mismatch`, `mm_ok=1` on every card."]
-    if not legs:
-        return lines + ["", "No offset envelopes in this campaign."]
-    return lines + ["", *offset.table([offset.reduce_leg(campaign, leg) for leg in legs])]
+    lines = ["", "## Whole-latch offset at three points", ""]
+    corrected = campaign / "offset-30ns"
+    if corrected.is_dir():
+        lines += ["The archived 6 ns runs lack the required clock and per-level readings. "
+                  "All offsets from those runs are excluded. First crossings after the "
+                  "falling ramp ended, by draw index", ""]
+        for leg in steps.TAKEN:
+            for point, indices in offset.late_crossings(campaign, leg).items():
+                lines.append(f"- `{leg}` {point} — " + ", ".join(map(str, indices)))
+        lines += ["", "### Corrected 30 ns pilot", ""]
+        return lines + offset.table([offset.reduce_leg(corrected, leg, pilot=True) for leg in steps.TAKEN])
+    return lines + offset.table([offset.reduce_leg(campaign, leg) for leg in steps.TAKEN])
 
 
 def main(argv: list[str] | None = None) -> None:

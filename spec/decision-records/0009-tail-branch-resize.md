@@ -111,20 +111,18 @@ checked.
 
 ## What it costs
 
-The same benches ran on the DR-0005 netlist and on this one. Kickback and
-power ran at 45 points. Noise and offset ran at tt/27 °C/1.20 V,
+The same benches ran on the DR-0005 netlist and on this one. Kickback diagnostics and
+power ran at 45 points. Noise and the corrected offset pilot ran at tt/27 °C/1.20 V,
 ss/−40 °C/1.08 V and ff/125 °C/1.32 V, listed in that order.
 
 | Quantity | DR-0005 | This record |
 |---|---|---|
-| Kickback charge, worse side (fC) | 23.40 to 31.28; 5 of 45 within 25 | 20.50 to 28.35; 28 of 45 within 25 |
-| Kickback residue (µV) | 2.70 to 14.07; 44 qualified, all within 100 | 3.45 to 14.30; 45 qualified, all within 100 |
+| Charge diagnostic, worse side (fC) | 23.40 to 31.28 | 20.50 to 28.35 |
+| Residue diagnostic, 29 to 55 ns (µV) | 2.70 to 14.07 | 3.45 to 14.30 |
 | Average power with the 20 µA reference (µW) | 27.73 to 38.81 | 26.86 to 36.18 |
 | Noise σ, white part (mV) | 0.265 ± 0.017, no value, 0.352 ± 0.016 | 0.362 ± 0.017, 0.320 ± 0.024, 0.457 ± 0.023 |
-| Offset σ (mV), 200 draws | 2.80, 2.80, 2.81 | 2.82, 2.82, 2.90 |
-| Offset, bounds L to U of \|mean\| + 3σ (mV) | 8.15 to 9.15, 8.19 to 9.19, 8.20 to 9.20 | 8.10 to 9.01, 8.08 to 8.98, 8.31 to 9.20 |
 
-- **Noise is the cost.** σ rose by 0.10 mV at tt/27 °C/1.20 V and at
+- **Noise rose.** σ rose by 0.10 mV at tt/27 °C/1.20 V and at
   ff/125 °C/1.32 V, about four standard errors of the difference. The step
   that restores the tail current carries it: +0.09 and +0.07 mV, 2.5 and
   2.7 standard errors. The other two steps moved σ by 1.6 standard errors
@@ -134,14 +132,17 @@ ss/−40 °C/1.08 V and ff/125 °C/1.32 V, listed in that order.
 - **The cold slow point now has a noise value.** On the DR-0005 netlist 21
   of 800 grading trials had not resolved when the bench read the output.
   Here none is unresolved.
-- **Kickback charge fell at every point**, by 2.5 to 3.7 fC. It still
-  exceeds 25 fC at 17 of 45 points: eight of the nine ff points, six fs
-  points, tt/125 °C at 1.20 and 1.32 V and sf/125 °C/1.32 V.
-- **Power did not rise.** It fell by 0.9 to 2.6 µW at every point.
-- **No offset change is resolved.** σ differs from DR-0005 by 0.02 to
-  0.08 mV against a standard error of 0.14 mV. At the three points U is
-  9.0 to 9.2 mV, under the 15 mV limit, and L is 8.1 to 8.3 mV, over the
-  8 mV stretch value.
+- **Neither kickback row has a grid verdict.** The archived measurements
+  lack the required pre-edge outputs, crossings, pin inputs at the edge
+  and 60 ns endpoints. The corrected ff/125 °C/1.32 V probe measured
+  28.35 fC on a fresh driven decision. Both floating outputs were already
+  high and the inputs missed their tolerance, so row 10 has no value there.
+- **Power fell** by 0.9 to 2.6 µW at every point.
+- **Offset remains open.** The 200-draw runs used a 6 ns period with 2.9 ns
+  high. Sixteen first crossings came after the clock had fallen fully.
+  The [30 ns pilot](../../sim/latchgeom/campaigns/20270102-resize/steps.md#corrected-30-ns-pilot)
+  uses four draws per point and cannot establish a change in spread.
+  A new 200-draw comparison is needed.
 
 Three points are not a grade of row 4 or row 5, which ask for 45. The SAR
 ADC profile's noise row R1 (0.42 mV) has its own conditions and was not

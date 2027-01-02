@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -161,8 +162,8 @@ def output_high(value: float | None) -> bool:
     return value is not None and value >= 0.9
 
 
-def gate_kickback(data: dict) -> list[str]:
-    """Mask invalid measurements in the working copy and list failed outputs."""
+def screen_outputs(data: dict) -> list[str]:
+    """Reproduce the sibling's final-output screen for diagnostic comparisons only."""
     failed = []
     for k, m in data.items():
         for name, gates in KICKBACK_GATES.items():
@@ -170,6 +171,46 @@ def gate_kickback(data: dict) -> list[str]:
                 if not output_high(m.get(gate)):
                     failed.append(f"{k} {gate}")
                     m[name] = None
+    return failed
+
+
+def kickback_issues(m: dict) -> dict[int, list[str]]:
+    """Waveform evidence required by each row. The bench has no temporary drive."""
+    issues = {9: [], 10: []}
+
+    def check(row, name, valid):
+        value = m.get(name)
+        if value is None or not math.isfinite(value):
+            issues[row].append(f"missing {name}")
+        elif not valid(value):
+            issues[row].append(f"failed {name}")
+
+    for row, branch in ((9, "1k"), (10, "float_small"), (10, "float_big")):
+        prefix = f"dout_{branch}_"
+        check(row, prefix + "pre", lambda v: v <= 0.1)
+        check(row, prefix + "edge", lambda v: v <= 0.1)
+        check(row, prefix + "rise", lambda t: 30e-9 < t <= 45e-9)
+        check(row, prefix + "60", lambda v: v >= 0.9)
+    check(10, "bd30", lambda v: 0.00098 <= v <= 0.00102)
+    check(10, "cd30", lambda v: 0.098 <= v <= 0.102)
+    check(9, "qkick_fc", math.isfinite)
+    for name in ("bd0", "cd0", "bd60", "cd60", "kick_sigdep_uv"):
+        check(10, name, math.isfinite)
+    return issues
+
+
+def gate_kickback(data: dict) -> list[str]:
+    """Apply the two gates independently. Never use the legacy 55 ns residue."""
+    failed = []
+    for point, m in data.items():
+        issues = kickback_issues(m)
+        for row, reasons in issues.items():
+            if reasons:
+                failed.append(f"{point} row {row}: " + ", ".join(reasons))
+        if issues[9]:
+            m["qkick_fc"] = None
+        if issues[10]:
+            m["kick_sigdep_uv"] = None
     return failed
 
 
@@ -274,8 +315,12 @@ def main(argv: list[str]) -> int:
     control_mirror_bad = decision_levels(data["regeneration_reversed"], first_low=False)
     control_ok = (not control_mirror_bad and len(control_as_main) == 135
                   and env["regeneration_reversed"]["failed"] == 45)
-    kick_gates = gate_kickback(data["kickback"])
-    gate_kickback(data["kickback_halfstep"])
+    # Preserve the sibling comparison on its historical output screen. Only
+    # independently qualified observations may enter the spec grades below.
+    kick = {k: m.copy() for k, m in data["kickback"].items()}
+    kick_gates = gate_kickback(kick)
+    screen_outputs(data["kickback"])
+    screen_outputs(data["kickback_halfstep"])
 
     rows, table = [], {}
     for name, label, unit, run in QUANTITIES:
@@ -290,7 +335,7 @@ def main(argv: list[str]) -> int:
                        "max_abs_diff_at": diff_at, "points_above_tolerance": above,
                        "here": span(here, name), "sibling": span(sib, name)}
 
-    regen, kick = data["regeneration"], data["kickback"]
+    regen = data["regeneration"]
     for row, run_data, name, target, stretch in [
         ("Decision time at 50 mV <= 1.5 ns (stretch 0.8)", regen, "td_od50_ns", 1.5, 0.8),
         ("Decision time at 0.1 mV <= 2.0 ns", regen, "td_od01_ns", 2.0, None),
@@ -381,14 +426,10 @@ def main(argv: list[str]) -> int:
     for r in rows:
         out.append(f"| {r['row']} | {fmt(r['min'])} | {fmt(r['max'])} | "
                    f"`{r['max_at']}` | {r['target']} | {r['stretch']} |")
-    out += ["", ("The kickback strobe starts at 30 ns. For each floating input "
-            "(1 mV and 100 mV), the bench subtracts the differential voltage "
-            "at 29 ns from that at 55 ns. The residue is the absolute difference "
-            "between those two displacements."), "",
-            ("Both floating-input outputs must reach at least 0.9 VDD at 55 ns "
-            "for a valid residue. The 1 kΩ charge measurement requires only its "
-            "own output to meet that gate. Invalid points are excluded from "
-            "the range and both pass counts."), ""]
+    out += ["", "Rows 9 and 10 require low outputs at 29 and 30 ns, a fresh rise by "
+            "45 ns and a high output at 60 ns. Row 10 also requires both applied inputs "
+            "within 2% at 30 ns and displacements from 29 to 60 ns. The sibling "
+            "comparisons below are diagnostics screened only by final output.", ""]
     for r in rows:
         if r["invalid_points"]:
             points = ", ".join(f"`{k}`" for k in r["invalid_points"])
@@ -445,7 +486,7 @@ def main(argv: list[str]) -> int:
             + (". Treat a pass at such a point as sensitive to the starting "
                "conditions when assessing margin." if bracketed else "."),
             ("- The probe samples a finite set of starting voltages. " if probed else "- ")
-            + f"The largest valid charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
+            + f"The largest diagnostic charge on the campaign grid is at `{table['qkick_fc']['here']['max_at']}`.",
             "- Kickback bench output gates failed at "
             + (", ".join(f"`{g}`" for g in kick_gates) or "no point")
             + (". `tail_probe.json` shows the gates at each starting voltage. " if probed else ". ")

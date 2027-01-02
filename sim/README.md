@@ -110,9 +110,12 @@ and returns nonzero for unresolved differences. The sibling reference has `ng=1`
 no junction geometry, so on the per-finger DUT the differences include the
 cost of drawing the core.
 
-The charge grade requires the 1 kΩ output to reach 0.9 VDD at 55 ns. The
-residue grade requires both floating-input outputs to reach that level.
-The comparison excludes invalid readings from the ranges and pass counts.
+Rows 9 and 10 qualify independently. For each required output, the new
+requests check low at 29 and 30 ns, a rising crossing after 30 ns through
+45 ns and high at 60 ns. Row 10 also requires the floating inputs within
+2% at 30 ns and measures displacement from 29 to 60 ns. A missing crossing
+has no value. The old 55 ns screen is retained for diagnostic comparisons
+with the sibling. It cannot qualify either row.
 
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
@@ -386,7 +389,7 @@ python3 sim/latchgeom/record.py "$G/comparison.envelope.json" sim/build/grid-tab
 for rows 6 to 8, then lists every point and every flip without a value.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
-decision time, τ, kickback charge, residue, peak excursion and power at each
+decision time, τ, kickback diagnostics (charge, residue, peak excursion) and power at each
 of the 45 points. It names each netlist from the campaign's own decks and
 reports the second campaign's reversed-polarity control and half-timestep
 repeats. With `--noise` it also
@@ -426,14 +429,23 @@ B=sim/latchgeom/campaigns/<id>/netlists/step-<leg>.dut.json
 python3 sim/kltsim/topology.py calibrate --dut $B ...   # as in topology-comparison/README.md
 ```
 
-`offset.py` is the row-4 bench: a 0.25 mV staircase from −20 to +20 mV on
-the differential input, one decision per level, on the whole latch with
-the mismatch sections. Each draw's offset is the midpoint of the two levels
-around its single transition. A draw with no transition, or with more than
-one, has no value and is counted. Seed 20260916 and 200 draws per point
-follow the row's test condition. `_off` repeats eight draws with `mm_ok=0`
-on every card and must show zero spread. `_ser` adds 0.5 mV in series with
-one input at tt and must move every draw by that amount.
+`offset.py` clocks the whole latch at a 30 ns period with 100 ps edges
+and 10 ns high. The staircase runs from −20 to +20 mV in 0.5 mV steps.
+At each level it checks both outputs 100 ps before the falling ramp.
+Only complementary levels at or beyond 10% and 90% count. The midpoint
+requires exactly one low-to-high transition and no missing readings.
+The batch requests use seed 20260916 and 200 draws per point. The
+`_off` control repeats eight draws with mismatch disabled. The `_ser`
+control at tt must shift each of 50 paired draws by −0.5 mV.
+
+The short diagnostic in `20270102-resize/offset-30ns` uses four draws,
+two mismatch-off repeats and four series pairs. To rebuild its requests,
+use `offset.py build <fresh-directory> --pilot` and run each request with
+`klt sim <name>.request.json --backend local --report-out <name>.envelope.json`
+after sourcing `sim/env.sh`. Pass `--pilot` to `offset.py reduce` for
+these results. Keep the 200-draw campaign on the fleet. The pilot cannot
+produce row 4 bounds. The original 6 ns runs are retained for an audit of
+late crossings only.
 
 ```sh
 python3 sim/latchgeom/offset.py reduce sim/latchgeom/campaigns/<id> sim/build/offset.md
@@ -443,7 +455,9 @@ python3 sim/latchgeom/stepcost.py sim/latchgeom/campaigns/<id> \
 ```
 
 `stepcost.py` tabulates every step: timing, kickback, power, noise and
-offset, each tied to its deck and netlist by hash.
+offset. Each statistical result must match its deck and the expected
+sizing step, including the controls. The reducer rejects missing corner
+probes, repeated indices and incomplete sample sets.
 
 **Do not submit more than two or three requests at once.** Every launch in
 flight reserves 32 vCPU of the shared 1024 vCPU budget until its instance

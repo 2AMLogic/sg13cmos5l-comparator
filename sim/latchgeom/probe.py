@@ -18,11 +18,11 @@ sys.path.insert(0, str(REPO))
 from kltsim import build
 
 from design import geometry as geo
-from latchgeom import timing
+from latchgeom import steps, timing
 
 
 def variants():
-    card = next(geo.parse(s) for s in geo.GROUPED.read_text().splitlines() if s.startswith("XMSW "))
+    card = next(geo.parse(s) for s in steps.REFERENCE.read_text().splitlines() if s.startswith("XMSW "))
     j = geo.strip(4, 40, "s")
     yield "strip", geo.finger_cards(card, 4, "s")
     for suffix, area in (("", j.ad), ("_small", j.ad / 100)):

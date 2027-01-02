@@ -1,5 +1,5 @@
 {
-  "_comment": "Measurements and limits of sg13g2-comparator campaign 20261009-d73a9ac, kickback.request.json (limits equal this repo's draft Target bounds and validity gates).",
+  "_comment": "The clock starts rising at 30 ns. There is no temporary drive. Compare rows 9 and 10 only after independent waveform qualification in compare.py.",
   "options": {
     "timeout_s": 900
   },
@@ -93,8 +93,8 @@
       "unit": "V"
     },
     {
-      "name": "bd1",
-      "spice": ".meas tran bd1 find v(bd) at=55n",
+      "name": "bd60",
+      "spice": ".meas tran bd60 find v(bd) at=60n",
       "unit": "V"
     },
     {
@@ -103,13 +103,13 @@
       "unit": "V"
     },
     {
-      "name": "cd1",
-      "spice": ".meas tran cd1 find v(cd) at=55n",
+      "name": "cd60",
+      "spice": ".meas tran cd60 find v(cd) at=60n",
       "unit": "V"
     },
     {
       "name": "kick_sigdep_uv",
-      "spice": ".meas tran kick_sigdep_uv param='abs((cd1-cd0)-(bd1-bd0))*1e6'",
+      "spice": ".meas tran kick_sigdep_uv param='abs((cd60-cd0)-(bd60-bd0))*1e6'",
       "unit": "uV",
       "limits": {
         "max": 100.0
@@ -121,13 +121,13 @@
       "unit": "V"
     },
     {
-      "name": "bc1",
-      "spice": ".meas tran bc1 find v(bc) at=55n",
+      "name": "bc60",
+      "spice": ".meas tran bc60 find v(bc) at=60n",
       "unit": "V"
     },
     {
       "name": "kick_cm_uv",
-      "spice": ".meas tran kick_cm_uv param='(bc1-bc0)*1e6'",
+      "spice": ".meas tran kick_cm_uv param='(bc60-bc0)*1e6'",
       "unit": "uV"
     },
     {
@@ -153,6 +153,79 @@
       "limits": {
         "min": 0.9
       }
+    },
+    {
+      "name": "bd30",
+      "spice": ".meas tran bd30 find v(bd) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "cd30",
+      "spice": ".meas tran cd30 find v(cd) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "dout_1k_pre",
+      "spice": ".meas tran dout_1k_pre find v(dan) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_1k_edge",
+      "spice": ".meas tran dout_1k_edge find v(dan) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_1k_rise",
+      "spice": ".meas tran dout_1k_rise when v(dan)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_float_small_pre",
+      "spice": ".meas tran dout_float_small_pre find v(dbn) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_edge",
+      "spice": ".meas tran dout_float_small_edge find v(dbn) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_rise",
+      "spice": ".meas tran dout_float_small_rise when v(dbn)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_float_big_pre",
+      "spice": ".meas tran dout_float_big_pre find v(dcn) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_edge",
+      "spice": ".meas tran dout_float_big_edge find v(dcn) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_rise",
+      "spice": ".meas tran dout_float_big_rise when v(dcn)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_1k_60",
+      "spice": ".meas tran dout_1k_60 find v(dan) at=60n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_60",
+      "spice": ".meas tran dout_float_small_60 find v(dbn) at=60n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_60",
+      "spice": ".meas tran dout_float_big_60 find v(dcn) at=60n",
+      "unit": "V/V"
     }
   ]
 }

@@ -136,8 +136,9 @@ def kickbacks(out: Path, legs):
 
 
 def ranking(out: Path):
-    """One probe at a time on the actual per-finger DUT."""
-    binding = dut.load()
+    """One probe at a time on the original DR-0005 per-finger DUT."""
+    text = ratios(steps.REFERENCE.read_text())["bound"]
+    binding = replace(steps.binding_for("dr0005", text), dut_id=steps.DR0005_ID)
     body = build.body_for("rank_nodes", "regeneration", False, binding)
     probes = [f"Cprobe_{n} {n} 0 {{c_{n}}}" for n in NODES]
     params = [f".param c_{n}=0" for n in NODES]
