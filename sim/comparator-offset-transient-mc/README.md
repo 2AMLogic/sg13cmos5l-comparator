@@ -363,8 +363,16 @@ of `main.ff`, whose 600-draw jobs still could.
 
 The fleet admitted one `main.fs` job (its second, 900 draws) and the last
 `main.ff` job at about 02:40, while the cancels were being recorded. The
-`main.fs` job's cancel was already in flight and ended it after a few
-minutes of running; no draw of it is used. Nothing of these three parts had
+`main.fs` job's cancel was already in flight. No draw of that job is used.
+
+*Corrected at 02:44:* the first version of this note said the cancel ended
+that job. It did not. The fleet recorded `klt-sim-6c88ae3b255cbbc581d3482dc80a`
+as cancelled and then failed ten times to terminate its instance
+(`i-05de352ced5a37a85`: "terminate them by hand"). The instance kept running
+the job. This session cannot terminate instances; the job stops by itself
+when it finishes or at the fleet's 3,600 s limit. It is reported to the
+fleet's operator in issue #6. Its draws stay unused here: `main.fs` is to be
+run again as a whole. Nothing of these three parts had
 returned, and no main draw had been reduced or looked at, when this was
 decided. Their committed requests are unchanged and can be submitted again.
 
