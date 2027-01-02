@@ -104,7 +104,13 @@ def _declared_subckts(text: str) -> dict[str, tuple[str, ...]]:
 
 
 def load(path: str | Path | None = None) -> Dut:
-    """Load ``sim/dut.json`` and validate the netlist it binds."""
+    """Load ``sim/dut.json`` and validate the netlist it binds.
+
+    A binding that is not the bound design (a candidate under
+    ``sim/candidates/``) may carry ``"contract": ["comparator_dut"]`` to say
+    that it defines only those contract subcircuits. ``sim/dut.json`` itself
+    must define all of them.
+    """
     config_path = Path(path) if path is not None else DUT_CONFIG
     if not config_path.is_file():
         raise DutError(f"no DUT binding at {config_path}; see sim/dut/README.md")
@@ -132,7 +138,18 @@ def load(path: str | Path | None = None) -> Dut:
     data = netlist.read_bytes()
     text = data.decode()
     declared = _declared_subckts(text)
-    for name, pins in REQUIRED_SUBCKTS.items():
+    contract = config.get("contract")
+    if contract is None or config_path.resolve() == DUT_CONFIG.resolve():
+        required = REQUIRED_SUBCKTS
+    else:
+        unknown = sorted(set(contract) - set(REQUIRED_SUBCKTS))
+        if unknown or "comparator_dut" not in contract:
+            raise DutError(
+                f"{config_path}: contract must name comparator_dut and only "
+                f"contract subcircuits; unknown: {unknown}"
+            )
+        required = {name: REQUIRED_SUBCKTS[name] for name in contract}
+    for name, pins in required.items():
         if name not in declared:
             raise DutError(
                 f"{netlist}: DUT netlist must define `.subckt {name} "

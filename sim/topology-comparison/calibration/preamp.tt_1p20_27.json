@@ -1,0 +1,169 @@
+{
+ "dut_id": "candidate-preamp-issue5",
+ "dut_netlist_sha256": "60a8f48073d65a1444b07229ff008a64d53724506c725732b35d7aa4b1bf2576",
+ "process": "mos_tt",
+ "temperature_c": 27.0,
+ "supply_v": 1.2,
+ "overdrive_mv": 1.0,
+ "decision_nodes": [
+  "x0.x1.ln",
+  "x0.x1.lp"
+ ],
+ "t_clock_half_s": 3.05425612e-09,
+ "t_decided_100mv_s": 3.66352942e-09,
+ "window_s": 6.092733000000001e-10,
+ "t_reset_s": 2.9e-09,
+ "definition": "g = |gm| + |gds|; evaluate: time-weighted mean from the clock crossing half supply to the decision nodes differing by 100 mV; reset and always: value 0.1 ns before the clock ramp",
+ "devices": {
+  "xmb": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0005363047443673969,
+   "g_reset_s": 0.0003697713028
+  },
+  "xmpt": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0005231000294014779,
+   "g_reset_s": 0.0003708444429
+  },
+  "xmp1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0003730829002135116,
+   "g_reset_s": 0.00025781850016
+  },
+  "xmp2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00036805980004485904,
+   "g_reset_s": 0.00025320956892
+  },
+  "xmpl1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 9.966086700753471e-05,
+   "g_reset_s": 0.00010946225678
+  },
+  "xmpl2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 9.97778269854759e-05,
+   "g_reset_s": 0.00010955580597
+  },
+  "x1.xmt": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0030313060752994573,
+   "g_reset_s": 0.0022309788497907003
+  },
+  "x1.xmsw": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.031397754945537065,
+   "g_reset_s": 1.2242137069e-07
+  },
+  "x1.xm1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0012660214421118148,
+   "g_reset_s": 8.245302982e-08
+  },
+  "x1.xm2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0012394119308532844,
+   "g_reset_s": 7.662063062e-08
+  },
+  "x1.xm3": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.00023861112396658484,
+   "g_reset_s": 1.29317314648e-11
+  },
+  "x1.xm4": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0001907061473960745,
+   "g_reset_s": 1.2931772872700001e-11
+  },
+  "x1.xm5": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.0724254691207034e-05,
+   "g_reset_s": 1.2018366837799999e-09
+  },
+  "x1.xm6": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 2.6558236472645514e-05,
+   "g_reset_s": 1.2018366837799999e-09
+  },
+  "x1.xm7": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.0981079459542655e-05,
+   "g_reset_s": 0.002968443780510347
+  },
+  "x1.xm8": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.0980847265265596e-05,
+   "g_reset_s": 0.0029684437805100813
+  },
+  "x1.xm9": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 4.684902092859918e-06,
+   "g_reset_s": 0.00150680557134397
+  },
+  "x1.xm10": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 4.685274989181498e-06,
+   "g_reset_s": 0.00150680561895326
+  },
+  "x1.xmiap": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 4.3662228528606564e-05,
+   "g_reset_s": 3.0507467530000003e-09
+  },
+  "x1.xmian": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0017456479191521326,
+   "g_reset_s": 0.002219868543697057
+  },
+  "x1.xmibp": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 1.993303131443007e-05,
+   "g_reset_s": 3.050746763e-09
+  },
+  "x1.xmibn": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0018149928781449744,
+   "g_reset_s": 0.002219868551720238
+  },
+  "x1.xmnap1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.0019928493324539312,
+   "g_reset_s": 0.001994993555823601
+  },
+  "x1.xmnap2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.0019951844920875436,
+   "g_reset_s": 0.0019949932506568343
+  },
+  "x1.xmnan1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 1.257298568256294e-09,
+   "g_reset_s": 1.1960660865e-09
+  },
+  "x1.xmnan2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 1.1964025906214278e-09,
+   "g_reset_s": 1.1960665875e-09
+  },
+  "x1.xmnbp1": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 0.0019960261490586987,
+   "g_reset_s": 0.0019949935735576766
+  },
+  "x1.xmnbp2": {
+   "model": "sg13_lv_pmos",
+   "g_evaluate_s": 3.943060566572518e-09,
+   "g_reset_s": 3.950337093e-09
+  },
+  "x1.xmnbn1": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 3.2906583192086617e-10,
+   "g_reset_s": 3.330281495803e-10
+  },
+  "x1.xmnbn2": {
+   "model": "sg13_lv_nmos",
+   "g_evaluate_s": 0.0022201006866713682,
+   "g_reset_s": 0.0022198680644795426
+  }
+ }
+}

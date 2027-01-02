@@ -3,10 +3,10 @@
 Benches contain no comparator netlist. [`sim/dut.json`](../dut.json) binds
 one, and `sim/harness/dut.py` loads and checks it.
 
-Bound today: [`design/comparator.spice`](../../design/comparator.spice),
-generated from `design/comparator*.sch` by `design/netlist.py`,
-`provenance: schematic` (ported from `sg13g2-comparator`, see
-[DR-0002](../../spec/decision-records/0002-reuse-sg13g2-latch.md)).
+The bound schematic is [`design/comparator.fingers.spice`](../../design/comparator.fingers.spice).
+`design/netlist.py` generates it from the [ported schematic](../../spec/decision-records/0002-reuse-sg13g2-latch.md)
+and the [drawn geometry](../../spec/decision-records/0005-finger-and-junction-netlist.md).
+Each core gate uses one card, as in the extraction.
 
 ## Interface contract
 
@@ -30,9 +30,18 @@ or `.end`; the bench that includes it owns those.
 `comparator_dut_analog` is **not** this design's front end; see
 [`design/README.md`](../../design/README.md).
 
+## Candidate bindings
+
+`sim/candidates/*.dut.json` bind the circuits of the topology comparison
+(issue #5, DR-0004). A candidate declares `"contract": ["comparator_dut"]`: it
+defines that subcircuit only. `sim/dut.json` cannot narrow the contract.
+`baseline.dut.json` binds the latch as that study ran it, before DR-0005
+(`sim/topology-comparison/netlists/`), with the full contract. None of the
+three is the bound design.
+
 ## Which benches use it
 
-`sim/kltsim/` (decision time, tau, power, kickback, and the offset Monte
-Carlo of `sim/comparator-offset-transient-mc/`). `python3 -m harness.cli`
-(the smoke bench) does not include a DUT. The sibling's noise runner is not
-ported yet.
+`sim/kltsim/` (decision time, tau, power, kickback, kickback into the SAR ADC
+array source, the transient-noise bench of `sim/topology-comparison/`, and the
+offset Monte Carlo of `sim/comparator-offset-transient-mc/`).
+`python3 -m harness.cli` (the smoke bench) does not include a DUT.

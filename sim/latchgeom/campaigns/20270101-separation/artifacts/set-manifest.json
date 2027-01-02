@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "index": 0,
+      "request": "separate_baseline.request.json",
+      "dir": "artifacts/separate_baseline",
+      "status": "error",
+      "job_id": "klt-sim-6d519342c43318de091aa205cf8d",
+      "job_ids": [
+        "klt-sim-6d519342c43318de091aa205cf8d"
+      ],
+      "attempts": 1,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 1,
+      "request": "separate_fingers.request.json",
+      "dir": "artifacts/separate_fingers",
+      "status": "error",
+      "job_id": "klt-sim-45dc553aad40fed8d65928827bdd",
+      "job_ids": [
+        "klt-sim-45dc553aad40fed8d65928827bdd"
+      ],
+      "attempts": 1
+    },
+    {
+      "index": 2,
+      "request": "separate_junctions.request.json",
+      "dir": "artifacts/separate_junctions",
+      "status": "error",
+      "job_id": "klt-sim-cea99a1453c95b9284f5e40cb951",
+      "job_ids": [
+        "klt-sim-cea99a1453c95b9284f5e40cb951"
+      ],
+      "attempts": 1,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 3,
+      "request": "separate_both.request.json",
+      "dir": "artifacts/separate_both",
+      "status": "fail",
+      "job_id": "klt-sim-295934e919b8584b5785861c94dc",
+      "job_ids": [
+        "klt-sim-295934e919b8584b5785861c94dc"
+      ],
+      "attempts": 1
+    },
+    {
+      "index": 4,
+      "request": "rank_nodes.request.json",
+      "dir": "artifacts/rank_nodes",
+      "status": "error",
+      "job_id": "klt-sim-1bdae42325306027474d506e6735",
+      "job_ids": [
+        "klt-sim-1bdae42325306027474d506e6735"
+      ],
+      "attempts": 1,
+      "error_code": "not_launched"
+    }
+  ]
+}

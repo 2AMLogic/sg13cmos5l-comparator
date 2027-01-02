@@ -1,0 +1,4 @@
+# per-corner decks and logs; the envelopes hold every value
+campaigns/*/artifacts/*/*/
+# the completed-run file repeats every corner of the envelope (9 MB)
+campaigns/*/artifacts/*/batch-complete.json

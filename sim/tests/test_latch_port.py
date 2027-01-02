@@ -1,27 +1,47 @@
 """The ported latch netlist against the pinned source. No PDK needed."""
 
+import contextlib
+import hashlib
+import io
 import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
+sys.path.insert(0, str(REPO))
 
-from harness import dut  # noqa: E402
-from kltsim import build, compare  # noqa: E402
+from harness import dut
+from kltsim import build, compare
+
+from design import geometry as geo
+from layout.core import stitch
 
 PORTED = REPO / "design" / "comparator.spice"
 SOURCE = REPO / "design" / "reference" / "sg13g2-comparator-d0e54c9.spice"
 
 
+GEOMETRY = ("mm_ok=", "as=", "ad=", "ps=", "pd=")
+
+
 def cards(path: Path) -> dict[str, list[str]]:
-    """Subcircuit -> header + device cards, without the symbol-added mm_ok."""
+    """Subcircuit -> header + device cards, without the symbol-added mm_ok,
+    the drawn junction sizes and the finger count (issue #4: the twelve core
+    cards now carry drawn geometry; test_core_geometry_matches_plan checks it)."""
     out: dict[str, list[str]] = {}
     name = None
     for raw in path.read_text().splitlines():
-        line = " ".join(t for t in raw.split() if not t.startswith("mm_ok="))
+        card = geo.parse(raw)
+        core = name == "comparator" and card and card.in_core
+        ignored = GEOMETRY if core else ("mm_ok=",)
+        line = " ".join(t for t in raw.split() if not t.startswith(ignored))
+        if core:
+            line = re.sub(r"\bng=\d+", "ng=1", line)
         if line.lower().startswith(".subckt"):
             name = line.split()[1]
             out[name] = [line]
@@ -41,10 +61,55 @@ class LatchPortTest(unittest.TestCase):
         ])
         self.assertEqual(ported, source)
 
+    def test_core_geometry_matches_plan(self):
+        """Every core card carries design/geometry.py's fingers and junctions,
+        and the xschem source carries the same finger count (DR-0002)."""
+        plan = geo.drawn_values(PORTED.read_text())
+        self.assertEqual(sorted(plan), sorted(geo.FINGERS))
+        for line in PORTED.read_text().splitlines():
+            card = geo.parse(line)
+            if card is None or not card.in_core:
+                continue
+            ng, junction = plan[card.name.removeprefix("X")]
+            self.assertEqual(card.ng, ng)
+            self.assertEqual(geo.render(card, ng, junction), line)
+        sch = (REPO / "design" / "comparator.sch").read_text()
+        for name, ng in geo.FINGERS.items():
+            self.assertRegex(sch, rf"name={name} model=\S+ w=\S+ l=\S+ ng={ng} m=1 ")
+
+    def test_plan_matches_extracted_core(self):
+        """Check actual cards as well as counts. Totals alone missed the timing gap."""
+        text = dut.load().netlist_bytes.decode()
+        self.assertEqual(text, geo.expand(PORTED.read_text(), geo.FINGERS, geo.ENDS))
+        extracted = (REPO / "layout/core/core.devonly.spice").read_text().splitlines()[1:]
+        self.assertEqual(stitch.compare_fingers(text, extracted), [])
+        # Move area between two fingers while preserving the total.
+        changed = extracted.copy()
+        changed[0] = changed[0].replace("as=5p", "as=4p")
+        changed[2] = changed[2].replace("as=2.5p", "as=3.5p")
+        self.assertTrue(stitch.compare_fingers(text, changed))
+        report = json.loads((REPO / "layout/core/extracted_check.json").read_text())
+        self.assertEqual(report["mismatches"], [])
+        self.assertEqual(report["dut_sha256"], dut.load().netlist_sha256)
+        self.assertEqual({k: d["fingers"] for k, d in report["devices"].items()}, geo.FINGERS)
+
+    def test_reference_width_and_input_sharing(self):
+        exported = PORTED.read_text().splitlines()
+        cards = {c.name: c for s in exported if (c := geo.parse(s))}
+        ref, mt = cards["XMB"], cards["XMT"]
+        self.assertEqual((ref.ng, mt.ng), (1, 4))
+        self.assertEqual((mt.w / mt.ng, mt.l), (ref.w, ref.l))
+        for key in ("M1", "M2"):
+            card = cards["X" + key]
+            junction = geo.strip(card.ng, card.w * 1e6, geo.ENDS[key])
+            self.assertEqual(card.s, "tail")
+            self.assertLess(junction.ad, junction.as_)
+            self.assertLess(junction.pd, junction.ps)
+
     def test_schematics_use_only_cmos5l_device_symbols(self):
         symbols = set()
         for path in (REPO / "design").glob("*.sch"):
-            symbols |= set(re.findall(r"^C \{([^}]*)\}", path.read_text(), re.M))
+            symbols |= set(re.findall(r"^C \{([^}]*)\}", path.read_text(), re.MULTILINE))
         pdk = {s for s in symbols if "/" in s and not s.startswith("devices/")}
         self.assertEqual(pdk, {"sg13cmos5l_pr/sg13_lv_nmos.sym",
                                "sg13cmos5l_pr/sg13_lv_pmos.sym"})
@@ -103,6 +168,152 @@ class LatchPortTest(unittest.TestCase):
         self.assertEqual(bracketed[0]["probe_max"], 5.0)
         self.assertIsNone(bracketed[0]["max_tail_ic_v"])
         self.assertEqual(unbracketed, ["qkick_fc b", "qkick_fc c", "tau_ps a"])
+
+
+class CampaignIdentityTest(unittest.TestCase):
+    """The record names the DUT in the simulated decks, whatever is bound today."""
+
+    OLD = compare.VERIF / "campaigns" / "20261229-010234-6a87be4"
+    OLD_DUT = "c1975a0bd32551c61ac7b7a188366dc3729d7f20a51e52fb7eef817c273b6b4a"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.verif = Path(tmp.name)
+        self.campaign = self.verif / "campaigns" / "scratch"
+        self.campaign.mkdir(parents=True)
+        for path in self.OLD.iterdir():
+            if path.is_file() and path.name != "comparison.json":
+                shutil.copy(path, self.campaign)
+
+    def rebuild(self, runs=compare.RUNS):
+        """Bind the archived numbers to decks of today's DUT. A reporter fixture,
+        not a result for that DUT."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            build.main([str(self.campaign / "fresh")])
+        for run in runs:
+            shutil.copy(self.campaign / "fresh" / f"{run}.body.spice", self.campaign)
+            self.rehash(run)
+
+    def rehash(self, run):
+        path = self.campaign / f"{run}.envelope.json"
+        envelope = json.loads(path.read_text())
+        deck = (self.campaign / f"{run}.body.spice").read_bytes()
+        envelope["environment"]["netlist_sha256"] = hashlib.sha256(deck).hexdigest()
+        path.write_text(json.dumps(envelope))
+
+    def report(self, expected_code=0):
+        with mock.patch.object(compare, "VERIF", self.verif), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(compare.main([str(self.campaign)]), expected_code)
+        return ((self.verif / "records/scratch.md").read_text(),
+                json.loads((self.campaign / "comparison.json").read_text()))
+
+    def kickback_sha256(self):
+        return hashlib.sha256((self.campaign / "kickback.body.spice").read_bytes()).hexdigest()
+
+    def refuse(self, reason):
+        with mock.patch.object(compare, "VERIF", self.verif), \
+                self.assertRaisesRegex(SystemExit, reason):
+            compare.main([str(self.campaign)])
+        self.assertFalse((self.verif / "records").exists())
+        self.assertFalse((self.campaign / "comparison.json").exists())
+
+    def test_old_campaign_keeps_its_own_dut_and_grades(self):
+        record, result = self.report(expected_code=1)
+        self.assertEqual(result["dut_netlist_sha256"], self.OLD_DUT)
+        self.assertIn(f"DUT `comparator-sg13g2-d0e54c9-port` netlist sha256 `{self.OLD_DUT}`", record)
+        self.assertIn("12 cards for 12 core devices, `ng=1`, no junction geometry", record)
+        committed = json.loads((self.OLD / "comparison.json").read_text())
+        self.assertEqual(result["grades"], committed["grades"])
+        self.assertEqual(result["comparison"], committed["comparison"])
+        self.assertIn("Tail probe excluded", record)
+        self.assertEqual(result["tail_probe_bracketed_differences"], [])
+
+    def test_unidentified_archived_probe_cannot_clear_fresh_differences(self):
+        self.rebuild()
+        record, result = self.report(expected_code=1)
+        self.assertIsNone(result["tail_probe_deck_sha256"])
+        self.assertEqual(result["tail_probe_bracketed_differences"], [])
+        self.assertEqual(result["unbracketed_differences"], [
+            "qkick_fc ss/-40/1.08", "qkick_fc ss/-40/1.20", "qkick_fc ss/-40/1.32",
+            "qkick_fc sf/-40/1.20", "qkick_fc sf/-40/1.32",
+        ])
+        self.assertIn("Tail probe excluded", record)
+        self.assertNotIn("consistent with sensitivity", record)
+        self.assertNotIn("sensitive to the starting conditions", record)
+
+    def test_fresh_campaign_reports_the_bound_fingers(self):
+        self.rebuild()
+        # Synthetic probe spanning the sibling charge at each point.
+        deck = self.kickback_sha256()
+        sibling = compare.sibling_values(json.loads(compare.REFERENCE.read_text()))
+        points = [{"deck_sha256": deck, "point": k, "qkick_fc": m["qkick_fc"] + delta,
+                   "dout_1k_end": 1, "tail_ic_v": v}
+                  for k, m in sibling.items() for delta, v in ((-1, None), (1, 0.6))]
+        (self.campaign / "tail_probe.json").write_text(json.dumps(points))
+        record, result = self.report()
+        self.assertEqual(result["tail_probe_deck_sha256"], deck)
+        self.assertEqual(len(result["tail_probe_bracketed_differences"]), 5)
+        self.assertEqual(result["unbracketed_differences"], [])
+        bound = dut.load()
+        self.assertEqual(result["dut_netlist_sha256"], bound.netlist_sha256)
+        self.assertIn(f"DUT `{bound.dut_id}` netlist sha256 `{bound.netlist_sha256}`", record)
+        self.assertIn("40 cards for 12 core devices, `ng=1`, drawn junction geometry", record)
+        self.assertNotIn("no junction geometry", record)
+
+    def test_grouped_geometry_is_described(self):
+        self.assertEqual(compare.describe_core(PORTED.read_text()),
+                         "12 cards for 12 core devices, `ng=2/4`, drawn junction geometry")
+
+    def test_deck_that_was_not_simulated_is_refused(self):
+        with (self.campaign / "kickback.body.spice").open("a") as f:
+            f.write("* edited\n")
+        self.refuse("kickback: the envelope ran deck")
+
+    def test_mixed_duts_are_refused(self):
+        self.rebuild(["kickback"])
+        self.refuse("kickback: different DUT")
+
+    def test_mixed_parameters_are_refused(self):
+        path = self.campaign / "kickback.body.spice"
+        path.write_text(path.read_text().replace("dut_ib=2e-05", "dut_ib=1e-05"))
+        self.rehash("kickback")
+        self.refuse("kickback: different DUT or parameters")
+
+    def test_mislabelled_netlist_is_refused(self):
+        path = self.campaign / "regeneration.body.spice"
+        path.write_text(path.read_text().replace(self.OLD_DUT, dut.load().netlist_sha256))
+        self.rehash("regeneration")
+        self.refuse("does not contain the DUT netlist it names")
+
+    def test_swapped_run_is_refused(self):
+        shutil.copy(self.campaign / "kickback_halfstep.body.spice", self.campaign / "kickback.body.spice")
+        self.rehash("kickback")
+        self.refuse("kickback: the deck does not name this run")
+
+    def test_identified_probe_reproduces_the_old_record(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        deck = self.kickback_sha256()
+        path.write_text(json.dumps([{**p, "deck_sha256": deck} for p in points]))
+        record, _ = self.report()
+        self.assertIn(f"Tail probe deck: `{deck}`", record)
+        committed = (compare.VERIF / "records" / f"{self.OLD.name}.md").read_text()
+        self.assertEqual(record.partition("| Run |")[2], committed.partition("| Run |")[2])
+
+    def test_tail_probe_of_another_deck_is_refused(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        path.write_text(json.dumps([{**p, "deck_sha256": "0" * 64} for p in points]))
+        self.refuse("tail_probe.json was measured on a different kickback deck")
+
+    def test_partly_identified_probe_is_refused(self):
+        path = self.campaign / "tail_probe.json"
+        points = json.loads(path.read_text())
+        points[0]["deck_sha256"] = self.kickback_sha256()
+        path.write_text(json.dumps(points))
+        self.refuse("tail_probe.json contains partly identified readings")
 
 
 if __name__ == "__main__":

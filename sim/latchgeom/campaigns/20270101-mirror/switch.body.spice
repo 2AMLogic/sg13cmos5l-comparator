@@ -1,0 +1,41 @@
+* MSW control
+.options reltol=1e-5 abstol=1e-14 vntol=1e-9
+vsup vdd 0 1.2
+vsupa vdda 0 1.2
+Vstep step 0 pwl(0 0 4n 0 4.1n 1)
+Bclk clk 0 v='v(vdd)*v(step)'
+Btchk tcheck 0 v='temper'
+.subckt strip tail clk tmid vss
+XMSW_F1 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=5p ad=2.5p ps=21u pd=10.5u mm_ok=1
+XMSW_F2 tmid clk tail vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMSW_F3 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMSW_F4 tmid clk tail vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=5p ps=10.5u pd=21u mm_ok=1
+.ends
+Vstrip d_strip 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)
+Xstrip d_strip clk 0 0 strip
+.subckt group tail clk tmid vss
+XMSW tail clk tmid vss sg13_lv_nmos w=40u l=0.13u ng=4 m=1 as=15p ad=10p ps=63u pd=42u mm_ok=1
+.ends
+Vgroup d_group 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)
+Xgroup d_group clk 0 0 group
+.subckt equal tail clk tmid vss
+XSW0 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=2.5p ps=15.75u pd=10.5u mm_ok=1
+XSW1 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=2.5p ps=15.75u pd=10.5u mm_ok=1
+XSW2 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=2.5p ps=15.75u pd=10.5u mm_ok=1
+XSW3 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=2.5p ps=15.75u pd=10.5u mm_ok=1
+.ends
+Vequal d_equal 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)
+Xequal d_equal clk 0 0 equal
+.subckt group_small tail clk tmid vss
+XMSW tail clk tmid vss sg13_lv_nmos w=40u l=0.13u ng=4 m=1 as=15p ad=0.1p ps=63u pd=42u mm_ok=1
+.ends
+Vgroup_small d_group_small 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)
+Xgroup_small d_group_small clk 0 0 group_small
+.subckt equal_small tail clk tmid vss
+XSW0 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=0.025p ps=15.75u pd=10.5u mm_ok=1
+XSW1 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=0.025p ps=15.75u pd=10.5u mm_ok=1
+XSW2 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=0.025p ps=15.75u pd=10.5u mm_ok=1
+XSW3 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=3.75p ad=0.025p ps=15.75u pd=10.5u mm_ok=1
+.ends
+Vequal_small d_equal_small 0 pwl(0 0.35 1n 0.35 2n 0.45 3n 0.35 4n 0.4)
+Xequal_small d_equal_small clk 0 0 equal_small

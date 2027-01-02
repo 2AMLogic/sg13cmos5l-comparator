@@ -15,11 +15,16 @@ off the batch fleet.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from kltsim import build
 
 #: (process, temperature, supply) -> starting voltages; None = as the bench runs
 PROBES = {
@@ -51,11 +56,12 @@ def main(argv: list[str]) -> int:
                 name = f"{process}_{temp}_{supply:.2f}_{i}"
                 ic = "" if v is None else f".ic v(xa.x1.tail)={v}\n"
                 (Path(tmp) / f"{name}.body.spice").write_text(body + ic)
-                single = dict(
-                    request, netlist=f"{name}.body.spice", backend="local",
-                    corners={"process": [f"mos_{process}"],
-                             "supply_v": {"vsup": [supply]},
-                             "temperature_c": [temp]})
+                single = build.local_probe(request, {
+                    "process": [f"mos_{process}"],
+                    "supply_v": {"vsup": [supply]},
+                    "temperature_c": [temp],
+                })
+                single["netlist"] = f"{name}.body.spice"
                 (Path(tmp) / f"{name}.request.json").write_text(json.dumps(single))
                 # Exit status is nonzero whenever the kickback bound is missed.
                 subprocess.run(
@@ -72,6 +78,7 @@ def main(argv: list[str]) -> int:
                     "point": f"{process}/{temp}/{supply:.2f}", "tail_ic_v": v,
                     "qkick_fc": m["qkick_fc"],
                     **{g: m.get(g) for g in GATES},
+                    "deck_sha256": hashlib.sha256(body.encode()).hexdigest(),
                     "engine_version": envelope["environment"]["engine_version"],
                 })
                 print(points[-1])
