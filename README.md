@@ -132,7 +132,10 @@ The second campaign ran the finger-and-junction schematic under that answer
 definitions proposed in
 [DR-0007](spec/decision-records/0007-array-source-bench-note.md)). It is a
 schematic with mismatch off, at 270 points, against the converter's proposed
-limits. The repeat at half the time step changed no verdict.
+limits. The repeat at half the time step changed no verdict. Both campaigns
+ran before the resize of
+[DR-0009](spec/decision-records/0009-tail-branch-resize.md), so no profile
+row has been graded on the resized netlist.
 
 - **Peak pin disturbance (R5) misses.** 6.86 to 10.26 mV against 2.4 mV, at
   every point that has a verdict (268 and 270 of 270 for the two inputs).
