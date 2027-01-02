@@ -47,11 +47,15 @@ def tally(points: dict, keys: list[str], verdict, value) -> dict:
 
 
 def row_result(t: dict) -> str:
+    """One miss is a missed row, whatever the other points say. Without a
+    miss, a point with no verdict leaves the row without a result."""
+    if t["miss"]:
+        return (f"**MISSED at {t['miss']}/{t['n']}**"
+                + (f"; {t['no verdict']} without a verdict, {t['pass']} pass"
+                   if t["miss"] < t["n"] else ""))
     if t["no verdict"]:
         return (f"**no result: {t['no verdict']} without a verdict**, "
-                f"{t['miss']} miss, {t['pass']} pass")
-    if t["miss"]:
-        return f"**MISSED at {t['miss']}/{t['n']}**"
+                f"{t['pass']} pass")
     return f"met at the sampled values, {t['pass']}/{t['n']}"
 
 

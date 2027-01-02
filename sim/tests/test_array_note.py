@@ -549,6 +549,14 @@ class ControlTest(unittest.TestCase):
 
 
 class RecordTest(unittest.TestCase):
+    def test_a_row_with_a_miss_is_missed_and_one_without_needs_every_verdict(self):
+        row = lambda p, m, n: record.row_result(  # noqa: E731
+            {"pass": p, "miss": m, "no verdict": n, "n": p + m + n})
+        self.assertEqual(row(0, 270, 0), "**MISSED at 270/270**")
+        self.assertEqual(row(0, 268, 2), "**MISSED at 268/270**; 2 without a verdict, 0 pass")
+        self.assertEqual(row(268, 0, 2), "**no result: 2 without a verdict**, 268 pass")
+        self.assertEqual(row(270, 0, 0), "met at the sampled values, 270/270")
+
     def test_record_renders_from_graded_points(self):
         main = g.grade_run({KEY: good_unit()}, {}, {KEY: r9_unit(drift=0.01)}, {}, {})
         steps = g.step_check(main, main, {"r56": [KEY], "r9": [KEY]})
