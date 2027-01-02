@@ -583,5 +583,8 @@
       "unit": "A",
       "spice": ".meas tran act_74 rms v(nz_x0_x1_xmnbn2_r) from=0 to=4e-09"
     }
-  ]
+  ],
+  "batch": {
+    "launch_timeout_s": 3000
+  }
 }

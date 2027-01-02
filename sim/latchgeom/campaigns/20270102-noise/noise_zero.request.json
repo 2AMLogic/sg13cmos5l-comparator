@@ -208,5 +208,8 @@
       "spice": ".meas tran hit_m0_5 find v(h6) at=4e-09",
       "unit": "1"
     }
-  ]
+  ],
+  "batch": {
+    "launch_timeout_s": 3000
+  }
 }
