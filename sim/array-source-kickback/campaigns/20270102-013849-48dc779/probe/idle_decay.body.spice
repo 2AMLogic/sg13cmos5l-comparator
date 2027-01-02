@@ -1,0 +1,159 @@
+* probe -- R9 idle decay
+* DUT sim/dut.json id=comparator-sg13g2-d0e54c9-matched-mirror sha256=308c5aecdcd8fd9d567c9c4fbc836f4fb713aeb9fec5f3cb7bfe1f5d2e890e72
+
+.param dut_ib=2e-05
+.param dut_vcm=0.6
+
+* ============================================================================
+* sg13cmos5l-comparator -- DERIVED NETLIST.  DO NOT EDIT BY HAND.
+* ============================================================================
+*
+* Generated from the xschem sources in design/ by:
+*
+*     python3 design/netlist.py
+*
+* Source of record: design/comparator*.sch (ported from sg13g2-comparator, see
+* reuse.lock.json and spec/decision-records/0002-reuse-sg13g2-latch.md).
+* comparator_dut_analog is a loop-broken reduced sub-model, NOT the design's
+* front end -- read design/README.md before quoting anything measured on it.
+*
+* Interface contract: sim/dut/README.md. No .include / .lib / .temp /
+* .control / .end here: the bench that includes this file owns them.
+*
+* Core geometry from design/geometry.py and the schematic finger counts.
+* comparator.spice groups each strip for layout. Use comparator.fingers.spice
+* for simulation, with one ng=1 card per gate as in the extraction.
+* ============================================================================
+
+.subckt comparator vinp vinn clk vbias dout doutb vdd vss
+*.iopin vinp
+*.iopin vinn
+*.iopin clk
+*.iopin vbias
+*.iopin dout
+*.iopin doutb
+*.iopin vdd
+*.iopin vss
+XMT_F1 tmid vbias vss vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 as=5p ad=2.5p ps=21u pd=10.5u mm_ok=1
+XMT_F2 vss vbias tmid vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMT_F3 tmid vbias vss vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMT_F4 vss vbias tmid vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 as=2.5p ad=5p ps=10.5u pd=21u mm_ok=1
+XMSW_F1 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=5p ad=2.5p ps=21u pd=10.5u mm_ok=1
+XMSW_F2 tmid clk tail vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMSW_F3 tail clk tmid vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=2.5p ps=10.5u pd=10.5u mm_ok=1
+XMSW_F4 tmid clk tail vss sg13_lv_nmos w=10u l=0.13u ng=1 m=1 as=2.5p ad=5p ps=10.5u pd=21u mm_ok=1
+XM1_F1 np vinp tail vss sg13_lv_nmos w=6u l=0.34u ng=1 m=1 as=3p ad=1.5p ps=13u pd=6.5u mm_ok=1
+XM1_F2 tail vinp np vss sg13_lv_nmos w=6u l=0.34u ng=1 m=1 as=1.5p ad=3p ps=6.5u pd=13u mm_ok=1
+XM2_F1 nn vinn tail vss sg13_lv_nmos w=6u l=0.34u ng=1 m=1 as=3p ad=1.5p ps=13u pd=6.5u mm_ok=1
+XM2_F2 tail vinn nn vss sg13_lv_nmos w=6u l=0.34u ng=1 m=1 as=1.5p ad=3p ps=6.5u pd=13u mm_ok=1
+XM3_F1 ln lp np vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.375p ad=0.1875p ps=2.5u pd=1.25u mm_ok=1
+XM3_F2 np lp ln vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM3_F3 ln lp np vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM3_F4 np lp ln vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.375p ps=1.25u pd=2.5u mm_ok=1
+XM4_F1 lp ln nn vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.375p ad=0.1875p ps=2.5u pd=1.25u mm_ok=1
+XM4_F2 nn ln lp vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM4_F3 lp ln nn vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM4_F4 nn ln lp vss sg13_lv_nmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.375p ps=1.25u pd=2.5u mm_ok=1
+XM5_F1 ln lp vdd vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.375p ad=0.1875p ps=2.5u pd=1.25u mm_ok=1
+XM5_F2 vdd lp ln vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM5_F3 ln lp vdd vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM5_F4 vdd lp ln vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.375p ps=1.25u pd=2.5u mm_ok=1
+XM6_F1 lp ln vdd vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.375p ad=0.1875p ps=2.5u pd=1.25u mm_ok=1
+XM6_F2 vdd ln lp vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM6_F3 lp ln vdd vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.1875p ps=1.25u pd=1.25u mm_ok=1
+XM6_F4 vdd ln lp vdd sg13_lv_pmos w=0.75u l=0.13u ng=1 m=1 as=0.1875p ad=0.375p ps=1.25u pd=2.5u mm_ok=1
+XM7_F1 ln clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.75p ad=0.375p ps=4u pd=2u mm_ok=1
+XM7_F2 vdd clk ln vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.375p ps=2u pd=2u mm_ok=1
+XM7_F3 ln clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.375p ps=2u pd=2u mm_ok=1
+XM7_F4 vdd clk ln vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.75p ps=2u pd=4u mm_ok=1
+XM8_F1 lp clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.75p ad=0.375p ps=4u pd=2u mm_ok=1
+XM8_F2 vdd clk lp vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.375p ps=2u pd=2u mm_ok=1
+XM8_F3 lp clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.375p ps=2u pd=2u mm_ok=1
+XM8_F4 vdd clk lp vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.75p ps=2u pd=4u mm_ok=1
+XM9_F1 np clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.75p ad=0.375p ps=4u pd=2u mm_ok=1
+XM9_F2 vdd clk np vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.75p ps=2u pd=4u mm_ok=1
+XM10_F1 nn clk vdd vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.75p ad=0.375p ps=4u pd=2u mm_ok=1
+XM10_F2 vdd clk nn vdd sg13_lv_pmos w=1.5u l=0.13u ng=1 m=1 as=0.375p ad=0.75p ps=2u pd=4u mm_ok=1
+XMIAP lnb ln vdd vdd sg13_lv_pmos w=3u l=0.13u ng=1 m=1 mm_ok=1
+XMIAN lnb ln vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+XMIBP lpb lp vdd vdd sg13_lv_pmos w=3u l=0.13u ng=1 m=1 mm_ok=1
+XMIBN lpb lp vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+XMNAP1 na lnb vdd vdd sg13_lv_pmos w=4u l=0.13u ng=1 m=1 mm_ok=1
+XMNAP2 doutb dout na vdd sg13_lv_pmos w=4u l=0.13u ng=1 m=1 mm_ok=1
+XMNAN1 doutb lnb vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+XMNAN2 doutb dout vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+XMNBP1 nb lpb vdd vdd sg13_lv_pmos w=4u l=0.13u ng=1 m=1 mm_ok=1
+XMNBP2 dout doutb nb vdd sg13_lv_pmos w=4u l=0.13u ng=1 m=1 mm_ok=1
+XMNBN1 dout lpb vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+XMNBN2 dout doutb vss vss sg13_lv_nmos w=1.5u l=0.13u ng=1 m=1 mm_ok=1
+.ends
+
+.subckt comparator_dut_analog vinp vinn ibias aop aon vdd vss
+*.iopin vinp
+*.iopin vinn
+*.iopin ibias
+*.iopin aop
+*.iopin aon
+*.iopin vdd
+*.iopin vss
+XMBA ibias ibias vss vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 mm_ok=1
+XMTA tmid ibias vss vss sg13_lv_nmos w=40u l=0.5u ng=1 m=1 mm_ok=1
+XMSWA tail vdd tmid vss sg13_lv_nmos w=40u l=0.13u ng=1 m=1 mm_ok=1
+XM1A aon vinp tail vss sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1
+XM2A aop vinn tail vss sg13_lv_nmos w=12u l=0.34u ng=1 m=1 mm_ok=1
+XM5A aon aon vdd vdd sg13_lv_pmos w=3u l=0.13u ng=1 m=1 mm_ok=1
+XM6A aop aop vdd vdd sg13_lv_pmos w=3u l=0.13u ng=1 m=1 mm_ok=1
+.ends
+
+.subckt comparator_dut_latch inp inn clk dout doutb vdd vss
+*.iopin inp
+*.iopin inn
+*.iopin clk
+*.iopin dout
+*.iopin doutb
+*.iopin vdd
+*.iopin vss
+x1 inp inn clk vdd dout doutb vdd vss comparator
+.ends
+
+.subckt comparator_dut vinp vinn clk ibias dout doutb vdd vss
+*.iopin vinp
+*.iopin vinn
+*.iopin clk
+*.iopin ibias
+*.iopin dout
+*.iopin doutb
+*.iopin vdd
+*.iopin vss
+XMB ibias ibias vss vss sg13_lv_nmos w=10u l=0.5u ng=1 m=1 mm_ok=1
+x1 vinp vinn clk ibias dout doutb vdd vss comparator
+.ends
+
+
+.options reltol=1e-5 vntol=1e-9 abstol=1e-15 chgtol=1e-17
+.param cs=10.15p
+.param rs=200
+.param cout=10f
+.param d9=50m
+vsup vdd 0 dc 1.2
+vcm  cm  0 dc {dut_vcm}
+vclku  clku  0 pwl(0 0 3.125n 0 3.225n 1 6.25n 1 6.35n 0 9.375n 0 9.475n 1 12.5n 1 12.6n 0 15.625n 0 15.725n 1 18.75n 1 18.85n 0)
+Bclk   clk   0 v = 'v(clku)*v(vdd)'
+vwin9 win9 0 pwl(0 0 18.849n 0 18.85n 1)
+.subckt pinfix pin src q win
+vk  f pin dc 0
+Cs  f m {cs}
+Rs  m src {rs}
+Bq  0 q i = '-v(win)*i(vk)'
+Cq  q 0 1p
+Rq  q 0 1e12
+.ends
+Bscp  scp 0 v = 'v(cm)+{d9}'
+Bscn  scn 0 v = 'v(cm)-{d9}'
+Xfcp  cp scp qcp win9 pinfix
+Xfcn  cn scn qcn win9 pinfix
+ibc   vdd ibc_n dc {dut_ib}
+Xc    cp cn clk ibc_n doutc doutbc vdd 0 comparator_dut
+Coc   doutc 0 {cout}
+Cocb  doutbc 0 {cout}
+.ic v(cp)={dut_vcm+d9} v(cn)={dut_vcm-d9}

@@ -583,12 +583,18 @@ def campaign_dut(campaign: Path) -> ak.dut_mod.Dut:
         netlist_sha256=found["sha256"])
 
 
-def validate_request(run: str, request: dict) -> dict:
-    """Check the request against the builder and return the required worker stamp."""
-    control, tran = ak.RUNS[run]
-    expected = ak.request_for(run, control, tran)
+def validate_request(run: str, request: dict, bench=None) -> dict:
+    """Check the request against the builder and return the required worker stamp.
+
+    ``bench`` is the builder module of a later campaign (``array_note``). Its
+    requests always pin the worker, so nothing of the original shape applies."""
+    if bench is None:
+        control, tran = ak.RUNS[run]
+        expected = ak.request_for(run, control, tran)
+    else:
+        expected = bench.request_for(run)
     digest = expected["models"]["pdk_expect"]["stamp_sha256"]
-    if (request.get("options") or {}).get("require_pdk_match") is not True:
+    if bench is None and (request.get("options") or {}).get("require_pdk_match") is not True:
         # The original campaign predates both the explicit worker pin and
         # the R9 settling probes. Replay that exact request shape only.
         del expected["models"]["pdk_expect"]
@@ -615,22 +621,26 @@ def before_renumbering(deck: str) -> str:
     ).replace("(DR-0006)", "(DR-0004)")
 
 
-def provenance(campaign: Path, run: str, envelope: dict) -> dict:
+def provenance(campaign: Path, run: str, envelope: dict, bench=None) -> dict:
     env = envelope.get("environment", {})
-    control, _ = ak.RUNS[run]
     body = (campaign / f"{run}.body.spice").read_bytes()
     body_hash = hashlib.sha256(body).hexdigest()
     if body_hash != env.get("netlist_sha256"):
         raise SystemExit(f"{run}: netlist does not match the envelope")
     # The graded run's deck names the DUT, so its half-step and control decks
     # must be built from the same one.
-    expected = ak.body_for(run, control, campaign_dut(campaign))
-    if body not in (expected.encode(), before_renumbering(expected).encode()):
+    if bench is None:
+        control, _ = ak.RUNS[run]
+        expected = ak.body_for(run, control, campaign_dut(campaign))
+        allowed = (expected.encode(), before_renumbering(expected).encode())
+    else:
+        allowed = (bench.body_for(run, campaign_dut(campaign)).encode(),)
+    if body not in allowed:
         raise SystemExit(f"{run}: netlist does not match the bench and the graded DUT")
 
     raw_request = (campaign / f"{run}.request.json").read_bytes()
     request = json.loads(raw_request)
-    required_pdk = validate_request(run, request)
+    required_pdk = validate_request(run, request, bench)
     if request_identity(request) != env.get("request_identity"):
         raise SystemExit(f"{run}: request identity does not match the envelope")
 

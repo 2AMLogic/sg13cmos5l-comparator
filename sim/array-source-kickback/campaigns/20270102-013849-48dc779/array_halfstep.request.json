@@ -1,0 +1,2749 @@
+{
+  "engine": "ngspice",
+  "netlist": "array_halfstep.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "process": [
+      "mos_tt",
+      "mos_ff",
+      "mos_ss",
+      "mos_sf",
+      "mos_fs"
+    ],
+    "supply_v": {
+      "vsup": [
+        1.08,
+        1.2,
+        1.32
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ],
+    "params": {
+      "cs": [
+        1.015e-11,
+        1.015e-11,
+        1.015e-11,
+        1.2e-11,
+        1.2e-11,
+        1.2e-11
+      ],
+      "dut_vcm": [
+        0.5,
+        0.6,
+        0.7,
+        0.5,
+        0.6,
+        0.7
+      ]
+    }
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "2p 19.9n 0 2p"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "vcm_meas",
+      "spice": ".meas tran vcm_meas find v(cm) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "cs_pf",
+      "spice": ".meas tran cs_pf find v(cspf) at=1n",
+      "unit": "pF"
+    },
+    {
+      "name": "vh0",
+      "spice": ".meas tran vh0 find v(vh0) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "vh1",
+      "spice": ".meas tran vh1 find v(vh1) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "cal_hold_max",
+      "spice": ".meas tran cal_hold_max max v(cal) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_prog",
+      "spice": ".meas tran a0_prog find v(p_a0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_prog_max",
+      "spice": ".meas tran a0_prog_max max v(p_a0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_prog_min",
+      "spice": ".meas tran a0_prog_min min v(p_a0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_prog_pre",
+      "spice": ".meas tran a0_prog_pre find v(p_a0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_trimp_max",
+      "spice": ".meas tran a0_trimp_max max v(r_a0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_trimp_min",
+      "spice": ".meas tran a0_trimp_min min v(r_a0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_trimn_max",
+      "spice": ".meas tran a0_trimn_max max v(r_a0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_trimn_min",
+      "spice": ".meas tran a0_trimn_min min v(r_a0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_err_pre",
+      "spice": ".meas tran a0_err_pre find v(e_a0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_err_t0",
+      "spice": ".meas tran a0_err_t0 find v(e_a0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_err_cap",
+      "spice": ".meas tran a0_err_cap find v(e_a0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_yp_s1",
+      "spice": ".meas tran a0_yp_s1 find v(yp_a0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_yp_pre",
+      "spice": ".meas tran a0_yp_pre find v(yp_a0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_yp_m1",
+      "spice": ".meas tran a0_yp_m1 find v(yp_a0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_yp_t0",
+      "spice": ".meas tran a0_yp_t0 find v(yp_a0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_ym_t0",
+      "spice": ".meas tran a0_ym_t0 find v(ym_a0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_yp_end",
+      "spice": ".meas tran a0_yp_end find v(yp_a0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_ym_end",
+      "spice": ".meas tran a0_ym_end find v(ym_a0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a0_td",
+      "spice": ".meas tran a0_td trig v(clkn) val=0.5 rise=3 targ v(yp_a0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "a0_tdb",
+      "spice": ".meas tran a0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_a0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "a0_lp_fresh",
+      "spice": ".meas tran a0_lp_fresh find v(x_a0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_lp_pre",
+      "spice": ".meas tran a0_lp_pre find v(x_a0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_ln_fresh",
+      "spice": ".meas tran a0_ln_fresh find v(x_a0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_ln_pre",
+      "spice": ".meas tran a0_ln_pre find v(x_a0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_prog",
+      "spice": ".meas tran b0_prog find v(p_b0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_prog_max",
+      "spice": ".meas tran b0_prog_max max v(p_b0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_prog_min",
+      "spice": ".meas tran b0_prog_min min v(p_b0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_prog_pre",
+      "spice": ".meas tran b0_prog_pre find v(p_b0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_trimp_max",
+      "spice": ".meas tran b0_trimp_max max v(r_b0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_trimp_min",
+      "spice": ".meas tran b0_trimp_min min v(r_b0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_trimn_max",
+      "spice": ".meas tran b0_trimn_max max v(r_b0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_trimn_min",
+      "spice": ".meas tran b0_trimn_min min v(r_b0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_err_pre",
+      "spice": ".meas tran b0_err_pre find v(e_b0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_err_t0",
+      "spice": ".meas tran b0_err_t0 find v(e_b0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_err_cap",
+      "spice": ".meas tran b0_err_cap find v(e_b0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_yp_s1",
+      "spice": ".meas tran b0_yp_s1 find v(yp_b0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_yp_pre",
+      "spice": ".meas tran b0_yp_pre find v(yp_b0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_yp_m1",
+      "spice": ".meas tran b0_yp_m1 find v(yp_b0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_yp_t0",
+      "spice": ".meas tran b0_yp_t0 find v(yp_b0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_ym_t0",
+      "spice": ".meas tran b0_ym_t0 find v(ym_b0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_yp_end",
+      "spice": ".meas tran b0_yp_end find v(yp_b0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_ym_end",
+      "spice": ".meas tran b0_ym_end find v(ym_b0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b0_td",
+      "spice": ".meas tran b0_td trig v(clkn) val=0.5 rise=3 targ v(yp_b0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "b0_tdb",
+      "spice": ".meas tran b0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_b0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "b0_lp_fresh",
+      "spice": ".meas tran b0_lp_fresh find v(x_b0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_lp_pre",
+      "spice": ".meas tran b0_lp_pre find v(x_b0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_ln_fresh",
+      "spice": ".meas tran b0_ln_fresh find v(x_b0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_ln_pre",
+      "spice": ".meas tran b0_ln_pre find v(x_b0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_prog",
+      "spice": ".meas tran a1_prog find v(p_a1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_prog_max",
+      "spice": ".meas tran a1_prog_max max v(p_a1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_prog_min",
+      "spice": ".meas tran a1_prog_min min v(p_a1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_prog_pre",
+      "spice": ".meas tran a1_prog_pre find v(p_a1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_trimp_max",
+      "spice": ".meas tran a1_trimp_max max v(r_a1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_trimp_min",
+      "spice": ".meas tran a1_trimp_min min v(r_a1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_trimn_max",
+      "spice": ".meas tran a1_trimn_max max v(r_a1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_trimn_min",
+      "spice": ".meas tran a1_trimn_min min v(r_a1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_err_pre",
+      "spice": ".meas tran a1_err_pre find v(e_a1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_err_t0",
+      "spice": ".meas tran a1_err_t0 find v(e_a1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_err_cap",
+      "spice": ".meas tran a1_err_cap find v(e_a1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_yp_s1",
+      "spice": ".meas tran a1_yp_s1 find v(yp_a1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_yp_pre",
+      "spice": ".meas tran a1_yp_pre find v(yp_a1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_yp_m1",
+      "spice": ".meas tran a1_yp_m1 find v(yp_a1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_yp_t0",
+      "spice": ".meas tran a1_yp_t0 find v(yp_a1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_ym_t0",
+      "spice": ".meas tran a1_ym_t0 find v(ym_a1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_yp_end",
+      "spice": ".meas tran a1_yp_end find v(yp_a1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_ym_end",
+      "spice": ".meas tran a1_ym_end find v(ym_a1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "a1_td",
+      "spice": ".meas tran a1_td trig v(clkn) val=0.5 rise=3 targ v(yp_a1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "a1_tdb",
+      "spice": ".meas tran a1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_a1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "a1_lp_fresh",
+      "spice": ".meas tran a1_lp_fresh find v(x_a1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_lp_pre",
+      "spice": ".meas tran a1_lp_pre find v(x_a1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_ln_fresh",
+      "spice": ".meas tran a1_ln_fresh find v(x_a1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_ln_pre",
+      "spice": ".meas tran a1_ln_pre find v(x_a1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_prog",
+      "spice": ".meas tran b1_prog find v(p_b1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_prog_max",
+      "spice": ".meas tran b1_prog_max max v(p_b1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_prog_min",
+      "spice": ".meas tran b1_prog_min min v(p_b1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_prog_pre",
+      "spice": ".meas tran b1_prog_pre find v(p_b1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_trimp_max",
+      "spice": ".meas tran b1_trimp_max max v(r_b1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_trimp_min",
+      "spice": ".meas tran b1_trimp_min min v(r_b1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_trimn_max",
+      "spice": ".meas tran b1_trimn_max max v(r_b1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_trimn_min",
+      "spice": ".meas tran b1_trimn_min min v(r_b1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_err_pre",
+      "spice": ".meas tran b1_err_pre find v(e_b1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_err_t0",
+      "spice": ".meas tran b1_err_t0 find v(e_b1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_err_cap",
+      "spice": ".meas tran b1_err_cap find v(e_b1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_yp_s1",
+      "spice": ".meas tran b1_yp_s1 find v(yp_b1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_yp_pre",
+      "spice": ".meas tran b1_yp_pre find v(yp_b1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_yp_m1",
+      "spice": ".meas tran b1_yp_m1 find v(yp_b1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_yp_t0",
+      "spice": ".meas tran b1_yp_t0 find v(yp_b1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_ym_t0",
+      "spice": ".meas tran b1_ym_t0 find v(ym_b1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_yp_end",
+      "spice": ".meas tran b1_yp_end find v(yp_b1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_ym_end",
+      "spice": ".meas tran b1_ym_end find v(ym_b1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "b1_td",
+      "spice": ".meas tran b1_td trig v(clkn) val=0.5 rise=3 targ v(yp_b1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "b1_tdb",
+      "spice": ".meas tran b1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_b1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "b1_lp_fresh",
+      "spice": ".meas tran b1_lp_fresh find v(x_b1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_lp_pre",
+      "spice": ".meas tran b1_lp_pre find v(x_b1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_ln_fresh",
+      "spice": ".meas tran b1_ln_fresh find v(x_b1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_ln_pre",
+      "spice": ".meas tran b1_ln_pre find v(x_b1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_prog",
+      "spice": ".meas tran nsp0_prog find v(p_nsp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_prog_max",
+      "spice": ".meas tran nsp0_prog_max max v(p_nsp0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_prog_min",
+      "spice": ".meas tran nsp0_prog_min min v(p_nsp0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_prog_pre",
+      "spice": ".meas tran nsp0_prog_pre find v(p_nsp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_trimp_max",
+      "spice": ".meas tran nsp0_trimp_max max v(r_nsp0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_trimp_min",
+      "spice": ".meas tran nsp0_trimp_min min v(r_nsp0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_trimn_max",
+      "spice": ".meas tran nsp0_trimn_max max v(r_nsp0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_trimn_min",
+      "spice": ".meas tran nsp0_trimn_min min v(r_nsp0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_err_pre",
+      "spice": ".meas tran nsp0_err_pre find v(e_nsp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_err_t0",
+      "spice": ".meas tran nsp0_err_t0 find v(e_nsp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_err_cap",
+      "spice": ".meas tran nsp0_err_cap find v(e_nsp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp0_yp_s1",
+      "spice": ".meas tran nsp0_yp_s1 find v(yp_nsp0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_yp_pre",
+      "spice": ".meas tran nsp0_yp_pre find v(yp_nsp0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_yp_m1",
+      "spice": ".meas tran nsp0_yp_m1 find v(yp_nsp0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_yp_t0",
+      "spice": ".meas tran nsp0_yp_t0 find v(yp_nsp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_ym_t0",
+      "spice": ".meas tran nsp0_ym_t0 find v(ym_nsp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_yp_end",
+      "spice": ".meas tran nsp0_yp_end find v(yp_nsp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_ym_end",
+      "spice": ".meas tran nsp0_ym_end find v(ym_nsp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp0_td",
+      "spice": ".meas tran nsp0_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nsp0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nsp0_tdb",
+      "spice": ".meas tran nsp0_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nsp0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp0_err_pre",
+      "spice": ".meas tran wsp0_err_pre find v(e_wsp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_err_t0",
+      "spice": ".meas tran wsp0_err_t0 find v(e_wsp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_err_cap",
+      "spice": ".meas tran wsp0_err_cap find v(e_wsp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_yp_s1",
+      "spice": ".meas tran wsp0_yp_s1 find v(yp_wsp0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_yp_pre",
+      "spice": ".meas tran wsp0_yp_pre find v(yp_wsp0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_yp_m1",
+      "spice": ".meas tran wsp0_yp_m1 find v(yp_wsp0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_yp_t0",
+      "spice": ".meas tran wsp0_yp_t0 find v(yp_wsp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_ym_t0",
+      "spice": ".meas tran wsp0_ym_t0 find v(ym_wsp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_yp_end",
+      "spice": ".meas tran wsp0_yp_end find v(yp_wsp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_ym_end",
+      "spice": ".meas tran wsp0_ym_end find v(ym_wsp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp0_td",
+      "spice": ".meas tran wsp0_td trig v(clkn) val=0.5 rise=3 targ v(yp_wsp0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp0_tdb",
+      "spice": ".meas tran wsp0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wsp0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp0_lp_fresh",
+      "spice": ".meas tran wsp0_lp_fresh find v(x_wsp0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_lp_pre",
+      "spice": ".meas tran wsp0_lp_pre find v(x_wsp0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_ln_fresh",
+      "spice": ".meas tran wsp0_ln_fresh find v(x_wsp0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_ln_pre",
+      "spice": ".meas tran wsp0_ln_pre find v(x_wsp0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_lp_end",
+      "spice": ".meas tran wsp0_lp_end find v(x_wsp0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp0_ln_end",
+      "spice": ".meas tran wsp0_ln_end find v(x_wsp0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_prog",
+      "spice": ".meas tran nsm0_prog find v(p_nsm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_prog_max",
+      "spice": ".meas tran nsm0_prog_max max v(p_nsm0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_prog_min",
+      "spice": ".meas tran nsm0_prog_min min v(p_nsm0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_prog_pre",
+      "spice": ".meas tran nsm0_prog_pre find v(p_nsm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_trimp_max",
+      "spice": ".meas tran nsm0_trimp_max max v(r_nsm0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_trimp_min",
+      "spice": ".meas tran nsm0_trimp_min min v(r_nsm0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_trimn_max",
+      "spice": ".meas tran nsm0_trimn_max max v(r_nsm0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_trimn_min",
+      "spice": ".meas tran nsm0_trimn_min min v(r_nsm0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_err_pre",
+      "spice": ".meas tran nsm0_err_pre find v(e_nsm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_err_t0",
+      "spice": ".meas tran nsm0_err_t0 find v(e_nsm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_err_cap",
+      "spice": ".meas tran nsm0_err_cap find v(e_nsm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm0_yp_s1",
+      "spice": ".meas tran nsm0_yp_s1 find v(yp_nsm0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_yp_pre",
+      "spice": ".meas tran nsm0_yp_pre find v(yp_nsm0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_yp_m1",
+      "spice": ".meas tran nsm0_yp_m1 find v(yp_nsm0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_yp_t0",
+      "spice": ".meas tran nsm0_yp_t0 find v(yp_nsm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_ym_t0",
+      "spice": ".meas tran nsm0_ym_t0 find v(ym_nsm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_yp_end",
+      "spice": ".meas tran nsm0_yp_end find v(yp_nsm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_ym_end",
+      "spice": ".meas tran nsm0_ym_end find v(ym_nsm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm0_td",
+      "spice": ".meas tran nsm0_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nsm0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nsm0_tdb",
+      "spice": ".meas tran nsm0_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nsm0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm0_err_pre",
+      "spice": ".meas tran wsm0_err_pre find v(e_wsm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_err_t0",
+      "spice": ".meas tran wsm0_err_t0 find v(e_wsm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_err_cap",
+      "spice": ".meas tran wsm0_err_cap find v(e_wsm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_yp_s1",
+      "spice": ".meas tran wsm0_yp_s1 find v(yp_wsm0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_yp_pre",
+      "spice": ".meas tran wsm0_yp_pre find v(yp_wsm0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_yp_m1",
+      "spice": ".meas tran wsm0_yp_m1 find v(yp_wsm0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_yp_t0",
+      "spice": ".meas tran wsm0_yp_t0 find v(yp_wsm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_ym_t0",
+      "spice": ".meas tran wsm0_ym_t0 find v(ym_wsm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_yp_end",
+      "spice": ".meas tran wsm0_yp_end find v(yp_wsm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_ym_end",
+      "spice": ".meas tran wsm0_ym_end find v(ym_wsm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm0_td",
+      "spice": ".meas tran wsm0_td trig v(clkn) val=0.5 rise=3 targ v(yp_wsm0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm0_tdb",
+      "spice": ".meas tran wsm0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wsm0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm0_lp_fresh",
+      "spice": ".meas tran wsm0_lp_fresh find v(x_wsm0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_lp_pre",
+      "spice": ".meas tran wsm0_lp_pre find v(x_wsm0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_ln_fresh",
+      "spice": ".meas tran wsm0_ln_fresh find v(x_wsm0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_ln_pre",
+      "spice": ".meas tran wsm0_ln_pre find v(x_wsm0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_lp_end",
+      "spice": ".meas tran wsm0_lp_end find v(x_wsm0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm0_ln_end",
+      "spice": ".meas tran wsm0_ln_end find v(x_wsm0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_prog",
+      "spice": ".meas tran nbp0_prog find v(p_nbp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_prog_max",
+      "spice": ".meas tran nbp0_prog_max max v(p_nbp0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_prog_min",
+      "spice": ".meas tran nbp0_prog_min min v(p_nbp0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_prog_pre",
+      "spice": ".meas tran nbp0_prog_pre find v(p_nbp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_trimp_max",
+      "spice": ".meas tran nbp0_trimp_max max v(r_nbp0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_trimp_min",
+      "spice": ".meas tran nbp0_trimp_min min v(r_nbp0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_trimn_max",
+      "spice": ".meas tran nbp0_trimn_max max v(r_nbp0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_trimn_min",
+      "spice": ".meas tran nbp0_trimn_min min v(r_nbp0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_err_pre",
+      "spice": ".meas tran nbp0_err_pre find v(e_nbp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_err_t0",
+      "spice": ".meas tran nbp0_err_t0 find v(e_nbp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_err_cap",
+      "spice": ".meas tran nbp0_err_cap find v(e_nbp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp0_yp_s1",
+      "spice": ".meas tran nbp0_yp_s1 find v(yp_nbp0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_yp_pre",
+      "spice": ".meas tran nbp0_yp_pre find v(yp_nbp0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_yp_m1",
+      "spice": ".meas tran nbp0_yp_m1 find v(yp_nbp0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_yp_t0",
+      "spice": ".meas tran nbp0_yp_t0 find v(yp_nbp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_ym_t0",
+      "spice": ".meas tran nbp0_ym_t0 find v(ym_nbp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_yp_end",
+      "spice": ".meas tran nbp0_yp_end find v(yp_nbp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_ym_end",
+      "spice": ".meas tran nbp0_ym_end find v(ym_nbp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp0_td",
+      "spice": ".meas tran nbp0_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nbp0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nbp0_tdb",
+      "spice": ".meas tran nbp0_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nbp0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp0_err_pre",
+      "spice": ".meas tran wbp0_err_pre find v(e_wbp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_err_t0",
+      "spice": ".meas tran wbp0_err_t0 find v(e_wbp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_err_cap",
+      "spice": ".meas tran wbp0_err_cap find v(e_wbp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_yp_s1",
+      "spice": ".meas tran wbp0_yp_s1 find v(yp_wbp0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_yp_pre",
+      "spice": ".meas tran wbp0_yp_pre find v(yp_wbp0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_yp_m1",
+      "spice": ".meas tran wbp0_yp_m1 find v(yp_wbp0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_yp_t0",
+      "spice": ".meas tran wbp0_yp_t0 find v(yp_wbp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_ym_t0",
+      "spice": ".meas tran wbp0_ym_t0 find v(ym_wbp0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_yp_end",
+      "spice": ".meas tran wbp0_yp_end find v(yp_wbp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_ym_end",
+      "spice": ".meas tran wbp0_ym_end find v(ym_wbp0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp0_td",
+      "spice": ".meas tran wbp0_td trig v(clkn) val=0.5 rise=3 targ v(yp_wbp0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp0_tdb",
+      "spice": ".meas tran wbp0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wbp0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp0_lp_fresh",
+      "spice": ".meas tran wbp0_lp_fresh find v(x_wbp0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_lp_pre",
+      "spice": ".meas tran wbp0_lp_pre find v(x_wbp0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_ln_fresh",
+      "spice": ".meas tran wbp0_ln_fresh find v(x_wbp0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_ln_pre",
+      "spice": ".meas tran wbp0_ln_pre find v(x_wbp0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_lp_end",
+      "spice": ".meas tran wbp0_lp_end find v(x_wbp0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp0_ln_end",
+      "spice": ".meas tran wbp0_ln_end find v(x_wbp0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_prog",
+      "spice": ".meas tran nbm0_prog find v(p_nbm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_prog_max",
+      "spice": ".meas tran nbm0_prog_max max v(p_nbm0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_prog_min",
+      "spice": ".meas tran nbm0_prog_min min v(p_nbm0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_prog_pre",
+      "spice": ".meas tran nbm0_prog_pre find v(p_nbm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_trimp_max",
+      "spice": ".meas tran nbm0_trimp_max max v(r_nbm0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_trimp_min",
+      "spice": ".meas tran nbm0_trimp_min min v(r_nbm0_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_trimn_max",
+      "spice": ".meas tran nbm0_trimn_max max v(r_nbm0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_trimn_min",
+      "spice": ".meas tran nbm0_trimn_min min v(r_nbm0_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_err_pre",
+      "spice": ".meas tran nbm0_err_pre find v(e_nbm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_err_t0",
+      "spice": ".meas tran nbm0_err_t0 find v(e_nbm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_err_cap",
+      "spice": ".meas tran nbm0_err_cap find v(e_nbm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm0_yp_s1",
+      "spice": ".meas tran nbm0_yp_s1 find v(yp_nbm0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_yp_pre",
+      "spice": ".meas tran nbm0_yp_pre find v(yp_nbm0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_yp_m1",
+      "spice": ".meas tran nbm0_yp_m1 find v(yp_nbm0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_yp_t0",
+      "spice": ".meas tran nbm0_yp_t0 find v(yp_nbm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_ym_t0",
+      "spice": ".meas tran nbm0_ym_t0 find v(ym_nbm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_yp_end",
+      "spice": ".meas tran nbm0_yp_end find v(yp_nbm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_ym_end",
+      "spice": ".meas tran nbm0_ym_end find v(ym_nbm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm0_td",
+      "spice": ".meas tran nbm0_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nbm0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nbm0_tdb",
+      "spice": ".meas tran nbm0_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nbm0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm0_err_pre",
+      "spice": ".meas tran wbm0_err_pre find v(e_wbm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_err_t0",
+      "spice": ".meas tran wbm0_err_t0 find v(e_wbm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_err_cap",
+      "spice": ".meas tran wbm0_err_cap find v(e_wbm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_yp_s1",
+      "spice": ".meas tran wbm0_yp_s1 find v(yp_wbm0) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_yp_pre",
+      "spice": ".meas tran wbm0_yp_pre find v(yp_wbm0) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_yp_m1",
+      "spice": ".meas tran wbm0_yp_m1 find v(yp_wbm0) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_yp_t0",
+      "spice": ".meas tran wbm0_yp_t0 find v(yp_wbm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_ym_t0",
+      "spice": ".meas tran wbm0_ym_t0 find v(ym_wbm0) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_yp_end",
+      "spice": ".meas tran wbm0_yp_end find v(yp_wbm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_ym_end",
+      "spice": ".meas tran wbm0_ym_end find v(ym_wbm0) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm0_td",
+      "spice": ".meas tran wbm0_td trig v(clkn) val=0.5 rise=3 targ v(yp_wbm0) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm0_tdb",
+      "spice": ".meas tran wbm0_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wbm0) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm0_lp_fresh",
+      "spice": ".meas tran wbm0_lp_fresh find v(x_wbm0.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_lp_pre",
+      "spice": ".meas tran wbm0_lp_pre find v(x_wbm0.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_ln_fresh",
+      "spice": ".meas tran wbm0_ln_fresh find v(x_wbm0.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_ln_pre",
+      "spice": ".meas tran wbm0_ln_pre find v(x_wbm0.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_lp_end",
+      "spice": ".meas tran wbm0_lp_end find v(x_wbm0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm0_ln_end",
+      "spice": ".meas tran wbm0_ln_end find v(x_wbm0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_prog",
+      "spice": ".meas tran nsp1_prog find v(p_nsp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_prog_max",
+      "spice": ".meas tran nsp1_prog_max max v(p_nsp1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_prog_min",
+      "spice": ".meas tran nsp1_prog_min min v(p_nsp1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_prog_pre",
+      "spice": ".meas tran nsp1_prog_pre find v(p_nsp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_trimp_max",
+      "spice": ".meas tran nsp1_trimp_max max v(r_nsp1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_trimp_min",
+      "spice": ".meas tran nsp1_trimp_min min v(r_nsp1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_trimn_max",
+      "spice": ".meas tran nsp1_trimn_max max v(r_nsp1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_trimn_min",
+      "spice": ".meas tran nsp1_trimn_min min v(r_nsp1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_err_pre",
+      "spice": ".meas tran nsp1_err_pre find v(e_nsp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_err_t0",
+      "spice": ".meas tran nsp1_err_t0 find v(e_nsp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_err_cap",
+      "spice": ".meas tran nsp1_err_cap find v(e_nsp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nsp1_yp_s1",
+      "spice": ".meas tran nsp1_yp_s1 find v(yp_nsp1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_yp_pre",
+      "spice": ".meas tran nsp1_yp_pre find v(yp_nsp1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_yp_m1",
+      "spice": ".meas tran nsp1_yp_m1 find v(yp_nsp1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_yp_t0",
+      "spice": ".meas tran nsp1_yp_t0 find v(yp_nsp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_ym_t0",
+      "spice": ".meas tran nsp1_ym_t0 find v(ym_nsp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_yp_end",
+      "spice": ".meas tran nsp1_yp_end find v(yp_nsp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_ym_end",
+      "spice": ".meas tran nsp1_ym_end find v(ym_nsp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsp1_td",
+      "spice": ".meas tran nsp1_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nsp1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nsp1_tdb",
+      "spice": ".meas tran nsp1_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nsp1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp1_err_pre",
+      "spice": ".meas tran wsp1_err_pre find v(e_wsp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_err_t0",
+      "spice": ".meas tran wsp1_err_t0 find v(e_wsp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_err_cap",
+      "spice": ".meas tran wsp1_err_cap find v(e_wsp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_yp_s1",
+      "spice": ".meas tran wsp1_yp_s1 find v(yp_wsp1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_yp_pre",
+      "spice": ".meas tran wsp1_yp_pre find v(yp_wsp1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_yp_m1",
+      "spice": ".meas tran wsp1_yp_m1 find v(yp_wsp1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_yp_t0",
+      "spice": ".meas tran wsp1_yp_t0 find v(yp_wsp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_ym_t0",
+      "spice": ".meas tran wsp1_ym_t0 find v(ym_wsp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_yp_end",
+      "spice": ".meas tran wsp1_yp_end find v(yp_wsp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_ym_end",
+      "spice": ".meas tran wsp1_ym_end find v(ym_wsp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsp1_td",
+      "spice": ".meas tran wsp1_td trig v(clkn) val=0.5 rise=3 targ v(yp_wsp1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp1_tdb",
+      "spice": ".meas tran wsp1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wsp1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsp1_lp_fresh",
+      "spice": ".meas tran wsp1_lp_fresh find v(x_wsp1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_lp_pre",
+      "spice": ".meas tran wsp1_lp_pre find v(x_wsp1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_ln_fresh",
+      "spice": ".meas tran wsp1_ln_fresh find v(x_wsp1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_ln_pre",
+      "spice": ".meas tran wsp1_ln_pre find v(x_wsp1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_lp_end",
+      "spice": ".meas tran wsp1_lp_end find v(x_wsp1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wsp1_ln_end",
+      "spice": ".meas tran wsp1_ln_end find v(x_wsp1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_prog",
+      "spice": ".meas tran nsm1_prog find v(p_nsm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_prog_max",
+      "spice": ".meas tran nsm1_prog_max max v(p_nsm1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_prog_min",
+      "spice": ".meas tran nsm1_prog_min min v(p_nsm1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_prog_pre",
+      "spice": ".meas tran nsm1_prog_pre find v(p_nsm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_trimp_max",
+      "spice": ".meas tran nsm1_trimp_max max v(r_nsm1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_trimp_min",
+      "spice": ".meas tran nsm1_trimp_min min v(r_nsm1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_trimn_max",
+      "spice": ".meas tran nsm1_trimn_max max v(r_nsm1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_trimn_min",
+      "spice": ".meas tran nsm1_trimn_min min v(r_nsm1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_err_pre",
+      "spice": ".meas tran nsm1_err_pre find v(e_nsm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_err_t0",
+      "spice": ".meas tran nsm1_err_t0 find v(e_nsm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_err_cap",
+      "spice": ".meas tran nsm1_err_cap find v(e_nsm1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nsm1_yp_s1",
+      "spice": ".meas tran nsm1_yp_s1 find v(yp_nsm1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_yp_pre",
+      "spice": ".meas tran nsm1_yp_pre find v(yp_nsm1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_yp_m1",
+      "spice": ".meas tran nsm1_yp_m1 find v(yp_nsm1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_yp_t0",
+      "spice": ".meas tran nsm1_yp_t0 find v(yp_nsm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_ym_t0",
+      "spice": ".meas tran nsm1_ym_t0 find v(ym_nsm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_yp_end",
+      "spice": ".meas tran nsm1_yp_end find v(yp_nsm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_ym_end",
+      "spice": ".meas tran nsm1_ym_end find v(ym_nsm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nsm1_td",
+      "spice": ".meas tran nsm1_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nsm1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nsm1_tdb",
+      "spice": ".meas tran nsm1_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nsm1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm1_err_pre",
+      "spice": ".meas tran wsm1_err_pre find v(e_wsm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_err_t0",
+      "spice": ".meas tran wsm1_err_t0 find v(e_wsm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_err_cap",
+      "spice": ".meas tran wsm1_err_cap find v(e_wsm1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_yp_s1",
+      "spice": ".meas tran wsm1_yp_s1 find v(yp_wsm1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_yp_pre",
+      "spice": ".meas tran wsm1_yp_pre find v(yp_wsm1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_yp_m1",
+      "spice": ".meas tran wsm1_yp_m1 find v(yp_wsm1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_yp_t0",
+      "spice": ".meas tran wsm1_yp_t0 find v(yp_wsm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_ym_t0",
+      "spice": ".meas tran wsm1_ym_t0 find v(ym_wsm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_yp_end",
+      "spice": ".meas tran wsm1_yp_end find v(yp_wsm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_ym_end",
+      "spice": ".meas tran wsm1_ym_end find v(ym_wsm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wsm1_td",
+      "spice": ".meas tran wsm1_td trig v(clkn) val=0.5 rise=3 targ v(yp_wsm1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm1_tdb",
+      "spice": ".meas tran wsm1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wsm1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wsm1_lp_fresh",
+      "spice": ".meas tran wsm1_lp_fresh find v(x_wsm1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_lp_pre",
+      "spice": ".meas tran wsm1_lp_pre find v(x_wsm1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_ln_fresh",
+      "spice": ".meas tran wsm1_ln_fresh find v(x_wsm1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_ln_pre",
+      "spice": ".meas tran wsm1_ln_pre find v(x_wsm1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_lp_end",
+      "spice": ".meas tran wsm1_lp_end find v(x_wsm1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wsm1_ln_end",
+      "spice": ".meas tran wsm1_ln_end find v(x_wsm1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_prog",
+      "spice": ".meas tran nbp1_prog find v(p_nbp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_prog_max",
+      "spice": ".meas tran nbp1_prog_max max v(p_nbp1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_prog_min",
+      "spice": ".meas tran nbp1_prog_min min v(p_nbp1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_prog_pre",
+      "spice": ".meas tran nbp1_prog_pre find v(p_nbp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_trimp_max",
+      "spice": ".meas tran nbp1_trimp_max max v(r_nbp1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_trimp_min",
+      "spice": ".meas tran nbp1_trimp_min min v(r_nbp1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_trimn_max",
+      "spice": ".meas tran nbp1_trimn_max max v(r_nbp1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_trimn_min",
+      "spice": ".meas tran nbp1_trimn_min min v(r_nbp1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_err_pre",
+      "spice": ".meas tran nbp1_err_pre find v(e_nbp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_err_t0",
+      "spice": ".meas tran nbp1_err_t0 find v(e_nbp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_err_cap",
+      "spice": ".meas tran nbp1_err_cap find v(e_nbp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nbp1_yp_s1",
+      "spice": ".meas tran nbp1_yp_s1 find v(yp_nbp1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_yp_pre",
+      "spice": ".meas tran nbp1_yp_pre find v(yp_nbp1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_yp_m1",
+      "spice": ".meas tran nbp1_yp_m1 find v(yp_nbp1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_yp_t0",
+      "spice": ".meas tran nbp1_yp_t0 find v(yp_nbp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_ym_t0",
+      "spice": ".meas tran nbp1_ym_t0 find v(ym_nbp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_yp_end",
+      "spice": ".meas tran nbp1_yp_end find v(yp_nbp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_ym_end",
+      "spice": ".meas tran nbp1_ym_end find v(ym_nbp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbp1_td",
+      "spice": ".meas tran nbp1_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nbp1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nbp1_tdb",
+      "spice": ".meas tran nbp1_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nbp1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp1_err_pre",
+      "spice": ".meas tran wbp1_err_pre find v(e_wbp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_err_t0",
+      "spice": ".meas tran wbp1_err_t0 find v(e_wbp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_err_cap",
+      "spice": ".meas tran wbp1_err_cap find v(e_wbp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_yp_s1",
+      "spice": ".meas tran wbp1_yp_s1 find v(yp_wbp1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_yp_pre",
+      "spice": ".meas tran wbp1_yp_pre find v(yp_wbp1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_yp_m1",
+      "spice": ".meas tran wbp1_yp_m1 find v(yp_wbp1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_yp_t0",
+      "spice": ".meas tran wbp1_yp_t0 find v(yp_wbp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_ym_t0",
+      "spice": ".meas tran wbp1_ym_t0 find v(ym_wbp1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_yp_end",
+      "spice": ".meas tran wbp1_yp_end find v(yp_wbp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_ym_end",
+      "spice": ".meas tran wbp1_ym_end find v(ym_wbp1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbp1_td",
+      "spice": ".meas tran wbp1_td trig v(clkn) val=0.5 rise=3 targ v(yp_wbp1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp1_tdb",
+      "spice": ".meas tran wbp1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wbp1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbp1_lp_fresh",
+      "spice": ".meas tran wbp1_lp_fresh find v(x_wbp1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_lp_pre",
+      "spice": ".meas tran wbp1_lp_pre find v(x_wbp1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_ln_fresh",
+      "spice": ".meas tran wbp1_ln_fresh find v(x_wbp1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_ln_pre",
+      "spice": ".meas tran wbp1_ln_pre find v(x_wbp1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_lp_end",
+      "spice": ".meas tran wbp1_lp_end find v(x_wbp1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wbp1_ln_end",
+      "spice": ".meas tran wbp1_ln_end find v(x_wbp1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_prog",
+      "spice": ".meas tran nbm1_prog find v(p_nbm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_prog_max",
+      "spice": ".meas tran nbm1_prog_max max v(p_nbm1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_prog_min",
+      "spice": ".meas tran nbm1_prog_min min v(p_nbm1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_prog_pre",
+      "spice": ".meas tran nbm1_prog_pre find v(p_nbm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_trimp_max",
+      "spice": ".meas tran nbm1_trimp_max max v(r_nbm1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_trimp_min",
+      "spice": ".meas tran nbm1_trimp_min min v(r_nbm1_p) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_trimn_max",
+      "spice": ".meas tran nbm1_trimn_max max v(r_nbm1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_trimn_min",
+      "spice": ".meas tran nbm1_trimn_min min v(r_nbm1_n) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_err_pre",
+      "spice": ".meas tran nbm1_err_pre find v(e_nbm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_err_t0",
+      "spice": ".meas tran nbm1_err_t0 find v(e_nbm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_err_cap",
+      "spice": ".meas tran nbm1_err_cap find v(e_nbm1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "nbm1_yp_s1",
+      "spice": ".meas tran nbm1_yp_s1 find v(yp_nbm1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_yp_pre",
+      "spice": ".meas tran nbm1_yp_pre find v(yp_nbm1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_yp_m1",
+      "spice": ".meas tran nbm1_yp_m1 find v(yp_nbm1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_yp_t0",
+      "spice": ".meas tran nbm1_yp_t0 find v(yp_nbm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_ym_t0",
+      "spice": ".meas tran nbm1_ym_t0 find v(ym_nbm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_yp_end",
+      "spice": ".meas tran nbm1_yp_end find v(yp_nbm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_ym_end",
+      "spice": ".meas tran nbm1_ym_end find v(ym_nbm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "nbm1_td",
+      "spice": ".meas tran nbm1_td trig v(clkbn) val=0.5 rise=2 targ v(yp_nbm1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "nbm1_tdb",
+      "spice": ".meas tran nbm1_tdb trig v(clkbn) val=0.5 rise=2 targ v(ym_nbm1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm1_err_pre",
+      "spice": ".meas tran wbm1_err_pre find v(e_wbm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_err_t0",
+      "spice": ".meas tran wbm1_err_t0 find v(e_wbm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_err_cap",
+      "spice": ".meas tran wbm1_err_cap find v(e_wbm1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_yp_s1",
+      "spice": ".meas tran wbm1_yp_s1 find v(yp_wbm1) at=6.245n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_yp_pre",
+      "spice": ".meas tran wbm1_yp_pre find v(yp_wbm1) at=12.495n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_yp_m1",
+      "spice": ".meas tran wbm1_yp_m1 find v(yp_wbm1) at=14.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_yp_t0",
+      "spice": ".meas tran wbm1_yp_t0 find v(yp_wbm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_ym_t0",
+      "spice": ".meas tran wbm1_ym_t0 find v(ym_wbm1) at=15.625n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_yp_end",
+      "spice": ".meas tran wbm1_yp_end find v(yp_wbm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_ym_end",
+      "spice": ".meas tran wbm1_ym_end find v(ym_wbm1) at=18.745n",
+      "unit": "V/V"
+    },
+    {
+      "name": "wbm1_td",
+      "spice": ".meas tran wbm1_td trig v(clkn) val=0.5 rise=3 targ v(yp_wbm1) val=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm1_tdb",
+      "spice": ".meas tran wbm1_tdb trig v(clkn) val=0.5 rise=3 targ v(ym_wbm1) val=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "wbm1_lp_fresh",
+      "spice": ".meas tran wbm1_lp_fresh find v(x_wbm1.x1.lp) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_lp_pre",
+      "spice": ".meas tran wbm1_lp_pre find v(x_wbm1.x1.lp) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_ln_fresh",
+      "spice": ".meas tran wbm1_ln_fresh find v(x_wbm1.x1.ln) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_ln_pre",
+      "spice": ".meas tran wbm1_ln_pre find v(x_wbm1.x1.ln) at=12.475n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_lp_end",
+      "spice": ".meas tran wbm1_lp_end find v(x_wbm1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "wbm1_ln_end",
+      "spice": ".meas tran wbm1_ln_end find v(x_wbm1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_setp_t0",
+      "spice": ".meas tran a0_setp_t0 find v(set_a0_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_ownp_t0",
+      "spice": ".meas tran a0_ownp_t0 find v(u_a0_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gdepp_max",
+      "spice": ".meas tran a0_gdepp_max max v(gu_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gdepp_min",
+      "spice": ".meas tran a0_gdepp_min min v(gu_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_udepp_max",
+      "spice": ".meas tran a0_udepp_max max v(u_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_udepp_min",
+      "spice": ".meas tran a0_udepp_min min v(u_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gqp_max",
+      "spice": ".meas tran a0_gqp_max max v(gq_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gqp_min",
+      "spice": ".meas tran a0_gqp_min min v(gq_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_uqp_max",
+      "spice": ".meas tran a0_uqp_max max v(q_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_uqp_min",
+      "spice": ".meas tran a0_uqp_min min v(q_a0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_rdepp_max",
+      "spice": ".meas tran a0_rdepp_max max v(u_a0_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_rdepp_min",
+      "spice": ".meas tran a0_rdepp_min min v(u_a0_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_setn_t0",
+      "spice": ".meas tran a0_setn_t0 find v(set_a0_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_ownn_t0",
+      "spice": ".meas tran a0_ownn_t0 find v(u_a0_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gdepn_max",
+      "spice": ".meas tran a0_gdepn_max max v(gu_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gdepn_min",
+      "spice": ".meas tran a0_gdepn_min min v(gu_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_udepn_max",
+      "spice": ".meas tran a0_udepn_max max v(u_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_udepn_min",
+      "spice": ".meas tran a0_udepn_min min v(u_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gqn_max",
+      "spice": ".meas tran a0_gqn_max max v(gq_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_gqn_min",
+      "spice": ".meas tran a0_gqn_min min v(gq_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_uqn_max",
+      "spice": ".meas tran a0_uqn_max max v(q_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_uqn_min",
+      "spice": ".meas tran a0_uqn_min min v(q_a0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_rdepn_max",
+      "spice": ".meas tran a0_rdepn_max max v(u_a0_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a0_rdepn_min",
+      "spice": ".meas tran a0_rdepn_min min v(u_a0_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_setp_t0",
+      "spice": ".meas tran b0_setp_t0 find v(set_b0_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_ownp_t0",
+      "spice": ".meas tran b0_ownp_t0 find v(u_b0_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gdepp_max",
+      "spice": ".meas tran b0_gdepp_max max v(gu_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gdepp_min",
+      "spice": ".meas tran b0_gdepp_min min v(gu_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_udepp_max",
+      "spice": ".meas tran b0_udepp_max max v(u_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_udepp_min",
+      "spice": ".meas tran b0_udepp_min min v(u_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gqp_max",
+      "spice": ".meas tran b0_gqp_max max v(gq_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gqp_min",
+      "spice": ".meas tran b0_gqp_min min v(gq_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_uqp_max",
+      "spice": ".meas tran b0_uqp_max max v(q_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_uqp_min",
+      "spice": ".meas tran b0_uqp_min min v(q_b0_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_rdepp_max",
+      "spice": ".meas tran b0_rdepp_max max v(u_b0_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_rdepp_min",
+      "spice": ".meas tran b0_rdepp_min min v(u_b0_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_setn_t0",
+      "spice": ".meas tran b0_setn_t0 find v(set_b0_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_ownn_t0",
+      "spice": ".meas tran b0_ownn_t0 find v(u_b0_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gdepn_max",
+      "spice": ".meas tran b0_gdepn_max max v(gu_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gdepn_min",
+      "spice": ".meas tran b0_gdepn_min min v(gu_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_udepn_max",
+      "spice": ".meas tran b0_udepn_max max v(u_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_udepn_min",
+      "spice": ".meas tran b0_udepn_min min v(u_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gqn_max",
+      "spice": ".meas tran b0_gqn_max max v(gq_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_gqn_min",
+      "spice": ".meas tran b0_gqn_min min v(gq_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_uqn_max",
+      "spice": ".meas tran b0_uqn_max max v(q_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_uqn_min",
+      "spice": ".meas tran b0_uqn_min min v(q_b0_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_rdepn_max",
+      "spice": ".meas tran b0_rdepn_max max v(u_b0_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b0_rdepn_min",
+      "spice": ".meas tran b0_rdepn_min min v(u_b0_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_setp_t0",
+      "spice": ".meas tran a1_setp_t0 find v(set_a1_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_ownp_t0",
+      "spice": ".meas tran a1_ownp_t0 find v(u_a1_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gdepp_max",
+      "spice": ".meas tran a1_gdepp_max max v(gu_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gdepp_min",
+      "spice": ".meas tran a1_gdepp_min min v(gu_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_udepp_max",
+      "spice": ".meas tran a1_udepp_max max v(u_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_udepp_min",
+      "spice": ".meas tran a1_udepp_min min v(u_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gqp_max",
+      "spice": ".meas tran a1_gqp_max max v(gq_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gqp_min",
+      "spice": ".meas tran a1_gqp_min min v(gq_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_uqp_max",
+      "spice": ".meas tran a1_uqp_max max v(q_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_uqp_min",
+      "spice": ".meas tran a1_uqp_min min v(q_a1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_rdepp_max",
+      "spice": ".meas tran a1_rdepp_max max v(u_a1_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_rdepp_min",
+      "spice": ".meas tran a1_rdepp_min min v(u_a1_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_setn_t0",
+      "spice": ".meas tran a1_setn_t0 find v(set_a1_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_ownn_t0",
+      "spice": ".meas tran a1_ownn_t0 find v(u_a1_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gdepn_max",
+      "spice": ".meas tran a1_gdepn_max max v(gu_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gdepn_min",
+      "spice": ".meas tran a1_gdepn_min min v(gu_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_udepn_max",
+      "spice": ".meas tran a1_udepn_max max v(u_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_udepn_min",
+      "spice": ".meas tran a1_udepn_min min v(u_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gqn_max",
+      "spice": ".meas tran a1_gqn_max max v(gq_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_gqn_min",
+      "spice": ".meas tran a1_gqn_min min v(gq_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_uqn_max",
+      "spice": ".meas tran a1_uqn_max max v(q_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_uqn_min",
+      "spice": ".meas tran a1_uqn_min min v(q_a1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_rdepn_max",
+      "spice": ".meas tran a1_rdepn_max max v(u_a1_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "a1_rdepn_min",
+      "spice": ".meas tran a1_rdepn_min min v(u_a1_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_setp_t0",
+      "spice": ".meas tran b1_setp_t0 find v(set_b1_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_ownp_t0",
+      "spice": ".meas tran b1_ownp_t0 find v(u_b1_p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gdepp_max",
+      "spice": ".meas tran b1_gdepp_max max v(gu_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gdepp_min",
+      "spice": ".meas tran b1_gdepp_min min v(gu_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_udepp_max",
+      "spice": ".meas tran b1_udepp_max max v(u_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_udepp_min",
+      "spice": ".meas tran b1_udepp_min min v(u_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gqp_max",
+      "spice": ".meas tran b1_gqp_max max v(gq_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gqp_min",
+      "spice": ".meas tran b1_gqp_min min v(gq_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_uqp_max",
+      "spice": ".meas tran b1_uqp_max max v(q_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_uqp_min",
+      "spice": ".meas tran b1_uqp_min min v(q_b1_p) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_rdepp_max",
+      "spice": ".meas tran b1_rdepp_max max v(u_b1_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_rdepp_min",
+      "spice": ".meas tran b1_rdepp_min min v(u_b1_p) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_setn_t0",
+      "spice": ".meas tran b1_setn_t0 find v(set_b1_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_ownn_t0",
+      "spice": ".meas tran b1_ownn_t0 find v(u_b1_n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gdepn_max",
+      "spice": ".meas tran b1_gdepn_max max v(gu_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gdepn_min",
+      "spice": ".meas tran b1_gdepn_min min v(gu_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_udepn_max",
+      "spice": ".meas tran b1_udepn_max max v(u_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_udepn_min",
+      "spice": ".meas tran b1_udepn_min min v(u_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gqn_max",
+      "spice": ".meas tran b1_gqn_max max v(gq_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_gqn_min",
+      "spice": ".meas tran b1_gqn_min min v(gq_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_uqn_max",
+      "spice": ".meas tran b1_uqn_max max v(q_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_uqn_min",
+      "spice": ".meas tran b1_uqn_min min v(q_b1_n) from=15.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_rdepn_max",
+      "spice": ".meas tran b1_rdepn_max max v(u_b1_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "b1_rdepn_min",
+      "spice": ".meas tran b1_rdepn_min min v(u_b1_n) from=18.75n to=19.75n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp0_pre",
+      "spice": ".meas tran r6_sp0_pre find v(r6_sp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp0_t0",
+      "spice": ".meas tran r6_sp0_t0 find v(r6_sp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp0_cap",
+      "spice": ".meas tran r6_sp0_cap find v(r6_sp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm0_pre",
+      "spice": ".meas tran r6_sm0_pre find v(r6_sm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm0_t0",
+      "spice": ".meas tran r6_sm0_t0 find v(r6_sm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm0_cap",
+      "spice": ".meas tran r6_sm0_cap find v(r6_sm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp0_pre",
+      "spice": ".meas tran r6_bp0_pre find v(r6_bp0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp0_t0",
+      "spice": ".meas tran r6_bp0_t0 find v(r6_bp0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp0_cap",
+      "spice": ".meas tran r6_bp0_cap find v(r6_bp0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm0_pre",
+      "spice": ".meas tran r6_bm0_pre find v(r6_bm0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm0_t0",
+      "spice": ".meas tran r6_bm0_t0 find v(r6_bm0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm0_cap",
+      "spice": ".meas tran r6_bm0_cap find v(r6_bm0) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp1_pre",
+      "spice": ".meas tran r6_sp1_pre find v(r6_sp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp1_t0",
+      "spice": ".meas tran r6_sp1_t0 find v(r6_sp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sp1_cap",
+      "spice": ".meas tran r6_sp1_cap find v(r6_sp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm1_pre",
+      "spice": ".meas tran r6_sm1_pre find v(r6_sm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm1_t0",
+      "spice": ".meas tran r6_sm1_t0 find v(r6_sm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_sm1_cap",
+      "spice": ".meas tran r6_sm1_cap find v(r6_sm1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp1_pre",
+      "spice": ".meas tran r6_bp1_pre find v(r6_bp1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp1_t0",
+      "spice": ".meas tran r6_bp1_t0 find v(r6_bp1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bp1_cap",
+      "spice": ".meas tran r6_bp1_cap find v(r6_bp1) at=17.675n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm1_pre",
+      "spice": ".meas tran r6_bm1_pre find v(r6_bm1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm1_t0",
+      "spice": ".meas tran r6_bm1_t0 find v(r6_bm1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "r6_bm1_cap",
+      "spice": ".meas tran r6_bm1_cap find v(r6_bm1) at=17.675n",
+      "unit": "V"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 1800,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "batch": {
+    "launch_timeout_s": 3600
+  },
+  "remote": {
+    "hosts": 3
+  }
+}
