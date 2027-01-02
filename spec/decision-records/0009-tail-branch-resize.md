@@ -146,6 +146,14 @@ ss/−40 °C/1.08 V and ff/125 °C/1.32 V, listed in that order.
   uses four draws per point and cannot establish a change in spread.
   A new 200-draw comparison is needed.
 
+**Later measurement.** The
+[offset and kickback record](../../sim/latchgeom/records/20270102-steps-30ns.md)
+fills both gaps at the three points. With 200 draws, σ moved from 2.80–2.81 mV
+to 2.86–2.92 mV, less than one standard error. Row 9 is missed at
+ff/125 °C/1.32 V on every step, 31.26 fC before the resize and 28.32 fC after
+it, and DR-0005 also missed at tt/27 °C/1.20 V. Row 10 is met at all three
+points. There is still no grid verdict for either kickback row.
+
 Three points are not a grade of row 4 or row 5, which ask for 45. The SAR
 ADC profile's noise row R1 (0.42 mV) has its own conditions and was not
 run. The 0.457 mV at ff/125 °C/1.32 V is above that number under row 5's

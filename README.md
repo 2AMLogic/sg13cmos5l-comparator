@@ -52,9 +52,12 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No graded offset or noise result.** Noise covers three points. The
-  original offset run used a 6 ns clock. The corrected 30 ns pilot checks
-  the bench with four draws per point. A full comparison remains open ([DR-0004](spec/decision-records/0004-topology-comparison.md),
+- **No graded offset or noise result.** Both cover three points of 45. With
+  200 mismatch draws per point the schematic reads σ of 2.86 to 2.92 mV.
+  |mean| + 3σ is inside the 15 mV target at those points. Against the 8 mV
+  stretch value it misses at one and is not resolved at two
+  ([offset and kickback record](sim/latchgeom/records/20270102-steps-30ns.md),
+  [DR-0004](spec/decision-records/0004-topology-comparison.md),
   [resize record](sim/latchgeom/records/20270102-resize.md)).
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
@@ -67,11 +70,12 @@ Not here, and what each item waits on:
   ([resize record](sim/latchgeom/records/20270102-resize.md)). That is a
   first-order extraction of the core with a schematic output stage, not a
   post-layout result for the block. LVS remains open.
-- **Kickback remains open.** The 45-point runs provide diagnostics only.
-  They lack fresh decisions and end-of-cycle measurements. A new
-  [single-point probe](sim/latchgeom/records/20270102-resize.md#kickback-and-power-at-45-points)
-  measured 28.35 fC at ff/125 °C/1.32 V against the 25 fC limit. The
-  floating inputs failed qualification there. DR-0004 compared a double-tail
+- **Kickback misses its target at one of three measured corners.** The
+  schematic peaks at 28.3 fC at ff/125 °C/1.32 V against the 25 fC limit, and
+  at 23.1 and 19.0 fC at the other two. The residue on a floating input is at
+  most 2.0 µV against 100 µV
+  ([record](sim/latchgeom/records/20270102-steps-30ns.md#kickback)). The
+  45-point runs provide diagnostics only. DR-0004 compared a double-tail
   latch and a preamplifier against the latch and selected the preamplifier
   using the earlier diagnostics, at 1.7 to 1.9 times the supply power. It
   is a candidate in `design/candidates/`, not the bound design, and all three

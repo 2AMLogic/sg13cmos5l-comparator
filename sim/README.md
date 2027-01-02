@@ -505,6 +505,39 @@ offset. Each statistical result must match its deck and the expected
 sizing step, including the controls. The reducer rejects missing corner
 probes, repeated indices and incomplete sample sets.
 
+`offset.py reduce` needs the main run and both controls of every design it
+finds. Each main run needs 200 distinct pairs of measured thresholds per
+point. A repeated pair fails the control even if the seeds differ.
+Only qualifying points receive the 95 % interval of σ, the bounds and the
+checks against 15 and 8 mV.
+
+For changes from DR-0005 and from the previous step, the reducer pairs
+midpoints by `mismatch_seed`. Both points must qualify and have the same
+set of seeds. Changes to the transistor cards can redistribute the random
+draws across devices, but the results can still be correlated. The standard
+error of the mean change is the sample standard deviation of the paired
+differences divided by √200. For the change in σ, a paired jackknife omits
+each seed from both designs in turn and recomputes the difference in σ.
+
+`kick.py` measures rows 9 and 10 on the same four designs at the same three
+points. The plain kickback bench starts from a DC solution. Its output can
+already be high before the strobe, and leakage through 1 GΩ moves its
+floating pins off the programmed input. `kick.py` changes only the setup
+before 29 ns. An earlier strobe decides the reversed input, so the graded
+strobe has to flip the output. A temporary 1 kΩ drive holds the floating pins
+until 28 ns. Its control is recorded and must read 0 from 29 to 60 ns.
+
+```sh
+K=sim/build/kick
+python3 sim/latchgeom/kick.py build $K      # fresh_<leg> and fresh_calibration
+python3 sim/latchgeom/kick.py reduce sim/latchgeom/campaigns/<id> sim/build/kickback.md
+```
+
+The reducer expects `fresh_<name>.envelope.json` beside each deck. Each row
+qualifies on its own evidence. Row 9 needs the calibration run of the same
+bench to read 29.7 to 30.3 fC inclusive at pulse end and peak on both pins.
+Row 10 needs finite signed displacements at both 1 and 100 mV.
+
 **Do not submit more than two or three requests at once.** Every launch in
 flight reserves 32 vCPU of the shared 1024 vCPU budget until its instance
 is up. On 2027-01-02 some 25 requests submitted within three minutes

@@ -1,0 +1,320 @@
+{
+  "engine": "ngspice",
+  "netlist": "fresh_dr0005.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "units": [
+      {
+        "process": "mos_tt",
+        "temperature_c": 27,
+        "supply_v": {
+          "vsup": 1.2
+        }
+      },
+      {
+        "process": "mos_ss",
+        "temperature_c": -40,
+        "supply_v": {
+          "vsup": 1.08
+        }
+      },
+      {
+        "process": "mos_ff",
+        "temperature_c": 125,
+        "supply_v": {
+          "vsup": 1.32
+        }
+      }
+    ]
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "5p 60n"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=25n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "ad_pos",
+      "spice": ".meas tran ad_pos max v(ad) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "ad_neg",
+      "spice": ".meas tran ad_neg min v(ad) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "kick_1k_peak_mv",
+      "spice": ".meas tran kick_1k_peak_mv param='max(abs(ad_pos),abs(ad_neg))*1e3'",
+      "unit": "mV"
+    },
+    {
+      "name": "kick_1k_pos_mv",
+      "spice": ".meas tran kick_1k_pos_mv param='ad_pos*1e3'",
+      "unit": "mV"
+    },
+    {
+      "name": "kick_1k_neg_mv",
+      "spice": ".meas tran kick_1k_neg_mv param='ad_neg*1e3'",
+      "unit": "mV"
+    },
+    {
+      "name": "an_pos",
+      "spice": ".meas tran an_pos max v(an) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "an_neg",
+      "spice": ".meas tran an_neg min v(an) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "kick_1k_vinn_peak_mv",
+      "spice": ".meas tran kick_1k_vinn_peak_mv param='max(abs(an_pos),abs(an_neg))*1e3'",
+      "unit": "mV"
+    },
+    {
+      "name": "qp29",
+      "spice": ".meas tran qp29 find v(qp) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "qpmax",
+      "spice": ".meas tran qpmax max v(qp) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qpmin",
+      "spice": ".meas tran qpmin min v(qp) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qn29",
+      "spice": ".meas tran qn29 find v(qn) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "qnmax",
+      "spice": ".meas tran qnmax max v(qn) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qnmin",
+      "spice": ".meas tran qnmin min v(qn) from=30n to=45n",
+      "unit": "V"
+    },
+    {
+      "name": "qkick_p_fc",
+      "spice": ".meas tran qkick_p_fc param='max(abs(qpmax-qp29),abs(qpmin-qp29))*1e3'",
+      "unit": "fC"
+    },
+    {
+      "name": "qkick_n_fc",
+      "spice": ".meas tran qkick_n_fc param='max(abs(qnmax-qn29),abs(qnmin-qn29))*1e3'",
+      "unit": "fC"
+    },
+    {
+      "name": "qkick_fc",
+      "spice": ".meas tran qkick_fc param='max(qkick_p_fc,qkick_n_fc)'",
+      "unit": "fC",
+      "limits": {
+        "max": 25.0
+      }
+    },
+    {
+      "name": "bd0",
+      "spice": ".meas tran bd0 find v(bd) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "bd60",
+      "spice": ".meas tran bd60 find v(bd) at=60n",
+      "unit": "V"
+    },
+    {
+      "name": "cd0",
+      "spice": ".meas tran cd0 find v(cd) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "cd60",
+      "spice": ".meas tran cd60 find v(cd) at=60n",
+      "unit": "V"
+    },
+    {
+      "name": "kick_sigdep_uv",
+      "spice": ".meas tran kick_sigdep_uv param='abs((cd60-cd0)-(bd60-bd0))*1e6'",
+      "unit": "uV",
+      "limits": {
+        "max": 100.0
+      }
+    },
+    {
+      "name": "bc0",
+      "spice": ".meas tran bc0 find v(bc) at=29n",
+      "unit": "V"
+    },
+    {
+      "name": "bc60",
+      "spice": ".meas tran bc60 find v(bc) at=60n",
+      "unit": "V"
+    },
+    {
+      "name": "kick_cm_uv",
+      "spice": ".meas tran kick_cm_uv param='(bc60-bc0)*1e6'",
+      "unit": "uV"
+    },
+    {
+      "name": "dout_1k_end",
+      "spice": ".meas tran dout_1k_end find v(dan) at=55n",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.9
+      }
+    },
+    {
+      "name": "dout_float_small_end",
+      "spice": ".meas tran dout_float_small_end find v(dbn) at=55n",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.9
+      }
+    },
+    {
+      "name": "dout_float_big_end",
+      "spice": ".meas tran dout_float_big_end find v(dcn) at=55n",
+      "unit": "V/V",
+      "limits": {
+        "min": 0.9
+      }
+    },
+    {
+      "name": "bd30",
+      "spice": ".meas tran bd30 find v(bd) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "cd30",
+      "spice": ".meas tran cd30 find v(cd) at=30n",
+      "unit": "V"
+    },
+    {
+      "name": "dout_1k_pre",
+      "spice": ".meas tran dout_1k_pre find v(dan) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_1k_edge",
+      "spice": ".meas tran dout_1k_edge find v(dan) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_1k_rise",
+      "spice": ".meas tran dout_1k_rise when v(dan)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_float_small_pre",
+      "spice": ".meas tran dout_float_small_pre find v(dbn) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_edge",
+      "spice": ".meas tran dout_float_small_edge find v(dbn) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_rise",
+      "spice": ".meas tran dout_float_small_rise when v(dbn)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_float_big_pre",
+      "spice": ".meas tran dout_float_big_pre find v(dcn) at=29n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_edge",
+      "spice": ".meas tran dout_float_big_edge find v(dcn) at=30n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_rise",
+      "spice": ".meas tran dout_float_big_rise when v(dcn)=0.5 rise=1 td=30n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "dout_1k_60",
+      "spice": ".meas tran dout_1k_60 find v(dan) at=60n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_small_60",
+      "spice": ".meas tran dout_float_small_60 find v(dbn) at=60n",
+      "unit": "V/V"
+    },
+    {
+      "name": "dout_float_big_60",
+      "spice": ".meas tran dout_float_big_60 find v(dcn) at=60n",
+      "unit": "V/V"
+    },
+    {
+      "name": "drv_on",
+      "spice": ".meas tran drv_on find v(drv) at=20n",
+      "unit": "V"
+    },
+    {
+      "name": "drv_max",
+      "spice": ".meas tran drv_max max v(drv) from=29n to=60n",
+      "unit": "V"
+    },
+    {
+      "name": "drv_min",
+      "spice": ".meas tran drv_min min v(drv) from=29n to=60n",
+      "unit": "V"
+    },
+    {
+      "name": "bd_disp_uv",
+      "spice": ".meas tran bd_disp_uv param='(bd60-bd0)*1e6'",
+      "unit": "uV"
+    },
+    {
+      "name": "cd_disp_uv",
+      "spice": ".meas tran cd_disp_uv param='(cd60-cd0)*1e6'",
+      "unit": "uV"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 900,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "batch": {
+    "launch_timeout_s": 3000
+  }
+}
