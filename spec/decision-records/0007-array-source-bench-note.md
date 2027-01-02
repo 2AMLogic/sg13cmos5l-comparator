@@ -241,6 +241,11 @@ pass. A verdict that differs between the two time steps is withdrawn. The
 largest change of each quantity is reported as its numerical tolerance. The
 R8 input has no verdict to withdraw: its change is reported.
 
+**Clarification (2027-01-02, after the campaign).** The time-step check
+compares the magnitude of the R8 input. When the two readings mirror each
+other, rounding can switch which trial supplies the signed term. The data
+retain that sign and both individual R6 readings.
+
 ## Departures from the note
 
 These are this record's choices. A result under them is not a result under
@@ -254,8 +259,18 @@ the note as written.
 - **R9 is not the reset state of the running converter.** The converter's
   clock is low for 3.025 ns between edges. Here it has been low for 6 to 13 ns
   when the spans are read, so the input pair sits between its running state
-  and its DC state. DR-0006 rejected the DC state because it reads low. No
-  reading inside the converter's own low phase can meet the settling checks.
+  and its DC state. DR-0006 rejected the DC state because it reads low.
+
+  **Correction (2027-01-02, after the campaign).** The original text
+  (`52e5915`) ruled out any settled reading within the low phase. With the
+  1 ns intervals and 0.4/0.8 ns dwells chosen here, E1 to E8 span 7 ns.
+  The earlier nominal endpoint at 2.15 ns failed the 1 fF check at 1.19 fF.
+  A [review probe](https://github.com/2AMLogic/sg13cmos5l-comparator/pull/39#issuecomment-8298124568)
+  at the nominal point took opposite-direction readings 1.80, 2.35 and
+  2.90 ns after the fall. With 0.55 ns intervals and 0.25/0.45 ns dwells,
+  the largest endpoint figure was 0.81 fF and the largest dwell change
+  was 0.103 fF. Both checks passed within the low phase for that motion at
+  that point. The campaign timing and verdicts stand.
 - **R9 value is the mean of two directions.** The note takes `ΔQ` of one
   traverse. Each direction is reported.
 - **R9 split point.** The sources turn at the common mode. The pins turn

@@ -385,6 +385,10 @@ def render(result: dict) -> str:
             "At each point, the ±0.1 mV reading after full overdrive of larger "
             "magnitude, with its sign. A point has a term only if both signs qualify. "
             "No 100 mV reading and no first-step reading enters it.", "",
+            "When the two readings mirror each other, the sign of the selected term "
+            "carries no physical information. The +0.1 mV trial wins an exact tie, "
+            "and rounding can tip the choice either way. We keep the signed reading "
+            "in `r8_input_uv` and compare `|term|` between time steps.", "",
             "| C_s | R8 limit (µV) | Points with a term | Largest \\|term\\| (µV) | At | "
             "Smallest \\|term\\| (µV) | \\|term\\| alone above the R8 limit | Points where a "
             "±100 mV reading is larger |", "|---|---|---|---|---|---|---|---|"]
@@ -519,6 +523,8 @@ def render(result: dict) -> str:
     # ---- numerical check --------------------------------------------------
     steps = result["step_check"]
     out += ["", "## Numerical check: the same 270 points at half the maximum time step", "",
+            "The R6 rows compare signed readings for each trial. The R8 input row "
+            "compares the magnitude of the selected term.", "",
             "| Quantity | Largest change | At | Points compared |", "|---|---|---|---|"]
     for name, t in steps["tolerance"].items():
         out.append(f"| {name} | {f(t['max_abs_change'], 3)} | {at(t['at'])} | {t['compared']} |")
@@ -544,8 +550,7 @@ def render(result: dict) -> str:
     tc = steps["r8_input_changes"]
     out += ["", f"Points whose R8 input exists at one time step only: {len(tc)}"
             + ("." if not tc else ": " + ", ".join(f"`{c['point']}`" for c in tc[:12]) + ".")
-            + " The R8 input has no verdict here, so nothing is withdrawn for it; its "
-            "change with the time step is in the table above and is for #26 to weigh."]
+            + " The R8 input has no verdict here. The change in `|term|` is for #26 to weigh."]
 
     # ---- per point --------------------------------------------------------
     out += ["", "## Point by point: R5", "",

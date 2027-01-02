@@ -434,6 +434,22 @@ class GradingTest(unittest.TestCase):
                 mock.patch.object(g, "check_control_r9", lines(None, "R9")):
             self.assertEqual(g.control_failures(data, data)[(10.15, 0.6)], {"R5", "R6"})
 
+    def test_r8_step_change_compares_magnitudes_when_a_tie_flips_the_selected_sign(self):
+        # At full step the negative trial wins by one digit. At half step
+        # the readings tie and the positive trial wins.
+        full = dict(good_unit(), r6_sp0_cap=5.45196e-6, r6_sm0_cap=-5.45197e-6)
+        half = dict(good_unit(), r6_sp0_cap=5.45347e-6, r6_sm0_cap=-5.45347e-6)
+        main = g.grade_run({KEY: full}, {}, {}, {}, {})
+        repeat = g.grade_run({KEY: half}, {}, {}, {}, {})
+        self.assertAlmostEqual(main[KEY]["r8_input_uv"], -5.45197)
+        self.assertAlmostEqual(repeat[KEY]["r8_input_uv"], 5.45347)
+
+        steps = g.step_check(main, repeat, {"r56": [KEY], "r9": []})
+        change = steps["tolerance"]["R8 input (uV)"]
+        self.assertAlmostEqual(change["max_abs_change"], 0.0015)
+        self.assertEqual(change["compared"], 1)
+        self.assertEqual(steps["r8_input_changes"], [])
+
     def test_a_verdict_that_depends_on_the_step_is_withdrawn(self):
         main = g.grade_run({KEY: good_unit()}, {}, {KEY: r9_unit()}, {}, {})
         m = good_unit()
@@ -466,7 +482,7 @@ class CampaignTest(unittest.TestCase):
     def test_campaign_regrades_to_its_recorded_results(self):
         original = json.loads((CAMPAIGN / "results.json").read_bytes())
         result = g.evaluate(CAMPAIGN)
-        for field in ("dut", "limits", "provenance", "control", "control_r9",
+        for field in ("dut", "limits", "provenance", "notes", "control", "control_r9",
                       "control_invalidates", "step_check", "points", "halfstep_points"):
             self.assertEqual(json.loads(json.dumps(result[field])), original[field], field)
         self.assertEqual(record.render(original),

@@ -568,13 +568,19 @@ def _r6q(pair):
     return lambda u: u["r6"][pair]["diff_uv"]
 
 
+def _r8_magnitude(unit: dict) -> float | None:
+    # Rounding can switch which of two mirrored trials supplies the signed term.
+    term = unit["r8_input_uv"]
+    return None if term is None else abs(term)
+
+
 #: quantity -> (deck that produces it, how to read it from a graded unit)
 QUANTITIES = {
     **{f"R5 +{an.LEVEL[lvl]} {an.AFTER[h]}, larger pin (mV)": ("r56", _r5q(arm))
        for arm, (lvl, h) in an.R5_ARMS.items()},
     **{f"R6 {'+' if sign > 0 else '-'}{an.LEVEL[lvl]} {an.AFTER[h]}, with - without (uV)":
        ("r56", _r6q(pair)) for pair, (_, _, lvl, sign, h) in an.R6_PAIRS.items()},
-    "R8 input (uV)": ("r56", lambda u: u["r8_input_uv"]),
+    "R8 input (uV)": ("r56", _r8_magnitude),
     "R9, largest eligible value (fF)": ("r9", lambda u: u["r9"]["graded_ff"]),
 }
 VERDICTS = {

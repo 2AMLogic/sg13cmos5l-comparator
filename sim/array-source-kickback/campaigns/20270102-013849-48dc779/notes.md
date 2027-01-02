@@ -3,8 +3,9 @@
   from `48dc779`.
 - **R9 timing, shown at the nominal point before the grid** (`probe/`, one
   local unit each, tt, 27 °C, 1.20 V, 10.15 pF, 0.600 V, ngspice 47, the same
-  PDK revision). `probe/idle_decay.*` holds both pins at the common mode after
-  the last falling clock edge and reads the current into each pin for 40 ns.
+  PDK revision). `probe/idle_decay.*` holds the sources for `vinp` and `vinn`
+  at 0.650 V and 0.550 V, respectively (50 mV above and below the common
+  mode). It reads the current into each pin for 40 ns after the last fall.
   Its magnitude falls roughly as 1/t and does not stop: at `vinp` 118.7 nA
   at 2.15 ns, 45.6 nA at 5 ns, 21.7 nA at 10 ns, 10.5 nA at 20 ns and 5.1 nA
   at 40 ns.
@@ -46,15 +47,17 @@
   units). So graded units ran before both controls had returned, which is
   not the order DR-0007 gives. The controls do not change what a graded unit
   simulates. Each envelope was read as it arrived, the R9 grid four minutes
-  before its control. No deck, request or grading rule changed after the
-  first unit ran.
-- **Grader.** The grading rules and the record writer were committed in
-  `9472071` at 01:50 UTC, before any unit ran. `b4dd5d4` added a way to
-  record a run the fleet never accepted. It was written at 02:33 UTC, before
-  the first fleet result, and is not used here: all six runs ran. `a658e4d`
-  changed one summary line of the record writer after the graded results
-  had been seen: a row with misses and with points that have no verdict now
-  reads as missed, not as "no result". No count and no verdict changed.
+  before its control. The decks, requests and rules for selecting readings
+  and assigning verdicts stayed fixed after the first unit ran.
+- **Grader.** The grading rules (`48dc779`, 01:38 UTC) and record writer
+  (`9472071`, 01:50 UTC) were committed before any unit ran. The code for
+  recording a run the fleet never accepted was written at 02:33 UTC, before
+  the first fleet result. It was committed in `b4dd5d4` at 02:55:52 UTC,
+  after `array_control`, `array_r9` and `array_r9_control` had returned.
+  All six runs completed, so that code was unused here. After the graded
+  results were in, `a658e4d` changed the summary to report a miss if any
+  point misses, even when other points lack verdicts. No count or verdict
+  changed.
 - **Completion, UTC.** `array_control` 02:38, `array_r9` 02:41,
   `array_r9_control` 02:46, `array_r9_halfstep` 02:59, `array_halfstep` 03:27,
   `array` 03:34. Every unit of every run completed; none errored.
@@ -67,3 +70,8 @@
   measurement of the ±0.1 mV arms without the earlier strobe was not reached
   after full overdrive (`nsp0_td`, `nsm0_td`): the output did not cross
   inside the run. The grader withholds what depends on them.
+- **Review correction (2027-01-02).** The original grade at `a658e4d`
+  compared signed R8 inputs between time steps. At `ff/-40/1.20/12.00/0.700`
+  the selected reading went from −5.45197 to +5.45347 µV as the two trials
+  tied at half step. The magnitude changed by 0.0015 µV. Regrading the same
+  envelopes compares magnitudes and preserves every signed input and verdict.
