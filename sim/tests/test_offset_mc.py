@@ -15,7 +15,8 @@ from harness import dut  # noqa: E402
 from kltsim import offset  # noqa: E402
 
 
-def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True, lost=()) -> None:
+def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True, lost=(),
+                  seed0=1000) -> None:
     """An envelope for a built part, with each draw's true offset from ``vos_mv``."""
     req = json.loads((campaign / f"{name}.request.json").read_text())
     bench = req["_bench"]
@@ -43,7 +44,7 @@ def fake_envelope(campaign: Path, name: str, vos_mv, *, drop=(), pair=True, lost
             out.append({
                 "process": proc, "supply_v": {"vsup": supply}, "temperature_c": temp,
                 "status": "error" if failed else "pass", "runtime_s": 1.0,
-                "monte_carlo": {"sample_index": k, "seed": 1000 + k, "mismatch_seed": 5000 + k},
+                "monte_carlo": {"sample_index": k, "seed": seed0 + k, "mismatch_seed": 5000 + k},
                 "diagnostics": [{"code": code}] if failed else [],
                 "measurements": [{"name": n, "value": None if failed else v}
                                  for n, v in values.items()],
@@ -231,6 +232,21 @@ class ReduceTest(unittest.TestCase):
             self.assertIn("timestep_too_small", text)
             rows = (campaign / "samples.csv").read_text().splitlines()
             self.assertEqual(len(rows), 1 + 9 * 200 + 200 + 45 * 20)
+
+    def test_mismatch_off_control_must_use_the_main_runs_seeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign, vos = self.build(tmp)
+            fake_envelope(campaign, "main.tt", vos)
+            fake_envelope(campaign, "ctl_mmoff", lambda *a: 0.0, pair=False, seed0=2000)
+            s = offset.reduce(campaign)
+            off = s["controls"]["mismatch_off"]["tt_27c_1.20v"]
+            self.assertTrue(off["pass"])               # zero spread, identical draws
+            self.assertFalse(off["seeds_equal_main"])  # but other seeds than the main run
+            point = s["points"]["main.tt"]["tt_27c_1.20v"]
+            self.assertFalse(point["graded"])
+            self.assertEqual(point["verdict"]["target"], "not graded")
+            self.assertEqual(point["not_graded_because"],
+                             ["mismatch-off control's seeds are not the main run's"])
 
     def test_common_mode_study(self):
         with tempfile.TemporaryDirectory() as tmp:

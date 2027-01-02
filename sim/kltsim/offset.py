@@ -564,6 +564,10 @@ def gate(parts: dict, points: dict, controls: dict) -> None:
                 why.append("mismatch-off control not returned")
             elif not off["pass"]:
                 why.append("mismatch-off control failed")
+            elif info["role"] == "main" and not off["seeds_equal_main"]:
+                # README, Controls: the control's seeds "equal the main run's
+                # seeds for draws 0-19"
+                why.append("mismatch-off control's seeds are not the main run's")
             if s["pair_di_returned"] == 0:
                 why.append("no draw returned")
             elif not probe_differs(s):

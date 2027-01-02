@@ -314,6 +314,14 @@ one as written at 01:32. The 900-draw jobs of `main.fs`, `main.ss` and
 at that rate. A draw cut off by the limit is reported as not run and its
 point has no verdict.
 
+### The reducer applies the seed clause of the mismatch-off rule (02:10 UTC)
+
+The Controls table says the mismatch-off control passes when, among other
+things, its seeds "equal the main run's seeds for draws 0–19". The reducer
+reported that comparison and did not use it. A main point is now graded only
+if it holds. Both controls had returned and no main draw had; the change can
+only withhold a verdict.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
