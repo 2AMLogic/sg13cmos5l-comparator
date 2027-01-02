@@ -793,6 +793,59 @@ class CampaignTest(unittest.TestCase):
             with self.subTest(name=name), change, self.assertRaises(SystemExit):
                 evidence.validate(self.campaign, "memory", report)
 
+    def mixed_job(self):
+        report = self.reports["memory"]
+        job = report["environment"]["remote"]["fleet"][0]
+        request = json.loads((self.campaign / "memory.request.json").read_text())
+        timeout = evidence.requested_corners(request)["tt/27/1.20/10.15/0.700"]
+        timeout.update(status="error", job_id=job["job_id"], engine_exit_code=None,
+                       diagnostics=[{"severity": "error", "code": "timeout"}], measurements=[])
+        job.update(state="failed", exit_code="4")
+        job["corner_ids"].append(timeout["corner_id"])
+        report["corners"].append(timeout)
+        report.update(status="error", corner_count=2, passed=1, errored=1)
+        return job
+
+    def test_collected_job_timeout_withholds_only_the_errored_corner(self):
+        self.mixed_job()
+        self.write_reports()
+        with mock.patch("builtins.print"):
+            self.assertEqual(grade.grade(self.campaign), 0)
+        results = json.loads(self.results.read_text())
+        self.assertEqual(results["worker_jobs"]["memory"], ["job"])
+        valid = results["units"][self.KEY]
+        self.assertEqual((valid["L_uv"], valid["U_uv"], valid["withheld"]), (0, 1, []))
+        timeout = results["units"]["tt/27/1.20/10.15/0.700"]
+        self.assertIsNone(timeout["L_uv"])
+        self.assertIsNone(timeout["U_uv"])
+        self.assertIn("timeout", timeout["withheld"][0])
+        self.assertIn("no simulation result (timeout)", self.record.read_text())
+
+    def test_collected_job_still_requires_worker_evidence_and_engine_success(self):
+        job = self.mixed_job()
+        for bad in ({"worker_environment": {}}, {"runner_netlist_closure": []},
+                    {"corner_ids": job["corner_ids"][1:]}, {"provider": "other"},
+                    {"state": "timeout"}, {"exit_code": "1"}, {"exit_code": None}):
+            with self.subTest(bad=bad), mock.patch.dict(job, bad):
+                self.write_reports()
+                with self.assertRaises(SystemExit):
+                    grade.grade(self.campaign)
+                self.assertFalse(self.results.exists() or self.record.exists())
+        self.reports["memory"]["corners"][0]["engine_exit_code"] = 1
+        unit = grade.evaluate(self.campaign, self.reports)["units"][self.KEY]
+        self.assertIsNone(unit["U_uv"])
+        self.assertIn("exit 1", unit["withheld"][0])
+
+    def test_collected_measurement_failure_also_keeps_passing_corners(self):
+        job = self.mixed_job()
+        job["exit_code"] = 3
+        report = self.reports["memory"]
+        report.update(status="fail", failed=1, errored=0)
+        report["corners"][1].update(status="fail", diagnostics=[], engine_exit_code=0)
+        units = grade.evaluate(self.campaign, self.reports)["units"]
+        self.assertEqual(units[self.KEY]["U_uv"], 1)
+        self.assertIn("status fail", units["tt/27/1.20/10.15/0.700"]["withheld"][0])
+
     def test_failed_and_incomplete_corners_are_withheld_individually(self):
         corner = self.reports["memory"]["corners"][0]
         measures = corner["measurements"]
@@ -834,7 +887,7 @@ class ResumeTest(unittest.TestCase):
              "status": "pass", "exit_code": 0}
             for run in rm.RUNS]}
 
-    def reports(self, partial=()):
+    def reports(self, partial=(), retry=()):
         for run in rm.RUNS:
             for suffix in (".request.json", ".body.spice"):
                 name = run + suffix
@@ -845,7 +898,8 @@ class ResumeTest(unittest.TestCase):
             (target / history).symlink_to(self.archive / "artifacts" / run / history)
             source = self.archive / "partial" if run in partial else self.archive
             with gzip.open(source / f"{run}.envelope.json.gz") as envelope:
-                (target / "report.json").write_bytes(envelope.read())
+                name = "retry.json" if run in retry else "report.json"
+                (target / name).write_bytes(envelope.read())
 
     def resume(self, status=0):
         env = dict(os.environ, PDK_ROOT=str(self.root), PATH=f"{self.root}:{os.environ['PATH']}",
@@ -873,6 +927,7 @@ class ResumeTest(unittest.TestCase):
         sleep = self.root / "sleep"
         sleep.write_text("#!/bin/bash\nexit 0\n")
         sleep.chmod(0o755)
+        (self.root / "calls").write_text("")
         (self.root / "first.json").write_text(json.dumps(summary))
         self.client.write_text("""#!/bin/bash
 echo call >> calls
@@ -880,31 +935,102 @@ if [[ $(wc -l < calls) == 1 ]]; then
   cat first.json
   exit "$STATUS"
 fi
+for dir in artifacts/*; do
+  if [[ -f "$dir/retry.json" ]]; then cp "$dir/retry.json" "$dir/report.json"; fi
+done
 echo "$SUMMARY"
 """)
         result = self.resume(status)
         return result.returncode, (self.root / "calls").read_text().count("call")
 
-    def test_only_a_capacity_refusal_retries(self):
-        self.reports()
+    def refused_memory(self):
         memory, long = self.summary["requests"]
-        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
+        return {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
             dict(memory, status="error", exit_code=4, refused_codes=["batch_no_capacity"]), long]}
-        self.assertEqual(self.first_failure(summary), (0, 2), self.log.read_text())
+
+    def refusal_report(self, *other_errors):
+        capacity = {"severity": "error", "code": "lost_shard", "cause_code": "batch_no_capacity"}
+        corners = [{"status": "pass", "engine_exit_code": 0, "diagnostics": []}]
+        for diagnostics in ([capacity], *other_errors):
+            corners.append({"status": "error", "engine_exit_code": None, "diagnostics": diagnostics})
+        return {"status": "error", "corner_count": len(corners), "passed": 1,
+                "errored": len(corners) - 1, "failed": 0, "inconclusive": 0, "corners": corners}
+
+    def test_only_a_capacity_refusal_retries(self):
+        self.reports(retry=("memory",))
+        path = self.root / "artifacts/memory/report.json"
+        report = self.refusal_report([{"severity": "error", "code": "batch_no_capacity"}])
+        path.write_text(json.dumps(report))
+        self.assertEqual(self.first_failure(self.refused_memory()), (0, 2), self.log.read_text())
         self.assertEqual(re.findall("resume exit ([0-9]+)", self.log.read_text()), ["4", "0"])
 
+    def test_capacity_cannot_hide_a_timeout_or_interruption_in_the_same_request(self):
+        self.reports(retry=("memory",))
+        path = self.root / "artifacts/memory/report.json"
+        for code in ("timeout", "batch_job_interrupted"):
+            with self.subTest(code=code):
+                summary = self.refused_memory()
+                if code == "batch_job_interrupted":
+                    summary["requests"][0]["interrupted_retries"] = 1
+                path.write_text(json.dumps(self.refusal_report([{"severity": "error", "code": code}])))
+                self.assertEqual(self.first_failure(summary), (4, 1), self.log.read_text())
+                self.assertIn(code, self.log.read_text())
+        self.assertNotIn("both requests complete", self.log.read_text())
+
+    def test_collected_refusal_requires_a_readable_matching_report(self):
+        self.reports(retry=("memory",))
+        path = self.root / "artifacts/memory/report.json"
+        self.assertEqual(self.first_failure(self.refused_memory()), (4, 1))
+        path.write_text("{")
+        self.assertEqual(self.first_failure(self.refused_memory()), (4, 1))
+        path.write_bytes(path.with_name("retry.json").read_bytes())  # stale success
+        self.assertEqual(self.first_failure(self.refused_memory()), (4, 1))
+
+    def test_every_error_must_have_a_capacity_cause(self):
+        path = self.root / "artifacts/memory/report.json"
+        path.parent.mkdir(parents=True)
+        capacity = {"severity": "error", "code": "batch_no_capacity"}
+        timeout = {"severity": "error", "code": "timeout"}
+        for diagnostics in (None, [], [{}], [{"severity": "error", "code": "lost_shard"}],
+                            [dict(capacity, severity="info")], [capacity, timeout],
+                            [dict(timeout, cause_code="batch_no_capacity")],
+                            [dict(capacity, cause_code="timeout")]):
+            with self.subTest(diagnostics=diagnostics), self.assertRaises(SystemExit):
+                path.write_text(json.dumps(self.refusal_report(diagnostics)))
+                evidence.check_summary(self.root, self.refused_memory(), 4)
+
+    def test_retry_requires_matching_counts_and_codes_and_no_other_failures(self):
+        path = self.root / "artifacts/memory/report.json"
+        path.parent.mkdir(parents=True)
+        report = self.refusal_report()
+        for changes in ({"errored": 2}, {"corner_count": 3}, {"failed": 1}, {"inconclusive": 1},
+                        {"environment": {"remote": {"interrupted": True}}}, {"environment": "bad"},
+                        {"diagnostics": [{"severity": "error", "code": "timeout"}]}):
+            with self.subTest(changes=changes), self.assertRaises(SystemExit):
+                path.write_text(json.dumps(dict(report, **changes)))
+                evidence.check_summary(self.root, self.refused_memory(), 4)
+        report = self.refusal_report([{"severity": "error", "code": "batch_concurrency_cap"}])
+        path.write_text(json.dumps(report))
+        summary = self.refused_memory()
+        with self.assertRaises(SystemExit):
+            evidence.check_summary(self.root, summary, 4)
+        codes = ["batch_concurrency_cap", "batch_no_capacity"]
+        summary["requests"][0]["refused_codes"] = summary["refused_codes"] = codes
+        evidence.check_summary(self.root, summary, 4)
+
     def test_capacity_in_one_request_cannot_hide_an_interrupted_sibling(self):
-        self.reports()
-        memory, long = self.summary["requests"]
-        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
-            dict(memory, status="error", exit_code=4, refused_codes=["batch_no_capacity"]),
-            dict(long, status="error", exit_code=4, interrupted=True)]}
+        self.reports(retry=("memory",))
+        (self.root / "artifacts/memory/report.json").write_text(json.dumps(self.refusal_report()))
+        summary = self.refused_memory()
+        summary["requests"][1] = dict(summary["requests"][1], status="error", exit_code=4,
+                                      interrupted=True)
         self.assertEqual(self.first_failure(summary), (4, 1), self.log.read_text())
         self.assertIn("long.request.json: client interrupted", self.log.read_text())
         self.assertNotIn("both requests complete", self.log.read_text())
 
     def test_launch_refusal_and_collected_capacity_errors_can_retry_together(self):
-        self.reports()
+        self.reports(retry=rm.RUNS)
+        (self.root / "artifacts/long/report.json").write_text(json.dumps(self.refusal_report()))
         memory, long = self.summary["requests"]
         summary = {"status": "error", "refused_codes": ["batch_concurrency_cap", "batch_no_capacity"],
                    "requests": [
@@ -912,6 +1038,14 @@ echo "$SUMMARY"
                             error={"code": "batch_concurrency_cap"}),
                        dict(long, status="error", exit_code=4, refused_codes=["batch_no_capacity"])]}
         self.assertEqual(self.first_failure(summary), (0, 2), self.log.read_text())
+
+    def test_launch_refusal_without_a_report_can_retry(self):
+        self.reports(retry=("memory",))
+        memory, long = self.summary["requests"]
+        summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "requests": [
+            dict(memory, status="error", exit_code=1, report=None,
+                 error={"code": "batch_no_capacity"}), long]}
+        self.assertEqual(self.first_failure(summary, status=1), (0, 2), self.log.read_text())
 
     def test_aggregate_capacity_code_without_members_cannot_retry(self):
         summary = {"status": "error", "refused_codes": ["batch_no_capacity"]}
@@ -921,15 +1055,22 @@ echo "$SUMMARY"
         codes = ["batch_no_capacity"]
         memory, long = [dict(m, status="error", exit_code=4) for m in self.summary["requests"]]
         memory["refused_codes"] = codes
+        for member in (memory, long):
+            path = self.root / member["report"]
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.refusal_report()))
         for second in (memory, long, dict(long, error={"code": None}),
+                       dict(long, refused_codes=codes, report=None),
+                       dict(long, refused_codes=codes, exit_code=1),
+                       dict(long, error={"code": "batch_no_capacity"}, report=None),
                        dict(long, refused_codes=codes, interrupted=True),
                        dict(long, refused_codes=codes, error={"code": "set_interrupted"}),
                        dict(long, refused_codes=["engine_error"]), dict(long, refused_codes="invalid"),
                        dict(long, refused_codes=codes, report=memory["report"]),
                        dict(long, refused_codes=codes, exit_code=None)):
             with self.subTest(member=second), self.assertRaises(SystemExit):
-                evidence.check_summary({"status": "error", "refused_codes": codes,
-                                        "requests": [memory, second]}, 4)
+                evidence.check_summary(self.root, {"status": "error", "refused_codes": codes,
+                                                   "requests": [memory, second]}, 4)
 
     def test_retry_checks_the_set_against_its_members_and_the_client_exit(self):
         memory, long = self.summary["requests"]
@@ -937,14 +1078,14 @@ echo "$SUMMARY"
                        error={"code": "batch_no_capacity"})
         summary = {"status": "error", "refused_codes": ["batch_no_capacity"], "refused": 1,
                    "request_count": 2, "requests": [long, refused]}
-        evidence.check_summary(summary, 1)
+        evidence.check_summary(self.root, summary, 1)
         with self.assertRaises(SystemExit):
-            evidence.check_summary(summary, 130)
+            evidence.check_summary(self.root, summary, 130)
         for change in ({"requests": [refused]}, {"refused": 2}, {"request_count": 3},
                        {"refused_codes": []}, {"status": "pass"}, {"interrupted": True},
                        {"error": {"code": None}}):
             with self.subTest(change=change), self.assertRaises(SystemExit):
-                evidence.check_summary(dict(summary, **change), 1)
+                evidence.check_summary(self.root, dict(summary, **change), 1)
 
     def test_even_a_successful_client_cannot_accept_a_partial_second_report(self):
         self.reports(partial=("long",))

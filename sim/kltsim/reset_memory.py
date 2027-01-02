@@ -500,7 +500,7 @@ def main(argv: list[str]) -> int:
         except json.JSONDecodeError as exc:
             raise SystemExit(f"Cannot read the batch set summary ({exc})") from exc
         if argv[0] == "check-retry":
-            reset_memory_evidence.check_summary(summary, int(argv[1]))
+            reset_memory_evidence.check_summary(Path.cwd(), summary, int(argv[1]))
         else:
             reset_memory_evidence.check_resume(Path(argv[1]), summary)
         return 0

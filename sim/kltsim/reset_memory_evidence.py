@@ -9,6 +9,11 @@ from pathlib import Path
 from kltsim import reset_memory as rm
 from kltsim.array_grade import request_identity, requested_corners, unit_key
 
+# klt collects reports even when a measurement fails (3) or a corner
+# errors (4). The grader checks the engine exit separately for each corner.
+COLLECTED_JOB_OUTCOMES = (("done", "0"), ("failed", "3"), ("failed", "4"))
+CAPACITY_CODES = ("batch_no_capacity", "batch_concurrency_cap")
+
 
 def batch_jobs(campaign: Path, run: str, remote: dict) -> dict[str, dict]:
     """The final fleet can omit jobs collected before a resume.
@@ -99,9 +104,9 @@ def check_envelope(campaign: Path, run: str, request: dict, digest: str, envelop
         job_id = corner.get("job_id")
         if job_id not in assigned:
             job = jobs.get(job_id, {})
-            if (job.get("provider") != "aws-batch-fleet" or job.get("state") != "done"
-                    or str(job.get("exit_code")) != "0"):
-                raise SystemExit(f"{run}: {key} has no completed batch worker job")
+            outcome = job.get("state"), str(job.get("exit_code"))
+            if job.get("provider") != "aws-batch-fleet" or outcome not in COLLECTED_JOB_OUTCOMES:
+                raise SystemExit(f"{run}: {key} has no collected batch worker job")
             if job.get("runner_netlist_closure") != [{"sha256": digest}]:
                 raise SystemExit(f"{run}: {job_id} worker netlist does not match the body")
             pdk = (job.get("worker_environment") or {}).get("pdk") or {}
@@ -137,20 +142,66 @@ def validate(campaign: Path, run: str, envelope: dict) -> list[str]:
     return check_envelope(campaign, run, request, hashlib.sha256(body).hexdigest(), envelope)
 
 
-def capacity_codes(member: dict) -> list[str]:
-    """A launch refusal has error.code. A collected report can have refused_codes."""
-    codes = member.get("refused_codes", [])
-    error = member.get("error")
-    if not isinstance(codes, list) or (error is not None and not isinstance(error, dict)):
-        raise SystemExit("Malformed batch refusal")
-    if error is not None:
-        codes = [*codes, error.get("code")]
-    if not codes or any(c not in ("batch_no_capacity", "batch_concurrency_cap") for c in codes):
-        raise SystemExit(f"{member['request']}: failure was not solely a capacity refusal")
-    return codes
+def read_report(path: Path) -> dict:
+    try:
+        report = json.loads(path.read_bytes())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Cannot verify {path} ({exc})") from exc
+    if not isinstance(report, dict):
+        raise SystemExit(f"{path}: malformed batch report")
+    return report
 
 
-def check_summary(summary: dict, client_exit: int) -> None:
+def error_diagnostics(diagnostics: object, where: str) -> list[dict]:
+    if not isinstance(diagnostics, list) or any(
+            not isinstance(d, dict) or d.get("severity") not in ("info", "warning", "error")
+            for d in diagnostics):
+        raise SystemExit(f"{where}: missing or malformed diagnostics")
+    return [d for d in diagnostics if d["severity"] == "error"]
+
+
+def check_capacity_report(path: Path, expected_codes: list[str]) -> None:
+    """klt filters refused_codes to capacity codes even for mixed failures."""
+    report = read_report(path)
+    corners = report.get("corners")
+    env = report.get("environment", {})
+    if not isinstance(env, dict) or not isinstance(env.get("remote") or {}, dict):
+        raise SystemExit(f"{path}: malformed batch environment")
+    if (report.get("status") != "error" or report.get("error") is not None
+            or not isinstance(corners, list) or report.get("corner_count") != len(corners)
+            or report.get("failed") or report.get("inconclusive") or report.get("interrupted")
+            or env.get("interrupted") or (env.get("remote") or {}).get("interrupted")
+            or error_diagnostics(report.get("diagnostics", []), str(path))):
+        raise SystemExit(f"{path}: incomplete or inconsistent capacity report")
+
+    codes = set()
+    errored = 0
+    for index, corner in enumerate(corners):
+        where = f"{path} corners[{index}]"
+        if not isinstance(corner, dict) or corner.get("status") not in ("pass", "error"):
+            raise SystemExit(f"{where}: unexpected corner status")
+        errors = error_diagnostics(corner.get("diagnostics"), where)
+        if (bool(errors) != (corner["status"] == "error") or corner.get("engine_killed_by_signal")
+                or corner.get("engine_exit_code") not in (None, 0)):
+            raise SystemExit(f"{where}: inconsistent diagnostics or engine failure")
+        if not errors:
+            continue
+        errored += 1
+        for diagnostic in errors:
+            code, cause = diagnostic.get("code"), diagnostic.get("cause_code")
+            if code == "lost_shard" and cause in CAPACITY_CODES:
+                codes.add(cause)
+            elif code in CAPACITY_CODES and cause is None:
+                codes.add(code)
+            else:
+                raise SystemExit(f"{where}: unexpected error {code!r} (cause {cause!r})")
+
+    if (not errored or report.get("errored") != errored
+            or report.get("passed") != len(corners) - errored or sorted(codes) != expected_codes):
+        raise SystemExit(f"{path}: corner refusals disagree with report or batch summary")
+
+
+def check_summary(campaign: Path, summary: dict, client_exit: int) -> None:
     """Accept a clean pass or a failure explained entirely by capacity refusals."""
     expected = {f"{run}.request.json": f"artifacts/{run}/report.json" for run in rm.RUNS}
     members = summary.get("requests") if isinstance(summary, dict) else None
@@ -164,6 +215,7 @@ def check_summary(summary: dict, client_exit: int) -> None:
     # Account for both requests before allowing another submission.
     codes = set()
     failures = 0
+    collected = {}
     for member in members:
         name = member.get("request") if isinstance(member, dict) else None
         if not isinstance(name, str) or name not in expected:
@@ -179,9 +231,19 @@ def check_summary(summary: dict, client_exit: int) -> None:
                     or member.get("refused_codes")):
                 raise SystemExit(f"{name}: inconsistent completion summary")
             continue
-        if status != "error" or exit_code not in (1, 4) or member.get("report") not in (None, report):
+        error, refused = member.get("error"), member.get("refused_codes", [])
+        if status != "error" or not isinstance(refused, list):
             raise SystemExit(f"{name}: inconsistent failure summary")
-        codes.update(capacity_codes(member))
+        if exit_code == 1 and member.get("report") is None and isinstance(error, dict) and not refused:
+            # A launch refusal has no new report. Ignore any file from an earlier pass.
+            refused = [error.get("code")]
+        elif exit_code == 4 and member.get("report") == report and error is None:
+            collected[campaign / report] = refused
+        else:
+            raise SystemExit(f"{name}: inconsistent failure summary")
+        if not refused or any(code not in CAPACITY_CODES for code in refused):
+            raise SystemExit(f"{name}: failure was not solely a capacity refusal")
+        codes.update(refused)
         failures += 1
 
     # klt returns the largest member exit and the sorted union of refusal codes.
@@ -189,18 +251,16 @@ def check_summary(summary: dict, client_exit: int) -> None:
             or summary.get("refused", failures) != failures
             or summary.get("refused_codes", []) != sorted(codes)):
         raise SystemExit("Batch set summary disagrees with its requests")
+    for path, refused in collected.items():
+        check_capacity_report(path, refused)
 
 
 def check_resume(campaign: Path, summary: dict) -> None:
     """Require this invocation and both on-disk reports to show completion."""
-    check_summary(summary, 0)
+    check_summary(campaign, summary, 0)
 
     for run in rm.RUNS:
         request, body = campaign_inputs(campaign, run)
-        report = campaign / "artifacts" / run / "report.json"
-        try:
-            envelope = json.loads(report.read_bytes())
-        except (OSError, ValueError) as exc:
-            raise SystemExit(f"{run}: cannot verify resume ({exc})") from exc
+        envelope = read_report(campaign / "artifacts" / run / "report.json")
         check_envelope(campaign, run, request, hashlib.sha256(body).hexdigest(), envelope,
                        require_complete=True)

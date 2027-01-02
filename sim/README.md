@@ -444,10 +444,15 @@ If submission stops for capacity, resume before reducing either report.
 Run `sim/reset-memory/resume-until-done.sh "$C" "$CAP"` with `CAP` set to
 the UTC deadline for starting another pass (`YYYY-MM-DDTHH:MM:SSZ`). Use a
 `klt` client with `--retry-interrupted` and batch run summaries. The helper
-retries only when both requests are accounted for and each failed request
-reports a capacity refusal. An interruption, an unclassified failure or an
-incomplete summary stops the loop with the client exit code. Check
-`$C/resume.log` for client exits and the batch summary.
+retries only when it can account for both requests and every failure is
+a capacity refusal. A launch refusal without a report must name
+`batch_no_capacity` or `batch_concurrency_cap` in `error.code`.
+For a collected request, `refused_codes` lists only capacity
+codes and can omit other failures. The helper checks every errored corner
+in `artifacts/<run>/report.json` for a capacity code, either directly or as
+the `cause_code` of `lost_shard`. A timeout, an interruption, a different
+failure or missing evidence stops the loop with the client exit code.
+Check `$C/resume.log` for client exits and the batch summary.
 Success requires both requests to pass in that invocation
 and both reports to show the complete requested grids on verified workers.
 This checks collection. The grader still qualifies each measurement.
@@ -474,7 +479,11 @@ builder and the DUT bound by `sim/dut.json`. The grader verifies each report's
 request identity and batch backend, the exact corner axes and ID, and the
 assigned worker's netlist and executed PDK stamp. Keep
 `artifacts/<run>/batch-run-history.json` to verify earlier jobs on a resume.
-An errored corner or a missing or non-finite reading withholds the unit.
+The grader can use passing corners from a collected worker job even when
+another corner caused the job to exit 3 (measurement failure) or 4 (corner
+error). Each contributing corner still needs a successful engine exit and
+verified worker evidence. An errored corner or a missing or non-finite
+reading withholds the unit.
 Only the two timing measurements marked `on_unreached: null` (`tres` and
 `ttrk`) can have null values.
 
