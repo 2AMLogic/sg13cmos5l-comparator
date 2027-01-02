@@ -117,6 +117,106 @@ The comparison excludes invalid readings from the ranges and pass counts.
 Git keeps each campaign's requests, netlists, envelopes and receipts; the
 per-corner decks and logs stay local.
 
+## Array-source kickback (`klt sim`): R5, R6, R9
+
+`kltsim/array_kickback.py` runs the DUT in the SAR ADC's array source (each
+pin to 10.15 or 12 pF, then 200 Ω, then an ideal source) at 160 MHz, with
+10 fF on each output. It measures the peak disturbance of each pin (R5), the
+residue at the next decision (R6) and the input capacitance (R9) of the
+consumer's requirement. Every definition is in
+[DR-0006](../spec/decision-records/0006-array-source-kickback-definitions.md).
+Rows 9 and 10 keep their own bench above; this one does not grade them.
+
+A campaign is 270 units (45 points, two source sizes, three common modes),
+the same again at half the maximum time step, and an 18-unit control in which
+a stand-in with a known charge and a known capacitance replaces the DUT.
+
+All three requests require a matching worker PDK. The builder sets
+`models.pdk_expect.stamp_sha256` to the SHA-256 of the revision string in
+`sim/pdk.json`, so a Git checkout on the submitting host needs no PDK store
+marker. To check a request without launching jobs or writing a report,
+run `klt sim array.request.json --dry-run` from the campaign directory.
+
+```sh
+source sim/env.sh
+C=sim/array-source-kickback/campaigns/$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)
+python3 sim/kltsim/array_kickback.py build "$C" &&
+(cd "$C" && for n in array_control array array_halfstep; do
+  klt sim "$n.request.json" --backend batch --require-pdk-match \
+    --wait-for-capacity 600 -o "artifacts/$n" --report-out "$n.envelope.json" || exit 1
+done)
+```
+
+Keep the reports uncompressed through any retries. If the fleet runs out of
+capacity, rerun the interrupted `klt sim` command with `--resume` and the same
+`-o` and `--report-out` paths. This keeps completed units. Then run any
+remaining requests. Half-step units that never ran are listed in the record
+and their verdicts stand unchecked.
+
+Once the reports are final, describe the run in `$C/notes.md`. The record
+quotes it. Grade before compressing the reports (about 28 MB per 270 units).
+If both `.envelope.json` and `.envelope.json.gz` exist for a run, `grade`
+stops unless the JSON bytes match. Move the stale copy aside before retrying.
+
+```sh
+python3 sim/kltsim/array_kickback.py grade "$C" &&
+  (cd "$C" && gzip -9n array*.envelope.json)
+```
+
+`grade` checks the control first. A failed control invalidates the row it
+vouches for, at every point of that source size and common mode. A run whose
+pins, output or sources fail a qualification check gets no verdict, whatever
+it measured. `results.json` holds every per-point value, including the signed
+R6 values that the R8 sum (#26) needs.
+
+Before grading, the requests and bodies must match the builder and the
+identities in the simulation envelopes. DR-0006 was numbered 0004 when the
+first campaign ran, so its decks and records cite DR-0004. The grader accepts
+a deck with those two comments and no other difference. For every contributing corner, the
+worker's assigned ID and the reported process, temperature, supply, source
+size and common mode must match the same requested point. These requests
+use the process name as the MOS section. The grader rejects per-corner
+section or library overrides even when the corner ID matches. Each job
+must have the matching body and pinned PDK stamp for the models it executed,
+including jobs kept by `--resume`. A shard that never launched contributes
+no values.
+
+The DUT is read from the graded run's deck, whatever `dut.json` binds today,
+and the half-step and control decks must be built from the same one. The
+original campaign ran the port with `ng=1` and no junction geometry
+(`comparator-sg13g2-d0e54c9-port`). `build` now takes the per-finger netlist
+of [DR-0005](../spec/decision-records/0005-finger-and-junction-netlist.md),
+which no campaign here has graded.
+
+For R9 the grader checks endpoint current and compares each direction at
+0.4 and 0.8 ns after the ramp. **The original campaign lacks these checks.
+All 270 R9 verdicts are withdrawn**, including the 90 at 0.600 V. See the
+[clarification](array-source-kickback/records/20270101-182110-83d5164-clarification.md)
+for the read-only replay and corrections to the two original records.
+Use a new campaign ID when building requests.
+
+The requests set no limits, so `klt sim` reports successfully executed units
+as passed. The verdicts are in `records/<id>.md` and `$C/results.json`.
+
+`kltsim/array_against_note.py $C` writes a second record: how the campaign
+stands against the consumer's bench note, from the same values.
+
+The R6 reading is taken at a fixed 2.0 ns after the rise. To see how much of
+one reading is the two arms deciding at different times, run that unit locally
+with `options.waveforms` (requests in `$C/probe/`) and line the arms up:
+
+```sh
+(cd $C/probe && klt sim <unit>.request.json --backend local -o out)
+python3 sim/kltsim/array_align.py $C/probe/out/<corner directory>
+```
+
+## Topology comparison (issue #5)
+
+`topology-comparison/` runs the same benches, and a transient-noise bench, on
+the latch as it was before DR-0005 and on the two candidates of
+`design/candidates/`. Its README has the method, the rule for the pick and the
+commands.
+
 ## Finger and junction bench (`latchgeom/`)
 
 See the [correction record](latchgeom/records/20270101-mirror.md) for the

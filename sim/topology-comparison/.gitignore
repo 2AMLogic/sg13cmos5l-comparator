@@ -1,0 +1,3 @@
+# per-run working directories of klt sim; the envelopes hold every value
+campaigns/*/*/artifacts/
+campaigns/*/*/*.log

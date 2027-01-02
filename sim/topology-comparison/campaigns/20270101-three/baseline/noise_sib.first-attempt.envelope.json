@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "error": {
+    "command": "sim",
+    "message": "batch backend failed: client terminated by SIGTERM for job klt-sim-a7df7d01f8f7cad7e97a35d74ad2 (region us-east-1). The launcher is stopped. The job may or may not have launched: check klt sim --job-status klt-sim-a7df7d01f8f7cad7e97a35d74ad2, withdraw it with klt sim --cancel klt-sim-a7df7d01f8f7cad7e97a35d74ad2",
+    "code": "batch_client_interrupted"
+  }
+}

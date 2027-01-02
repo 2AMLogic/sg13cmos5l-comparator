@@ -1,0 +1,17 @@
+{
+  "_comment": "Candidate binding for the topology comparison (issue #5, sim/topology-comparison/README.md). Not the bound design: sim/dut.json is.",
+  "netlist": "../design/candidates/preamp.spice",
+  "id": "candidate-preamp-issue5",
+  "provenance": "schematic",
+  "contract": [
+    "comparator_dut"
+  ],
+  "description": "Issue #5 candidate: static preamplifier (20 uA tail, triode PMOS loads) ahead of the unchanged StrongARM core.",
+  "params": {
+    "dut_ib": 2e-05,
+    "dut_vcm": 0.6
+  },
+  "notes": [
+    "Same test setting as sim/dut.json: 20 uA into ibias, 0.600 V common mode."
+  ]
+}

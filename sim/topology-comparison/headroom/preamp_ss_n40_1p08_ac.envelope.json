@@ -1,0 +1,311 @@
+{
+  "schema_version": 4,
+  "netlist": {
+    "path": "sim/topology-comparison/headroom/preamp_ss_n40_1p08.body.spice",
+    "scope": "repo"
+  },
+  "status": "pass",
+  "corner_count": 1,
+  "passed": 1,
+  "failed": 0,
+  "errored": 0,
+  "inconclusive": 0,
+  "diagnostic_counts": {
+    "by_code": {
+      "dc_homotopy_recovery": 1
+    },
+    "by_severity": {
+      "info": 1
+    },
+    "corners_with_diagnostics": 1
+  },
+  "metrics": {
+    "sim__corner__count": 1,
+    "sim__corner__passed_count": 1,
+    "sim__corner__failed_count": 0,
+    "sim__corner__errored_count": 0,
+    "sim__corner__inconclusive_count": 0
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "ngspice",
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Sat Dec 26 16:39:28 UTC 2026\n******",
+      "binary_sha256": "5115721bc54044380ec771c35432c445f409cd307fb3c4743687ee8afa85e972",
+      "probe": "ok",
+      "reason": null,
+      "binary_kind": "launcher",
+      "launcher_target": "ngspice",
+      "launcher_target_sha256": "8b94cdad49b3cf0e3ff5ce20421ac44e9051e6aa4f1756d1d6144542ac3aaa3c"
+    },
+    "ngspice_init": {
+      "source": "request",
+      "lines": [
+        "set num_threads=1",
+        "set num_threads=1"
+      ],
+      "sha256": "sha256:c52a2e34f4f3eb9b953099fcb28a854710fd073c95af109e1f04d17e91c3982b"
+    },
+    "models_lib": {
+      "path": null,
+      "scope": "external"
+    },
+    "model_library_closure": [
+      [
+        {
+          "library": "models.lib",
+          "name": "cornerMOSlv.lib",
+          "section": "mos_ss",
+          "files": {
+            "sg13g2_moslv_mismatch.lib": "2d3251e2d42eadb0f8af152a4915fdc60a68bceb95a2d17a52f90cfb34b7e63e",
+            "sg13g2_moslv_mod.lib": "84ec57080b9dd4666417f05db6f7b34c8dd3f12118929f9b308018613bece16e",
+            "sg13g2_moslv_mod_mismatch.lib": "fac66b4344da4e31dece9a95c32d7af5aac7b40a60b4e029201e1904fb4e8acd",
+            "sg13g2_moslv_parm.lib": "cbf10b8453a18bb70b8ad0d6e40faa0937338e699b5460947a94900db6c92a6e",
+            "sg13g2_moslv_stat.lib": "8d807e0ae41be381e655bf51f0eecf72269c8eaa022a2da59a1c90b0772e229a"
+          }
+        }
+      ]
+    ],
+    "models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+    "models_lib_sha256_scope": "local",
+    "netlist_sha256": "cff45b7a56df0820e1a863e58a80709f5015618457dc72c54af0aeb1d0ca4354",
+    "netlist_sha256_scope": "staged",
+    "netlist_closure": [
+      {
+        "path": "sim/topology-comparison/headroom/preamp_ss_n40_1p08.body.spice",
+        "scope": "repo",
+        "sha256": "cff45b7a56df0820e1a863e58a80709f5015618457dc72c54af0aeb1d0ca4354"
+      }
+    ],
+    "threads_per_worker": 1,
+    "max_workers": 1,
+    "request_identity": "sha256:06154326d3903292c2db3fd24654b7b714e37e4a12c768c36b06036d47a58bf1",
+    "netlist_identity": "sha256:d52dfd30fc9113f184c26b6a3be488418ee4a02da3ccd6233ac2df373fbb8826",
+    "netlist_source": "schematic",
+    "osdi_preload": [
+      {
+        "name": "psp103.osdi",
+        "path": null,
+        "scope": "external",
+        "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a",
+        "build": {
+          "status": "unavailable",
+          "reason": "no_manifest"
+        }
+      }
+    ],
+    "engine_host": "local",
+    "backend": {
+      "resolved": "local",
+      "source": "flag",
+      "requested": "local"
+    }
+  },
+  "coverage": {
+    "corners_simulated": 1,
+    "measurements_declared": 4,
+    "measurements_with_limits": 0,
+    "unrecognized_limit_keys": [],
+    "schema_version": 1,
+    "known": true,
+    "checked": [
+      "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_100meg\"]/observation",
+      "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_10k\"]/observation",
+      "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_1g\"]/observation",
+      "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_300meg\"]/observation"
+    ],
+    "skipped": [],
+    "inapplicable": [
+      {
+        "id": "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_100meg\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_10k\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_1g\"]/limits",
+        "reason": "characterization_without_limits"
+      },
+      {
+        "id": "measurement:[0,\"mos_ss/1.080V/-40C\",\"gain_300meg\"]/limits",
+        "reason": "characterization_without_limits"
+      }
+    ],
+    "unknown": [],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "provenance": {
+    "klt_version": "0.10.19.dev181+g1ee51eeb47b0",
+    "klt_git_commit": "1ee51eeb47b03e6ae7aee144cbae6a2094610306",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@1ee51eeb47b03e6ae7aee144cbae6a2094610306",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "ihp-sg13cmos5l",
+      "source": "PDK_ROOT environment variable",
+      "version": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+      "install": {
+        "sha256": "3195ba7f3a74e91fc4eced64102c9d61b00d8eadcf5e795d36d926d40ab4ad31",
+        "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T07:18:07Z"
+      },
+      "store_layout": "flat"
+    },
+    "deck": {
+      "name": "cornerMOSlv.lib",
+      "content_hash": "sha256:03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:cff45b7a56df0820e1a863e58a80709f5015618457dc72c54af0aeb1d0ca4354",
+      "role": "netlist"
+    }
+  },
+  "measurements": [
+    {
+      "name": "gain_10k",
+      "unit": "V/V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.45797,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.45797
+      },
+      "max": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.45797
+      }
+    },
+    {
+      "name": "gain_100meg",
+      "unit": "V/V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.40842,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.40842
+      },
+      "max": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.40842
+      }
+    },
+    {
+      "name": "gain_300meg",
+      "unit": "V/V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.09757,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.09757
+      },
+      "max": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 2.09757
+      }
+    },
+    {
+      "name": "gain_1g",
+      "unit": "V/V",
+      "limits": null,
+      "status": "pass",
+      "worst_case": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 1.09985,
+        "margin": null
+      },
+      "min": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 1.09985
+      },
+      "max": {
+        "corner_id": "mos_ss/1.080V/-40C",
+        "value": 1.09985
+      }
+    }
+  ],
+  "corners": [
+    {
+      "corner_id": "mos_ss/1.080V/-40C",
+      "process": "mos_ss",
+      "supply_v": {
+        "vsup": 1.08
+      },
+      "temperature_c": -40,
+      "status": "pass",
+      "runtime_s": 1.186,
+      "peak_rss_bytes": 163491840,
+      "engine_exit_code": 0,
+      "engine_killed_by_signal": null,
+      "measurements": [
+        {
+          "name": "gain_10k",
+          "value": 2.45797,
+          "unit": "V/V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "gain_100meg",
+          "value": 2.40842,
+          "unit": "V/V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "gain_300meg",
+          "value": 2.09757,
+          "unit": "V/V",
+          "status": "pass",
+          "margin": null
+        },
+        {
+          "name": "gain_1g",
+          "value": 1.09985,
+          "unit": "V/V",
+          "status": "pass",
+          "margin": null
+        }
+      ],
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "dc_homotopy_recovery",
+          "recovered_via": "dynamic_gmin_stepping",
+          "message": "DC operating point recovered via dynamic gmin stepping"
+        }
+      ],
+      "fail_on_diagnostic": [],
+      "artifacts": {
+        "log": null,
+        "raw": null,
+        "waveform": null,
+        "deck": null
+      },
+      "monte_carlo": null
+    }
+  ],
+  "outdir": {
+    "path": null,
+    "scope": "external"
+  }
+}

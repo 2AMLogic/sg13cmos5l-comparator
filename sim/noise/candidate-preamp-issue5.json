@@ -1,0 +1,249 @@
+{
+ "id": "candidate-preamp-issue5",
+ "dut_netlist_sha256": "60a8f48073d65a1444b07229ff008a64d53724506c725732b35d7aa4b1bf2576",
+ "ts_s": 2e-11,
+ "pin_na": 0.0,
+ "source": "channel thermal noise of every transistor, g from preamp.tt_1p20_27.json",
+ "devices": [
+  {
+   "device": "xmb",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0005363,
+   "g_reset_s": 0.0003698
+  },
+  {
+   "device": "xmpt",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0005231,
+   "g_reset_s": 0.0003708
+  },
+  {
+   "device": "xmp1",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0003731,
+   "g_reset_s": 0.0002578
+  },
+  {
+   "device": "xmp2",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0003681,
+   "g_reset_s": 0.0002532
+  },
+  {
+   "device": "xmpl1",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 9.966e-05,
+   "g_reset_s": 0.0001095
+  },
+  {
+   "device": "xmpl2",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 9.978e-05,
+   "g_reset_s": 0.0001096
+  },
+  {
+   "device": "x1.xmt",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.003031,
+   "g_reset_s": 0.002231
+  },
+  {
+   "device": "x1.xmsw",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0314,
+   "g_reset_s": 1.224e-07
+  },
+  {
+   "device": "x1.xm1",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.001266,
+   "g_reset_s": 8.245e-08
+  },
+  {
+   "device": "x1.xm2",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.001239,
+   "g_reset_s": 7.662e-08
+  },
+  {
+   "device": "x1.xm3",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0002386,
+   "g_reset_s": 1.293e-11
+  },
+  {
+   "device": "x1.xm4",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.0001907,
+   "g_reset_s": 1.293e-11
+  },
+  {
+   "device": "x1.xm5",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 1.072e-05,
+   "g_reset_s": 1.202e-09
+  },
+  {
+   "device": "x1.xm6",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 2.656e-05,
+   "g_reset_s": 1.202e-09
+  },
+  {
+   "device": "x1.xm7",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 1.098e-05,
+   "g_reset_s": 0.002968
+  },
+  {
+   "device": "x1.xm8",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 1.098e-05,
+   "g_reset_s": 0.002968
+  },
+  {
+   "device": "x1.xm9",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 4.685e-06,
+   "g_reset_s": 0.001507
+  },
+  {
+   "device": "x1.xm10",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 4.685e-06,
+   "g_reset_s": 0.001507
+  },
+  {
+   "device": "x1.xmiap",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 4.366e-05,
+   "g_reset_s": 3.051e-09
+  },
+  {
+   "device": "x1.xmian",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.001746,
+   "g_reset_s": 0.00222
+  },
+  {
+   "device": "x1.xmibp",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 1.993e-05,
+   "g_reset_s": 3.051e-09
+  },
+  {
+   "device": "x1.xmibn",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.001815,
+   "g_reset_s": 0.00222
+  },
+  {
+   "device": "x1.xmnap1",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 0.001993,
+   "g_reset_s": 0.001995
+  },
+  {
+   "device": "x1.xmnap2",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 0.001995,
+   "g_reset_s": 0.001995
+  },
+  {
+   "device": "x1.xmnan1",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 1.257e-09,
+   "g_reset_s": 1.196e-09
+  },
+  {
+   "device": "x1.xmnan2",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 1.196e-09,
+   "g_reset_s": 1.196e-09
+  },
+  {
+   "device": "x1.xmnbp1",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 0.001996,
+   "g_reset_s": 0.001995
+  },
+  {
+   "device": "x1.xmnbp2",
+   "model": "sg13_lv_pmos",
+   "treatment": "internal",
+   "gamma": 1.5,
+   "g_evaluate_s": 3.943e-09,
+   "g_reset_s": 3.95e-09
+  },
+  {
+   "device": "x1.xmnbn1",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 3.291e-10,
+   "g_reset_s": 3.33e-10
+  },
+  {
+   "device": "x1.xmnbn2",
+   "model": "sg13_lv_nmos",
+   "treatment": "internal",
+   "gamma": 1.0,
+   "g_evaluate_s": 0.00222,
+   "g_reset_s": 0.00222
+  }
+ ]
+}
