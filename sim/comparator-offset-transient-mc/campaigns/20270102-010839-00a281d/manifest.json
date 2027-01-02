@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "sha256": "44c20919e962d3925fcd7c9c0171b61544f11ede9ffa00e124337db6da6051e0",
+      "size": 25251,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "452777930f55949ee532a7acafaa3aa9c01f4aca"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/44/44c20919e962d3925fcd7c9c0171b61544f11ede9ffa00e124337db6da6051e0",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/ctl_series.envelope.json.gz",
+      "media_type": "application/json"
+    },
+    {
+      "sha256": "7f2884d1383e67158db8f3e110bb489bb7ba3173367cff9c5836482156ea65fd",
+      "size": 578887,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "452777930f55949ee532a7acafaa3aa9c01f4aca"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/7f/7f2884d1383e67158db8f3e110bb489bb7ba3173367cff9c5836482156ea65fd",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/ctl_series.artifacts.tar.gz",
+      "media_type": "application/x-tar"
+    },
+    {
+      "sha256": "ebe98609618a3562185be477703bbb72f5b05b6682c77e702b6567cf8bb9f016",
+      "size": 66738,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "452777930f55949ee532a7acafaa3aa9c01f4aca"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/eb/ebe98609618a3562185be477703bbb72f5b05b6682c77e702b6567cf8bb9f016",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/ctl_mmoff.envelope.json.gz",
+      "media_type": "application/json"
+    },
+    {
+      "sha256": "9159a470a625d20b3d5ba48dfab614477a84bdd34f1d6ac8274eb1849d45b11f",
+      "size": 2682206,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "452777930f55949ee532a7acafaa3aa9c01f4aca"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/91/9159a470a625d20b3d5ba48dfab614477a84bdd34f1d6ac8274eb1849d45b11f",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/ctl_mmoff.artifacts.tar.gz",
+      "media_type": "application/x-tar"
+    },
+    {
+      "sha256": "65eb0fe7a94c610adec91eb127529ade64be3529694fe511997da37abff2861c",
+      "size": 179523,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "d92e60148509183022ce63c768dc7485797505e8"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/65/65eb0fe7a94c610adec91eb127529ade64be3529694fe511997da37abff2861c",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/main.ff.envelope.json.gz",
+      "media_type": "application/json"
+    },
+    {
+      "sha256": "ab572aee2bc06f185075d255ff176c401a867c151bb9ab9d3cdc9d243dc9598c",
+      "size": 5424031,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "d92e60148509183022ce63c768dc7485797505e8"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/ab/ab572aee2bc06f185075d255ff176c401a867c151bb9ab9d3cdc9d243dc9598c",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/main.ff.artifacts.tar.gz",
+      "media_type": "application/x-tar"
+    }
+  ]
+}

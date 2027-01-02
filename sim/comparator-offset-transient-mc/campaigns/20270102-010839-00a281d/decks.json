@@ -1,0 +1,44 @@
+{
+ "ctl_mmoff": {
+  "all_four": 900,
+  "bad": [],
+  "decks": 900,
+  "distinct_seeds_per_point": [
+   20
+  ],
+  "own_mismatch_section": 900,
+  "part_body_included": 900,
+  "points": 45,
+  "seed_as_recorded": 900,
+  "seed_sets_equal_across_points": true,
+  "temperature": 900
+ },
+ "ctl_series": {
+  "all_four": 200,
+  "bad": [],
+  "decks": 200,
+  "distinct_seeds_per_point": [
+   200
+  ],
+  "own_mismatch_section": 200,
+  "part_body_included": 200,
+  "points": 1,
+  "seed_as_recorded": 200,
+  "seed_sets_equal_across_points": true,
+  "temperature": 200
+ },
+ "main.ff": {
+  "all_four": 1800,
+  "bad": [],
+  "decks": 1800,
+  "distinct_seeds_per_point": [
+   200
+  ],
+  "own_mismatch_section": 1800,
+  "part_body_included": 1800,
+  "points": 9,
+  "seed_as_recorded": 1800,
+  "seed_sets_equal_across_points": true,
+  "temperature": 1800
+ }
+}
