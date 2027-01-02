@@ -11,12 +11,14 @@ plans stay fixed when the plan selected for manufacture changes.
 --ratio writes one more request, ``ratio``: the bound plan against copies
 with more 10 um fingers in MT, MSW or both, timed in both directions at the
 three named corners. It changes total width, so it is a probe of what
-limits the delay and not a netlist of this repo.
+limits the delay and not a netlist of this repo. It also writes the kickback
+bench at the same corners for the copies named in KICKED.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -103,6 +105,26 @@ def ratios(text):
     return legs
 
 
+#: Copies that also get the kickback bench, one request each.
+KICKED = ("mt6", "mt8")
+
+
+def kickbacks(out: Path, legs):
+    """The kickback bench of sim/kltsim on a widened copy, at the named corners."""
+    binding = dut.load()
+    for leg in KICKED:
+        data = legs[leg].encode()
+        copy = replace(binding, dut_id=f"{binding.dut_id}+{leg}", netlist_bytes=data,
+                       netlist_sha256=hashlib.sha256(data).hexdigest())
+        name = f"kick_{leg}"
+        req = build.request_for(name, "kickback", False, build.STEP)
+        req["corners"] = {"units": [
+            {"process": f"mos_{p}", "temperature_c": t, "supply_v": {"vsup": v}}
+            for p, t, v in timing.CORNERS]}
+        (out / req["netlist"]).write_text(build.body_for(name, "kickback", False, copy))
+        (out / f"{name}.request.json").write_text(json.dumps(req, indent=2) + "\n")
+
+
 def ranking(out: Path):
     """One probe at a time on the actual per-finger DUT."""
     binding = dut.load()
@@ -126,8 +148,10 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--ratio", action="store_true")
     args = parser.parse_args(argv)
     if args.ratio:
-        timing.write(args.out, "ratio", ratios(geo.GROUPED.read_text()),
-                     probe=args.probe, with_mirror=True)
+        legs = ratios(geo.GROUPED.read_text())
+        timing.write(args.out, "ratio", legs, probe=args.probe, with_mirror=True)
+        if not args.probe:
+            kickbacks(args.out, legs)
         return
     timing.write(args.out, "comparison", comparisons(geo.GROUPED.read_text()),
                  probe=args.probe, directions=("rise",), with_mirror=True)
