@@ -7,13 +7,20 @@
 
 --probe writes only a one-corner comparison for debugging. The historical
 plans stay fixed when the plan selected for manufacture changes.
+
+--ratio writes one more request, ``ratio``: the bound plan against copies
+with more 10 um fingers in MT, MSW or both, timed in both directions at the
+three named corners. It changes total width, so it is a probe of what
+limits the delay and not a netlist of this repo.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -69,6 +76,33 @@ def comparisons(text):
     }
 
 
+#: leg -> (MT fingers, MSW fingers), each finger 10 um wide as drawn.
+RATIO = {"bound": (4, 4), "mt6": (6, 4), "mt8": (8, 4), "sw8": (4, 8), "mt8_sw8": (8, 8)}
+FINGER_W = 10e-6
+
+
+def widened(text, mt, msw):
+    """The bound plan with ``mt`` and ``msw`` fingers of FINGER_W in MT and MSW."""
+    want = {"XMT": mt, "XMSW": msw}
+    out = []
+    for line in text.splitlines():
+        c = geo.parse(line)
+        if c and c.name in want:
+            if not math.isclose(c.w, geo.FINGERS[c.name[1:]] * FINGER_W):
+                raise ValueError(f"{c.name} is not drawn as {FINGER_W * 1e6:g} um fingers")
+            line = geo.render(replace(c, w=want[c.name] * FINGER_W), want[c.name], None)
+        out.append(line)
+    counts = dict(geo.FINGERS, MT=mt, MSW=msw)
+    return geo.expand("\n".join(out) + "\n", counts, geo.ENDS)
+
+
+def ratios(text):
+    legs = {leg: widened(text, mt, msw) for leg, (mt, msw) in RATIO.items()}
+    if legs["bound"] != geo.EXPANDED.read_text():
+        raise ValueError("the bound leg is not the timing DUT")
+    return legs
+
+
 def ranking(out: Path):
     """One probe at a time on the actual per-finger DUT."""
     binding = dut.load()
@@ -89,7 +123,12 @@ def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--ratio", action="store_true")
     args = parser.parse_args(argv)
+    if args.ratio:
+        timing.write(args.out, "ratio", ratios(geo.GROUPED.read_text()),
+                     probe=args.probe, with_mirror=True)
+        return
     timing.write(args.out, "comparison", comparisons(geo.GROUPED.read_text()),
                  probe=args.probe, directions=("rise",), with_mirror=True)
     if not args.probe:
