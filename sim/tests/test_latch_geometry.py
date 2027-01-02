@@ -84,6 +84,37 @@ class GeometryBenchTest(unittest.TestCase):
                 for edge in ("rise", "fall"):
                     self.assertIn(f"{leg}_{edge}_01_td", names)
 
+    def test_narrow_legs_halve_only_the_switch(self):
+        legs = separate.ratios(geo.GROUPED.read_text(), separate.NARROW)
+        self.assertEqual(legs["bound"], dut.load().netlist_bytes.decode())
+        core = lambda text, name: [s for s in text.splitlines() if s.startswith(name + "_F")]
+        others = lambda text: [s for s in text.splitlines()
+                               if not s.startswith(("XMT_F", "XMSW_F"))]
+        for leg, (mt, msw) in separate.NARROW.items():
+            with self.subTest(leg=leg):
+                for name, count in (("XMT", mt), ("XMSW", msw)):
+                    cards = core(legs[leg], name)
+                    self.assertEqual(len(cards), count)
+                    self.assertTrue(all(" w=10u " in card and " ng=1 " in card for card in cards))
+                    area = sum(float(x) for c in cards for x in re.findall(r" a[sd]=(\S+)p", c))
+                    self.assertAlmostEqual(area, (count + 1) * 5.0)
+                self.assertEqual(others(legs[leg]), others(legs["bound"]))
+        self.assertEqual(core(legs["sw2"], "XMT"), core(legs["bound"], "XMT"))
+        with tempfile.TemporaryDirectory() as tmp:
+            separate.main([tmp, "--narrow"])
+            self.assertEqual([p.name for p in Path(tmp).glob("*.request.json")],
+                             ["narrow.request.json"])
+            request = json.loads((Path(tmp) / "narrow.request.json").read_text())
+            self.assertEqual(request["backend"], "batch")
+            self.assertEqual(len(request["corners"]["units"]), 3)
+            names = {m["name"] for m in request["measurements"]}
+            for leg in separate.NARROW:
+                for edge in ("rise", "fall"):
+                    self.assertIn(f"{leg}_{edge}_01_td", names)
+            built = (Path(tmp) / "narrow.body.spice").read_text()
+        committed = REPO / "sim/latchgeom/campaigns/20270102-narrow/narrow.body.spice"
+        self.assertEqual(built, committed.read_text())
+
     def test_batch_set_requires_the_pinned_worker_stamp_on_every_member(self):
         archived = CAMPAIGNS / "20270101-separation/artifacts/separate_both/report.json"
         remote = json.loads(archived.read_text())["environment"]["remote"]

@@ -8,6 +8,9 @@
 --probe writes only a one-corner comparison for debugging. The historical
 plans stay fixed when the plan selected for manufacture changes.
 
+--narrow writes one request, ``narrow``: the bound plan against a switch of
+two 10 um fingers, at four and at six mirror fingers, in both directions.
+
 --ratio writes one more request, ``ratio``: the bound plan against copies
 with more 10 um fingers in MT, MSW or both, timed in both directions at the
 three named corners. It changes total width, so it is a probe of what
@@ -98,8 +101,12 @@ def widened(text, mt, msw):
     return geo.expand("\n".join(out) + "\n", counts, geo.ENDS)
 
 
-def ratios(text):
-    legs = {leg: widened(text, mt, msw) for leg, (mt, msw) in RATIO.items()}
+#: The bound plan against a switch of half the width, at two mirror ratios.
+NARROW = {"bound": (4, 4), "sw2": (4, 2), "mt6_sw2": (6, 2)}
+
+
+def ratios(text, plan=None):
+    legs = {leg: widened(text, mt, msw) for leg, (mt, msw) in (plan or RATIO).items()}
     if legs["bound"] != geo.EXPANDED.read_text():
         raise ValueError("the bound leg is not the timing DUT")
     return legs
@@ -146,7 +153,12 @@ def main(argv: list[str] | None = None):
     parser.add_argument("out", type=Path)
     parser.add_argument("--probe", action="store_true")
     parser.add_argument("--ratio", action="store_true")
+    parser.add_argument("--narrow", action="store_true")
     args = parser.parse_args(argv)
+    if args.narrow:
+        timing.write(args.out, "narrow", ratios(geo.GROUPED.read_text(), NARROW),
+                     probe=args.probe, with_mirror=True)
+        return
     if args.ratio:
         legs = ratios(geo.GROUPED.read_text())
         timing.write(args.out, "ratio", legs, probe=args.probe, with_mirror=True)
