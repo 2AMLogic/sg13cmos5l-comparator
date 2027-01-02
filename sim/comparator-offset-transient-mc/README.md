@@ -286,6 +286,23 @@ graded). No rule was changed after seeing them.
   time to run it is decided when the main run has returned; the record says
   which points were rerun and which were not.
 
+### Job split changed while the first jobs were launching (01:32 UTC)
+
+No draw of the second campaign had returned. `ctl_mmoff` (two jobs),
+`ctl_series` (one), `main.tt` and `main.ff` (three each) were submitted
+between 01:09 and 01:11 as written above. The fleet's launch step then took
+about 20 minutes for each job, and it refused the three `main.tt` launches
+once for the shared vCPU budget (`batch_no_capacity`), with 112 of 1,024 vCPU
+running. The number of launches the fleet admits at a time is what limits
+this campaign, not the length of a job: a draw took about 11 s on a worker in
+the first campaign, so 900 draws fit well inside one job.
+
+So `main.fs`, `main.ss` and `main.sf` are submitted as two jobs of 900 draws
+each (`--hosts 2`), and each common-mode part as one job of 1,000. The split
+does not change a draw: with `seed_scope: shared` a draw's seed depends on
+the base seed and the sample index only. Requests and bodies are the ones
+committed in `6ca75d7`.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
