@@ -1,0 +1,1516 @@
+{
+  "closed": true,
+  "declared_hosts": 5,
+  "fingerprint": "9e3260bbe1941d544f6f7586ec2470fcd0d631cd4fb7a4a7876e512a76e6ba08",
+  "from_start": true,
+  "jobs": [
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787712a21a80986",
+      "launched": true,
+      "launched_at": "2027-01-01T22:30:02.313413+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 1,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 15.244
+        },
+        "client_collected_at": "2027-01-01T22:44:37.729893Z",
+        "client_klt_version": "0.10.19.dev207+gfda47551b0b9",
+        "client_launched_at": "2027-01-01T22:30:02.314485Z",
+        "client_status_terminal_at": "2027-01-01T22:44:34.492427Z",
+        "client_submitted_at": null,
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_tt/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_tt/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_tt/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_tt/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 841,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b7787712a21a80986",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-01T22:44:34.492427+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b77873fa3630f2bcc"
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778712b47b0751e9"
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778717cd0cbf19db",
+      "launched": true,
+      "launched_at": "2027-01-01T23:00:25.110260+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 2,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 50.636
+        },
+        "client_collected_at": "2027-01-01T23:15:13.592857Z",
+        "client_klt_version": "0.10.19.dev207+gfda47551b0b9",
+        "client_launched_at": "2027-01-01T23:00:25.110741Z",
+        "client_status_terminal_at": "2027-01-01T23:15:10.179907Z",
+        "client_submitted_at": null,
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_sf/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_sf/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_sf/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_sf/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 846,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b778717cd0cbf19db",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-01T23:15:10.179907+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778730ef26022319",
+      "launched": true,
+      "launched_at": "2027-01-01T22:54:17.864079+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-01T23:08:06.090482Z",
+        "client_klt_version": "0.10.19.dev207+gfda47551b0b9",
+        "client_launched_at": "2027-01-01T22:54:17.866956Z",
+        "client_status_terminal_at": "2027-01-01T23:07:57.596726Z",
+        "client_submitted_at": null,
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_fs/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_fs/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_fs/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_fs/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 790,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b778730ef26022319",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-01T23:07:57.596726+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787a151490fd68d"
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b77878caabeb79c30",
+      "launched": true,
+      "launched_at": "2027-01-02T02:09:05.057755+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 1,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 29.308
+        },
+        "client_collected_at": "2027-01-02T02:15:34.153823Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:09:05.089379Z",
+        "client_status_terminal_at": "2027-01-02T02:15:26.966571Z",
+        "client_submitted_at": null,
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ff/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.6"
+        ],
+        "elapsed_seconds": 369,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b77878caabeb79c30",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T02:15:26.966571+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787056810f8ef19",
+      "launched": true,
+      "launched_at": "2027-01-02T01:43:59.938539+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T01:51:58.291599Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T01:43:59.980710Z",
+        "client_status_terminal_at": "2027-01-02T01:51:51.126236Z",
+        "client_submitted_at": null,
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ff/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 472,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "m6i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b7787056810f8ef19",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T01:51:51.126236+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787c8391854ef8c"
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778722985d00ab56"
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b77873ddd911bdbad",
+      "launched": true,
+      "launched_at": "2027-01-02T02:55:13.477351+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T02:58:56.040977Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:55:13.478001Z",
+        "client_status_terminal_at": "2027-01-02T02:58:54.513345Z",
+        "client_submitted_at": "2027-01-02T02:52:38.805522Z",
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ff/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.5"
+        ],
+        "elapsed_seconds": 213,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b77873ddd911bdbad",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T02:58:54.513345+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778766d1897435ba",
+      "launched": true,
+      "launched_at": "2027-01-02T02:55:17.242546+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T02:59:30.874872Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:55:17.243584Z",
+        "client_status_terminal_at": "2027-01-02T02:59:29.101186Z",
+        "client_submitted_at": "2027-01-02T02:52:38.843749Z",
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ff/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ff/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ff/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ff/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ff/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ff/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.5"
+        ],
+        "elapsed_seconds": 229,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b778766d1897435ba",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T02:59:29.101186+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b778717a777cfdc2f",
+      "launched": true,
+      "launched_at": "2027-01-02T02:57:27.698169+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T03:02:20.262152Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:57:27.699189Z",
+        "client_status_terminal_at": "2027-01-02T03:02:17.141703Z",
+        "client_submitted_at": "2027-01-02T02:52:38.859500Z",
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ss/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.080V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.200V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.200V/-40C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.200V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.6"
+        ],
+        "elapsed_seconds": 260,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "c7i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b778717a777cfdc2f",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T03:02:17.141703+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787306820477753",
+      "launched": true,
+      "launched_at": "2027-01-02T02:55:22.781340+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T03:03:51.967655Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:55:22.784304Z",
+        "client_status_terminal_at": "2027-01-02T03:03:49.932063Z",
+        "client_submitted_at": "2027-01-02T02:52:38.852755Z",
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ss/1.200V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.200V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.200V/125C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/-40C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/-40C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 486,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "m6i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b7787306820477753",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T03:03:49.932063+00:00"
+      }
+    },
+    {
+      "job_id": "klt-sim-1a698fe0fb0b7787b39d6643c0d5",
+      "launched": true,
+      "launched_at": "2027-01-02T02:55:06.524807+00:00",
+      "record": {
+        "capacity": "spot",
+        "capacity_wait": {
+          "attempts": 0,
+          "requested_s": 600.0,
+          "source": "flag",
+          "waited_s": 0.0
+        },
+        "client_collected_at": "2027-01-02T03:01:30.704741Z",
+        "client_klt_version": "0.10.19.dev244+g557ca43addf5",
+        "client_launched_at": "2027-01-02T02:55:06.525835Z",
+        "client_status_terminal_at": "2027-01-02T03:01:27.311265Z",
+        "client_submitted_at": "2027-01-02T02:52:38.865161Z",
+        "concurrency": "1",
+        "corner_ids": [
+          "mos_ss/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/27C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/27C/params:cs=1.2e-11,dut_vcm=0.7",
+          "mos_ss/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/125C/params:cs=1.015e-11,dut_vcm=0.7",
+          "mos_ss/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.5",
+          "mos_ss/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.6",
+          "mos_ss/1.320V/125C/params:cs=1.2e-11,dut_vcm=0.7"
+        ],
+        "elapsed_seconds": 356,
+        "exit_code": "0",
+        "image_profile": "sim",
+        "instance_type": "m6i.4xlarge",
+        "job_id": "klt-sim-1a698fe0fb0b7787b39d6643c0d5",
+        "lifecycle": "spot",
+        "netlist_closure_verified_by": "worker",
+        "physical_cores": "8",
+        "provider": "aws-batch-fleet",
+        "region": "us-east-1",
+        "requested_max_workers": null,
+        "resumed": false,
+        "runner_compatibility": "match",
+        "runner_corner_section_libs": null,
+        "runner_klt_version": "0.10.0",
+        "runner_model_inputs": null,
+        "runner_model_library_closure": null,
+        "runner_model_library_closure_status": "unreported",
+        "runner_models_lib_sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67",
+        "runner_netlist_closure": [
+          {
+            "sha256": "3cdeaafb947fd617d4a8954e20b2c5ffe8e15783287a054c3fb29e9f90b9c3e8"
+          }
+        ],
+        "runner_osdi_preload": [
+          {
+            "build": {
+              "reason": "not_reported",
+              "status": "unavailable"
+            },
+            "name": "psp103.osdi",
+            "sha256": "dba873bcef3f1978b30d66a4dcb661f79c6f6386c29da8841712d84399e13f1a"
+          }
+        ],
+        "runner_request_features": {
+          "missing": [],
+          "required": [
+            "osdi_pdk_relative",
+            "corners.params",
+            "options.osdi_preload"
+          ],
+          "status": "supported"
+        },
+        "spot": true,
+        "state": "done",
+        "worker_environment": {
+          "capture": "ok",
+          "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+          "diagnostics": [
+            "pdk stamp unreadable: FileNotFoundError"
+          ],
+          "image_manifest": null,
+          "model_inputs": null,
+          "model_inputs_closure": null,
+          "ngspice_init": {
+            "lines": [
+              "set num_threads=1"
+            ],
+            "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc",
+            "source": "thread_pin"
+          },
+          "omp_num_threads": null,
+          "pdk": {
+            "install": {
+              "sha256": "2be84a2b05f0cdea1a2e517268118604f5c231a84fbd8190b805e76201a9ebd7",
+              "synced": null,
+              "version": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+              "via": null
+            },
+            "models_staged": false,
+            "root": "/opt/pdk",
+            "stamp_scheme": "store-version-sha256",
+            "stamp_scope": "executed",
+            "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7",
+            "stamp_text": "store:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+            "store_layout": "flat",
+            "variant": "ihp-sg13cmos5l"
+          },
+          "pdk_stamp_comparison": {
+            "expected": {
+              "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+            },
+            "required": true,
+            "status": "match"
+          },
+          "simulator": {
+            "binary_kind": "binary",
+            "binary_sha256": "e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314",
+            "binary_source": "PATH",
+            "requested_binary": "ngspice",
+            "selected_path": "/usr/local/bin/ngspice",
+            "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Fri Nov 13 23:19:32 UTC 2026\n******\n",
+            "version_probe": "ok"
+          },
+          "threads_per_worker": 1
+        },
+        "worker_max_workers": 8
+      },
+      "terminal_states": {
+        "done": "2027-01-02T03:01:27.311265+00:00"
+      }
+    }
+  ],
+  "observed_rounds": 3,
+  "request_sha256": "aef442c07692e5c88bd34ff153e5b66ae188675d5afcfc5429e0b992e9b2aa91",
+  "schema_version": 1
+}

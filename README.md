@@ -118,7 +118,7 @@ The converter's repo answered the open measurement questions while that
 campaign ran. Against its answer the campaign lacks one sign of R6 and, at
 0.500 and 0.700 V, one graded half of an R9 sweep
 ([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
-The other rows are not measured.
+That campaign covered only R5, R6 and R9.
 
 The second campaign ran the finger-and-junction schematic under that answer
 ([record](sim/array-source-kickback/records/20270102-013849-48dc779.md),
@@ -138,6 +138,14 @@ limits. The repeat at half the time step changed no verdict.
   arms decide 111 to 306 ps apart there, and at 140 points the reading falls
   before the later arm has decided. At the start of the next ramp it is at
   most 3.6 µV. It has no limit of its own.
+
+**Reset memory (R7) is withheld at all 270 points.** The R7 campaign used
+the per-finger schematic (`design/comparator.fingers.spice`) with noise and
+mismatch off. Its samples cannot show that the latch made a fresh decision
+before each probe. The long-reset comparison also lacks a reference of the
+same age. The [correction](sim/reset-memory/records/20270101-214757-67a5bf3-correction.md)
+withdraws the initial bounds from the R8 sum in #26. A new campaign needs
+the checks in [DR-0008](spec/decision-records/0008-reset-memory-definitions.md).
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews

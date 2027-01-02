@@ -1,0 +1,6 @@
+# per-corner decks and logs, and the uncompressed worker reports, stay local
+campaigns/*/artifacts/*/*/
+campaigns/*/artifacts/*/report.json
+campaigns/*/*.envelope.json
+# the client's resume state is rewritten on every collection
+campaigns/*/artifacts/*/checkpoint.json

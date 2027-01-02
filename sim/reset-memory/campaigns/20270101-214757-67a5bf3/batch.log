@@ -1,0 +1,139 @@
+klt: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930bd401f27f6fa9
+klt: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930bd3fd9de30597
+klt: batch job klt-sim-ed9681c28d4c930b814d09909053 submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930b814d09909053
+klt: batch job klt-sim-ed9681c28d4c930b4e6301fe7990 submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930b4e6301fe7990
+klt: batch job klt-sim-1a698fe0fb0b7787712a21a80986 submitting to s3://<bucket>/jobs/klt-sim-1a698fe0fb0b7787712a21a80986
+klt: batch job klt-sim-ed9681c28d4c930bc558ba2d397f submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930bc558ba2d397f
+klt: batch job klt-sim-1a698fe0fb0b778712b47b0751e9 submitting to s3://<bucket>/jobs/klt-sim-1a698fe0fb0b778712b47b0751e9
+klt: batch job klt-sim-ed9681c28d4c930bb0fad09a69cb submitting to s3://<bucket>/jobs/klt-sim-ed9681c28d4c930bb0fad09a69cb
+klt: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db submitting to s3://<bucket>/jobs/klt-sim-1a698fe0fb0b778717cd0cbf19db
+klt: batch job klt-sim-1a698fe0fb0b77873fa3630f2bcc submitting to s3://<bucket>/jobs/klt-sim-1a698fe0fb0b77873fa3630f2bcc
+klt: batch job klt-sim-1a698fe0fb0b778730ef26022319 submitting to s3://<bucket>/jobs/klt-sim-1a698fe0fb0b778730ef26022319
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 (long.request.json): submitted
+klt sim: shards 0/6 launched, 1 launching, 5 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 (memory.request.json): submitted
+klt sim: shards 0/5 launched, 1 launching, 4 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f (long.request.json): submitted
+klt sim: batch job klt-sim-ed9681c28d4c930b4e6301fe7990 (long.request.json): submitted
+klt sim: batch job klt-sim-ed9681c28d4c930b814d09909053 (long.request.json): submitted
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 (long.request.json): submitted
+klt sim: batch job klt-sim-ed9681c28d4c930bb0fad09a69cb (long.request.json): submitted
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db (memory.request.json): submitted
+klt sim: batch job klt-sim-1a698fe0fb0b778712b47b0751e9 (memory.request.json): submitted
+klt sim: batch job klt-sim-1a698fe0fb0b77873fa3630f2bcc (memory.request.json): submitted
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 (memory.request.json): submitted
+klt sim: shards 0/6 launched, 2 launching, 4 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: waiting for capacity: 6 of 6 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 0/5 launched, 0 launching, 5 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: waiting for capacity: 5 of 5 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 6 of 6 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 6 of 6 shards pending, 3 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 6 of 6 shards pending, 4 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 6 of 6 shards pending, 5 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 6 of 6 shards pending, 6 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 0/5 launched, 1 launching, 4 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: shard 3 (klt-sim-1a698fe0fb0b778717cd0cbf19db): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 2 (klt-sim-1a698fe0fb0b778712b47b0751e9): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 1 (klt-sim-1a698fe0fb0b77873fa3630f2bcc): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shards 0/5 launched, 0 launching, 5 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: shards 0/6 launched, 1 launching, 5 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: shard 4 (klt-sim-1a698fe0fb0b778730ef26022319): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-ed9681c28d4c930bc558ba2d397f`
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f state=no status.json yet elapsed=13s
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f (long.request.json): running
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f state=running elapsed=50s
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f state=running elapsed=379s
+klt sim: shards 1/6 launched, 2 launching, 3 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: shard 2 (klt-sim-ed9681c28d4c930b814d09909053): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 1 (klt-sim-ed9681c28d4c930b4e6301fe7990): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 0 (klt-sim-1a698fe0fb0b7787712a21a80986): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: capacity retry pass 1 of 3 for 5 shard(s)
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-ed9681c28d4c930bd401f27f6fa9`
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 (long.request.json): running
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 state=running elapsed=7s
+klt sim: shards 0/5 launched, 1 launching, 4 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f state=running elapsed=696s
+klt sim: batch job klt-sim-ed9681c28d4c930bc558ba2d397f (long.request.json): done
+klt sim: shards 2/6 launched, 2 launching, 2 pending, 1 collected; launch rate 0.1/min, ETA 57m
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 state=running elapsed=336s
+klt sim: shard 3 (klt-sim-ed9681c28d4c930bd3fd9de30597): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: waiting for capacity: 5 of 5 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 0/5 launched, 0 launching, 5 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: waiting for capacity: 5 of 5 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shard 5 (klt-sim-ed9681c28d4c930bb0fad09a69cb): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 had been submitted but never launched; launched it
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 state=no status.json yet elapsed=14s
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 state=running elapsed=667s
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 (memory.request.json): running
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 state=running elapsed=50s
+klt sim: batch job klt-sim-ed9681c28d4c930bd401f27f6fa9 (long.request.json): done
+klt sim: shards 2/6 launched, 0 launching, 4 pending, 2 collected; launch rate 0.0/min, ETA 1h 33m
+klt sim: capacity retry pass 1 of 3 for 4 shard(s)
+klt sim: shards 1/5 launched, 3 launching, 1 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: shard 2 (klt-sim-1a698fe0fb0b778712b47b0751e9): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 state=running elapsed=364s
+klt sim: shard 3 (klt-sim-1a698fe0fb0b778717cd0cbf19db): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 4 (klt-sim-1a698fe0fb0b778730ef26022319): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 1 (klt-sim-1a698fe0fb0b77873fa3630f2bcc): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: waiting for capacity: 4 of 6 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 4 of 6 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 2/6 launched, 1 launching, 3 pending, 2 collected; launch rate 0.0/min, ETA 1h 54m
+klt sim: waiting for capacity: 4 of 6 shards pending, 3 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 4 of 6 shards pending, 4 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 state=running elapsed=683s
+klt sim: batch job klt-sim-1a698fe0fb0b7787712a21a80986 (memory.request.json): done
+klt sim: shards 1/5 launched, 0 launching, 4 pending, 1 collected; launch rate unknown, ETA unknown
+klt sim: capacity retry pass 2 of 3 for 4 shard(s)
+klt sim: shards 2/6 launched, 0 launching, 4 pending, 2 collected; launch rate 0.0/min, ETA 2h 19m
+klt sim: shard 2 (klt-sim-ed9681c28d4c930b814d09909053): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 had been submitted but never launched; launched it
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 state=no status.json yet elapsed=12s
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 (long.request.json): running
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 state=running elapsed=47s
+klt sim: shards 1/5 launched, 1 launching, 3 pending, 1 collected; launch rate unknown, ETA unknown
+klt sim: waiting for capacity: 4 of 5 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 3/6 launched, 1 launching, 2 pending, 2 collected; launch rate 0.0/min, ETA 1h 2m
+klt sim: shard 5 (klt-sim-ed9681c28d4c930bb0fad09a69cb): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: waiting for capacity: 4 of 5 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shard 1 (klt-sim-ed9681c28d4c930b4e6301fe7990): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 state=running elapsed=378s
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 had been submitted but never launched; launched it
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 state=no status.json yet elapsed=11s
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 (memory.request.json): running
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 state=running elapsed=45s
+klt sim: shards 2/5 launched, 2 launching, 1 pending, 1 collected; launch rate 0.0/min, ETA 1h 28m
+klt sim: shard 2 (klt-sim-1a698fe0fb0b778712b47b0751e9): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: shard 1 (klt-sim-1a698fe0fb0b77873fa3630f2bcc): launch refused [batch_no_capacity] (limit shared_vcpu_budget) -- capacity wait budget of 600s exhausted; shard left submitted, not launched, will retry after the other shards finish unless interrupted or the runner version is refused
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 state=running elapsed=698s
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 state=running elapsed=347s
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db had been submitted but never launched; launched it
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db state=no status.json yet elapsed=2s
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db (memory.request.json): running
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db state=running elapsed=33s
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 state=running elapsed=1008s
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 state=running elapsed=656s
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db state=running elapsed=343s
+klt sim: batch job klt-sim-ed9681c28d4c930bd3fd9de30597 (long.request.json): done
+klt sim: shards 3/6 launched, 0 launching, 3 pending, 3 collected; launch rate 0.0/min, ETA 1h 25m
+klt sim: capacity retry pass 2 of 3 for 3 shard(s)
+klt sim: batch job klt-sim-1a698fe0fb0b778730ef26022319 (memory.request.json): done
+klt sim: shards 3/5 launched, 0 launching, 2 pending, 2 collected; launch rate 0.1/min, ETA 38m
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db state=running elapsed=664s
+klt sim: waiting for capacity: 3 of 6 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: shards 3/6 launched, 1 launching, 2 pending, 3 collected; launch rate 0.0/min, ETA 1h 33m
+klt sim: waiting for capacity: 3 of 6 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: waiting for capacity: 3 of 6 shards pending, 3 waiting on a launch (last refusal: batch_no_capacity, limit shared_vcpu_budget)
+klt sim: batch job klt-sim-1a698fe0fb0b778717cd0cbf19db (memory.request.json): done
+klt sim: shards 3/5 launched, 0 launching, 2 pending, 3 collected; launch rate 0.0/min, ETA 45m
+klt sim: capacity retry pass 3 of 3 for 2 shard(s)
+klt sim: client terminated by SIGINT; jobs of unfinished members: klt-sim-1a698fe0fb0b7787712a21a80986, klt-sim-1a698fe0fb0b778717cd0cbf19db, klt-sim-1a698fe0fb0b778712b47b0751e9, klt-sim-1a698fe0fb0b77873fa3630f2bcc, klt-sim-1a698fe0fb0b778730ef26022319, klt-sim-ed9681c28d4c930bd401f27f6fa9, klt-sim-ed9681c28d4c930bc558ba2d397f, klt-sim-ed9681c28d4c930b4e6301fe7990, klt-sim-ed9681c28d4c930b814d09909053, klt-sim-ed9681c28d4c930bd3fd9de30597, klt-sim-ed9681c28d4c930bb0fad09a69cb (check klt sim --job-status, withdraw with klt sim --cancel)
+klt sim: client terminated by SIGINT; job klt-sim-ed9681c28d4c930b814d09909053: The launcher is stopped. The job may or may not have launched: check klt sim --job-status klt-sim-ed9681c28d4c930b814d09909053, withdraw it with klt sim --cancel klt-sim-ed9681c28d4c930b814d09909053
+klt sim: shards 3/5 launched, 0 launching, 0 pending, 2 never launched, 3 collected
+klt sim: 2 of 5 batch job(s) were submitted but never launched. For verifiable inputs, rerun with --resume and the same outdir to launch them (shard map: /home/ubuntu/GitHub/sg13cmos5l-comparator/.loom/worktrees/issue-25/sim/reset-memory/campaigns/20270101-214757-67a5bf3/artifacts/memory/batch-shards.json)
+klt sim: warning: batch job bound 81120s (options.timeout_s 1500s x 54 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and units without completion records are reported batch_job_timeout. Set request.remote.hosts to at least 135 to run one job per shard of at most 2 units, each within the ceiling, or set request.batch.max_units_per_job (--max-units-per-job) to at most 2
+klt sim: warning: batch job bound 67620s (options.timeout_s 1500s x 45 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and units without completion records are reported batch_job_timeout. Set request.remote.hosts to at least 135 to run one job per shard of at most 2 units, each within the ceiling, or set request.batch.max_units_per_job (--max-units-per-job) to at most 2
+klt sim: warning: the client could not verify support for corners.params, osdi_pdk_relative before launch because the published batch runner image identity is unknown. The worker will check these mandatory features when it starts.
+klt sim: warning: batch job bound 67620s (options.timeout_s 1500s x 45 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and units without completion records are reported batch_job_timeout. Set request.remote.hosts to at least 135 to run one job per shard of at most 2 units, each within the ceiling, or set request.batch.max_units_per_job (--max-units-per-job) to at most 2
+klt sim: warning: the client could not verify support for corners.params, osdi_pdk_relative before launch because the published batch runner image identity is unknown. The worker will check these mandatory features when it starts.
+klt sim: warning: batch job bound 81120s (options.timeout_s 1500s x 54 units + 120s; a conservative fully-serial upper bound, not a runtime estimate) exceeds the fleet's whole-job ceiling of 3600s (max_job_seconds from fleet_config); a job still running at the ceiling is killed and units without completion records are reported batch_job_timeout. Set request.remote.hosts to at least 135 to run one job per shard of at most 2 units, each within the ceiling, or set request.batch.max_units_per_job (--max-units-per-job) to at most 2
+klt sim: job klt-sim-ed9681c28d4c930b4e6301fe7990: client interrupted; shard abandoned (its job, if launched, keeps running; see klt sim --cancel)

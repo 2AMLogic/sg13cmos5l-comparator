@@ -1,0 +1,4244 @@
+{
+  "engine": "ngspice",
+  "netlist": "memory.body.spice",
+  "netlist_source": "schematic",
+  "backend": "batch",
+  "models": {
+    "pdk": "ihp-sg13cmos5l",
+    "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "pdk_expect": {
+      "stamp_sha256": "035cfffffd8cebde300248a30740ecbd3882b1717a2dbab0a223cb33c7ddd1a7"
+    }
+  },
+  "corners": {
+    "process": [
+      "mos_tt",
+      "mos_ff",
+      "mos_ss",
+      "mos_sf",
+      "mos_fs"
+    ],
+    "supply_v": {
+      "vsup": [
+        1.08,
+        1.2,
+        1.32
+      ]
+    },
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ],
+    "params": {
+      "cs": [
+        1.015e-11,
+        1.015e-11,
+        1.015e-11,
+        1.2e-11,
+        1.2e-11,
+        1.2e-11
+      ],
+      "dut_vcm": [
+        0.5,
+        0.6,
+        0.7,
+        0.5,
+        0.6,
+        0.7
+      ]
+    }
+  },
+  "analysis": {
+    "kind": "tran",
+    "args": "2p 26.2n 0 10p"
+  },
+  "measurements": [
+    {
+      "name": "vdd_meas",
+      "spice": ".meas tran vdd_meas find v(vdd) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "temp_meas",
+      "spice": ".meas tran temp_meas find v(tcheck) at=1n",
+      "unit": "C"
+    },
+    {
+      "name": "vcm_meas",
+      "spice": ".meas tran vcm_meas find v(cm) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "cs_pf",
+      "spice": ".meas tran cs_pf find v(cspf) at=1n",
+      "unit": "pF"
+    },
+    {
+      "name": "vfo",
+      "spice": ".meas tran vfo find v(vfo) at=1n",
+      "unit": "V"
+    },
+    {
+      "name": "ckref0_max",
+      "spice": ".meas tran ckref0_max max v(ckref0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckref0_min",
+      "spice": ".meas tran ckref0_min min v(ckref0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckref0_rise",
+      "spice": ".meas tran ckref0_rise trig v(cknref0) val=0.1 rise=2 targ v(cknref0) val=0.9 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref0_fall",
+      "spice": ".meas tran ckref0_fall trig v(cknref0) val=0.9 fall=2 targ v(cknref0) val=0.1 fall=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref0_high",
+      "spice": ".meas tran ckref0_high trig v(cknref0) val=0.5 rise=2 targ v(cknref0) val=0.5 fall=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref0_space",
+      "spice": ".meas tran ckref0_space trig v(cknref0) val=0.5 rise=1 targ v(cknref0) val=0.5 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref0_low",
+      "spice": ".meas tran ckref0_low trig v(cknref0) val=0.5 fall=1 targ v(cknref0) val=0.5 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref1_max",
+      "spice": ".meas tran ckref1_max max v(ckref1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckref1_min",
+      "spice": ".meas tran ckref1_min min v(ckref1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckref1_rise",
+      "spice": ".meas tran ckref1_rise trig v(cknref1) val=0.1 rise=2 targ v(cknref1) val=0.9 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref1_fall",
+      "spice": ".meas tran ckref1_fall trig v(cknref1) val=0.9 fall=2 targ v(cknref1) val=0.1 fall=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref1_high",
+      "spice": ".meas tran ckref1_high trig v(cknref1) val=0.5 rise=2 targ v(cknref1) val=0.5 fall=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref1_space",
+      "spice": ".meas tran ckref1_space trig v(cknref1) val=0.5 rise=1 targ v(cknref1) val=0.5 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ckref1_low",
+      "spice": ".meas tran ckref1_low trig v(cknref1) val=0.5 fall=1 targ v(cknref1) val=0.5 rise=2",
+      "unit": "s"
+    },
+    {
+      "name": "ref_sh0",
+      "spice": ".meas tran ref_sh0 find v(shref0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "ref_sh1",
+      "spice": ".meas tran ref_sh1 find v(shref1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "ref_est",
+      "spice": ".meas tran ref_est find v(estref) at=18.875n",
+      "unit": "V"
+    },
+    {
+      "name": "ref_est_max",
+      "spice": ".meas tran ref_est_max max v(estref) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "ref_est_min",
+      "spice": ".meas tran ref_est_min min v(estref) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "ref_ttrk",
+      "spice": ".meas tran ref_ttrk when v(trkref)=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "reff0_d_t0",
+      "spice": ".meas tran reff0_d_t0 find v(dreff0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_d_still",
+      "spice": ".meas tran reff0_d_still find v(dreff0) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_prog",
+      "spice": ".meas tran reff0_prog find v(preff0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_vp_t0",
+      "spice": ".meas tran reff0_vp_t0 find v(reff0p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_vn_t0",
+      "spice": ".meas tran reff0_vn_t0 find v(reff0n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_lp_t0",
+      "spice": ".meas tran reff0_lp_t0 find v(xreff0.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_ln_t0",
+      "spice": ".meas tran reff0_ln_t0 find v(xreff0.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_lp_cap",
+      "spice": ".meas tran reff0_lp_cap find v(xreff0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_ln_cap",
+      "spice": ".meas tran reff0_ln_cap find v(xreff0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_do_cap",
+      "spice": ".meas tran reff0_do_cap find v(doreff0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_dob_cap",
+      "spice": ".meas tran reff0_dob_cap find v(dobreff0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_do_hold",
+      "spice": ".meas tran reff0_do_hold find v(doreff0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_dob_hold",
+      "spice": ".meas tran reff0_dob_hold find v(dobreff0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_do_t0",
+      "spice": ".meas tran reff0_do_t0 find v(doreff0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_do_s1",
+      "spice": ".meas tran reff0_do_s1 find v(doreff0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_dob_s1",
+      "spice": ".meas tran reff0_dob_s1 find v(dobreff0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_d_s1",
+      "spice": ".meas tran reff0_d_s1 find v(dreff0) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_tres",
+      "spice": ".meas tran reff0_tres when v(sepreff0)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "reff0_cal_max",
+      "spice": ".meas tran reff0_cal_max max v(calref0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_sp_max",
+      "spice": ".meas tran reff0_sp_max max v(spreff0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_sp_min",
+      "spice": ".meas tran reff0_sp_min min v(spreff0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_sn_max",
+      "spice": ".meas tran reff0_sn_max max v(snreff0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff0_sn_min",
+      "spice": ".meas tran reff0_sn_min min v(snreff0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_d_t0",
+      "spice": ".meas tran reff1_d_t0 find v(dreff1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_d_still",
+      "spice": ".meas tran reff1_d_still find v(dreff1) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_prog",
+      "spice": ".meas tran reff1_prog find v(preff1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_vp_t0",
+      "spice": ".meas tran reff1_vp_t0 find v(reff1p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_vn_t0",
+      "spice": ".meas tran reff1_vn_t0 find v(reff1n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_lp_t0",
+      "spice": ".meas tran reff1_lp_t0 find v(xreff1.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_ln_t0",
+      "spice": ".meas tran reff1_ln_t0 find v(xreff1.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_lp_cap",
+      "spice": ".meas tran reff1_lp_cap find v(xreff1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_ln_cap",
+      "spice": ".meas tran reff1_ln_cap find v(xreff1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_do_cap",
+      "spice": ".meas tran reff1_do_cap find v(doreff1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_dob_cap",
+      "spice": ".meas tran reff1_dob_cap find v(dobreff1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_do_hold",
+      "spice": ".meas tran reff1_do_hold find v(doreff1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_dob_hold",
+      "spice": ".meas tran reff1_dob_hold find v(dobreff1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_do_t0",
+      "spice": ".meas tran reff1_do_t0 find v(doreff1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_do_s1",
+      "spice": ".meas tran reff1_do_s1 find v(doreff1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_dob_s1",
+      "spice": ".meas tran reff1_dob_s1 find v(dobreff1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_d_s1",
+      "spice": ".meas tran reff1_d_s1 find v(dreff1) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_tres",
+      "spice": ".meas tran reff1_tres when v(sepreff1)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "reff1_cal_max",
+      "spice": ".meas tran reff1_cal_max max v(calref0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_sp_max",
+      "spice": ".meas tran reff1_sp_max max v(spreff1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_sp_min",
+      "spice": ".meas tran reff1_sp_min min v(spreff1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_sn_max",
+      "spice": ".meas tran reff1_sn_max max v(snreff1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "reff1_sn_min",
+      "spice": ".meas tran reff1_sn_min min v(snreff1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_d_t0",
+      "spice": ".meas tran refb0_d_t0 find v(drefb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_d_still",
+      "spice": ".meas tran refb0_d_still find v(drefb0) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_prog",
+      "spice": ".meas tran refb0_prog find v(prefb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_vp_t0",
+      "spice": ".meas tran refb0_vp_t0 find v(refb0p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_vn_t0",
+      "spice": ".meas tran refb0_vn_t0 find v(refb0n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_lp_t0",
+      "spice": ".meas tran refb0_lp_t0 find v(xrefb0.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_ln_t0",
+      "spice": ".meas tran refb0_ln_t0 find v(xrefb0.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_lp_cap",
+      "spice": ".meas tran refb0_lp_cap find v(xrefb0.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_ln_cap",
+      "spice": ".meas tran refb0_ln_cap find v(xrefb0.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_do_cap",
+      "spice": ".meas tran refb0_do_cap find v(dorefb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_dob_cap",
+      "spice": ".meas tran refb0_dob_cap find v(dobrefb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_do_hold",
+      "spice": ".meas tran refb0_do_hold find v(dorefb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_dob_hold",
+      "spice": ".meas tran refb0_dob_hold find v(dobrefb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_do_t0",
+      "spice": ".meas tran refb0_do_t0 find v(dorefb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_do_s1",
+      "spice": ".meas tran refb0_do_s1 find v(dorefb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_dob_s1",
+      "spice": ".meas tran refb0_dob_s1 find v(dobrefb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_d_s1",
+      "spice": ".meas tran refb0_d_s1 find v(drefb0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_tres",
+      "spice": ".meas tran refb0_tres when v(seprefb0)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "refb0_cal_max",
+      "spice": ".meas tran refb0_cal_max max v(calref1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_sp_max",
+      "spice": ".meas tran refb0_sp_max max v(sprefb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_sp_min",
+      "spice": ".meas tran refb0_sp_min min v(sprefb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_sn_max",
+      "spice": ".meas tran refb0_sn_max max v(snrefb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb0_sn_min",
+      "spice": ".meas tran refb0_sn_min min v(snrefb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_d_t0",
+      "spice": ".meas tran refb1_d_t0 find v(drefb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_d_still",
+      "spice": ".meas tran refb1_d_still find v(drefb1) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_prog",
+      "spice": ".meas tran refb1_prog find v(prefb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_vp_t0",
+      "spice": ".meas tran refb1_vp_t0 find v(refb1p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_vn_t0",
+      "spice": ".meas tran refb1_vn_t0 find v(refb1n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_lp_t0",
+      "spice": ".meas tran refb1_lp_t0 find v(xrefb1.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_ln_t0",
+      "spice": ".meas tran refb1_ln_t0 find v(xrefb1.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_lp_cap",
+      "spice": ".meas tran refb1_lp_cap find v(xrefb1.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_ln_cap",
+      "spice": ".meas tran refb1_ln_cap find v(xrefb1.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_do_cap",
+      "spice": ".meas tran refb1_do_cap find v(dorefb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_dob_cap",
+      "spice": ".meas tran refb1_dob_cap find v(dobrefb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_do_hold",
+      "spice": ".meas tran refb1_do_hold find v(dorefb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_dob_hold",
+      "spice": ".meas tran refb1_dob_hold find v(dobrefb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_do_t0",
+      "spice": ".meas tran refb1_do_t0 find v(dorefb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_do_s1",
+      "spice": ".meas tran refb1_do_s1 find v(dorefb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_dob_s1",
+      "spice": ".meas tran refb1_dob_s1 find v(dobrefb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_d_s1",
+      "spice": ".meas tran refb1_d_s1 find v(drefb1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_tres",
+      "spice": ".meas tran refb1_tres when v(seprefb1)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "refb1_cal_max",
+      "spice": ".meas tran refb1_cal_max max v(calref1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_sp_max",
+      "spice": ".meas tran refb1_sp_max max v(sprefb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_sp_min",
+      "spice": ".meas tran refb1_sp_min min v(sprefb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_sn_max",
+      "spice": ".meas tran refb1_sn_max max v(snrefb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb1_sn_min",
+      "spice": ".meas tran refb1_sn_min min v(snrefb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_d_t0",
+      "spice": ".meas tran refb2_d_t0 find v(drefb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_d_still",
+      "spice": ".meas tran refb2_d_still find v(drefb2) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_prog",
+      "spice": ".meas tran refb2_prog find v(prefb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_vp_t0",
+      "spice": ".meas tran refb2_vp_t0 find v(refb2p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_vn_t0",
+      "spice": ".meas tran refb2_vn_t0 find v(refb2n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_lp_t0",
+      "spice": ".meas tran refb2_lp_t0 find v(xrefb2.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_ln_t0",
+      "spice": ".meas tran refb2_ln_t0 find v(xrefb2.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_lp_cap",
+      "spice": ".meas tran refb2_lp_cap find v(xrefb2.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_ln_cap",
+      "spice": ".meas tran refb2_ln_cap find v(xrefb2.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_do_cap",
+      "spice": ".meas tran refb2_do_cap find v(dorefb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_dob_cap",
+      "spice": ".meas tran refb2_dob_cap find v(dobrefb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_do_hold",
+      "spice": ".meas tran refb2_do_hold find v(dorefb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_dob_hold",
+      "spice": ".meas tran refb2_dob_hold find v(dobrefb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_do_t0",
+      "spice": ".meas tran refb2_do_t0 find v(dorefb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_do_s1",
+      "spice": ".meas tran refb2_do_s1 find v(dorefb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_dob_s1",
+      "spice": ".meas tran refb2_dob_s1 find v(dobrefb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_d_s1",
+      "spice": ".meas tran refb2_d_s1 find v(drefb2) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_tres",
+      "spice": ".meas tran refb2_tres when v(seprefb2)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "refb2_cal_max",
+      "spice": ".meas tran refb2_cal_max max v(calref1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_sp_max",
+      "spice": ".meas tran refb2_sp_max max v(sprefb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_sp_min",
+      "spice": ".meas tran refb2_sp_min min v(sprefb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_sn_max",
+      "spice": ".meas tran refb2_sn_max max v(snrefb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb2_sn_min",
+      "spice": ".meas tran refb2_sn_min min v(snrefb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_d_t0",
+      "spice": ".meas tran refb3_d_t0 find v(drefb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_d_still",
+      "spice": ".meas tran refb3_d_still find v(drefb3) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_prog",
+      "spice": ".meas tran refb3_prog find v(prefb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_vp_t0",
+      "spice": ".meas tran refb3_vp_t0 find v(refb3p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_vn_t0",
+      "spice": ".meas tran refb3_vn_t0 find v(refb3n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_lp_t0",
+      "spice": ".meas tran refb3_lp_t0 find v(xrefb3.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_ln_t0",
+      "spice": ".meas tran refb3_ln_t0 find v(xrefb3.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_lp_cap",
+      "spice": ".meas tran refb3_lp_cap find v(xrefb3.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_ln_cap",
+      "spice": ".meas tran refb3_ln_cap find v(xrefb3.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_do_cap",
+      "spice": ".meas tran refb3_do_cap find v(dorefb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_dob_cap",
+      "spice": ".meas tran refb3_dob_cap find v(dobrefb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_do_hold",
+      "spice": ".meas tran refb3_do_hold find v(dorefb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_dob_hold",
+      "spice": ".meas tran refb3_dob_hold find v(dobrefb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_do_t0",
+      "spice": ".meas tran refb3_do_t0 find v(dorefb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_do_s1",
+      "spice": ".meas tran refb3_do_s1 find v(dorefb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_dob_s1",
+      "spice": ".meas tran refb3_dob_s1 find v(dobrefb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_d_s1",
+      "spice": ".meas tran refb3_d_s1 find v(drefb3) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_tres",
+      "spice": ".meas tran refb3_tres when v(seprefb3)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "refb3_cal_max",
+      "spice": ".meas tran refb3_cal_max max v(calref1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_sp_max",
+      "spice": ".meas tran refb3_sp_max max v(sprefb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_sp_min",
+      "spice": ".meas tran refb3_sp_min min v(sprefb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_sn_max",
+      "spice": ".meas tran refb3_sn_max max v(snrefb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "refb3_sn_min",
+      "spice": ".meas tran refb3_sn_min min v(snrefb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "ckneg0_max",
+      "spice": ".meas tran ckneg0_max max v(ckneg0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckneg0_min",
+      "spice": ".meas tran ckneg0_min min v(ckneg0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckneg0_rise",
+      "spice": ".meas tran ckneg0_rise trig v(cknneg0) val=0.1 rise=3 targ v(cknneg0) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg0_fall",
+      "spice": ".meas tran ckneg0_fall trig v(cknneg0) val=0.9 fall=3 targ v(cknneg0) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg0_high",
+      "spice": ".meas tran ckneg0_high trig v(cknneg0) val=0.5 rise=3 targ v(cknneg0) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg0_space",
+      "spice": ".meas tran ckneg0_space trig v(cknneg0) val=0.5 rise=2 targ v(cknneg0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg0_low",
+      "spice": ".meas tran ckneg0_low trig v(cknneg0) val=0.5 fall=2 targ v(cknneg0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg1_max",
+      "spice": ".meas tran ckneg1_max max v(ckneg1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckneg1_min",
+      "spice": ".meas tran ckneg1_min min v(ckneg1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckneg1_rise",
+      "spice": ".meas tran ckneg1_rise trig v(cknneg1) val=0.1 rise=3 targ v(cknneg1) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg1_fall",
+      "spice": ".meas tran ckneg1_fall trig v(cknneg1) val=0.9 fall=3 targ v(cknneg1) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg1_high",
+      "spice": ".meas tran ckneg1_high trig v(cknneg1) val=0.5 rise=3 targ v(cknneg1) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg1_space",
+      "spice": ".meas tran ckneg1_space trig v(cknneg1) val=0.5 rise=2 targ v(cknneg1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckneg1_low",
+      "spice": ".meas tran ckneg1_low trig v(cknneg1) val=0.5 fall=2 targ v(cknneg1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "neg_sh0",
+      "spice": ".meas tran neg_sh0 find v(shneg0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "neg_sh1",
+      "spice": ".meas tran neg_sh1 find v(shneg1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "neg_est",
+      "spice": ".meas tran neg_est find v(estneg) at=18.875n",
+      "unit": "V"
+    },
+    {
+      "name": "neg_est_max",
+      "spice": ".meas tran neg_est_max max v(estneg) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "neg_est_min",
+      "spice": ".meas tran neg_est_min min v(estneg) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "neg_ttrk",
+      "spice": ".meas tran neg_ttrk when v(trkneg)=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negf0_d_t0",
+      "spice": ".meas tran negf0_d_t0 find v(dnegf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_d_still",
+      "spice": ".meas tran negf0_d_still find v(dnegf0) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_prog",
+      "spice": ".meas tran negf0_prog find v(pnegf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_vp_t0",
+      "spice": ".meas tran negf0_vp_t0 find v(negf0p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_vn_t0",
+      "spice": ".meas tran negf0_vn_t0 find v(negf0n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_lp_t0",
+      "spice": ".meas tran negf0_lp_t0 find v(xnegf0.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_ln_t0",
+      "spice": ".meas tran negf0_ln_t0 find v(xnegf0.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_lp_cap",
+      "spice": ".meas tran negf0_lp_cap find v(xnegf0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_ln_cap",
+      "spice": ".meas tran negf0_ln_cap find v(xnegf0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_do_cap",
+      "spice": ".meas tran negf0_do_cap find v(donegf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_dob_cap",
+      "spice": ".meas tran negf0_dob_cap find v(dobnegf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_do_hold",
+      "spice": ".meas tran negf0_do_hold find v(donegf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_dob_hold",
+      "spice": ".meas tran negf0_dob_hold find v(dobnegf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_do_t0",
+      "spice": ".meas tran negf0_do_t0 find v(donegf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_do_s1",
+      "spice": ".meas tran negf0_do_s1 find v(donegf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_dob_s1",
+      "spice": ".meas tran negf0_dob_s1 find v(dobnegf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_d_s1",
+      "spice": ".meas tran negf0_d_s1 find v(dnegf0) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_tres",
+      "spice": ".meas tran negf0_tres when v(sepnegf0)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negf0_cal_max",
+      "spice": ".meas tran negf0_cal_max max v(calneg0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sp_max",
+      "spice": ".meas tran negf0_sp_max max v(spnegf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sp_min",
+      "spice": ".meas tran negf0_sp_min min v(spnegf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sn_max",
+      "spice": ".meas tran negf0_sn_max max v(snnegf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sn_min",
+      "spice": ".meas tran negf0_sn_min min v(snnegf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_d_s2",
+      "spice": ".meas tran negf0_d_s2 find v(dnegf0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_lp_s2",
+      "spice": ".meas tran negf0_lp_s2 find v(xnegf0.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_ln_s2",
+      "spice": ".meas tran negf0_ln_s2 find v(xnegf0.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_do_s2",
+      "spice": ".meas tran negf0_do_s2 find v(donegf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_dob_s2",
+      "spice": ".meas tran negf0_dob_s2 find v(dobnegf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_cal_s2_max",
+      "spice": ".meas tran negf0_cal_s2_max max v(calneg0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sp_s2_max",
+      "spice": ".meas tran negf0_sp_s2_max max v(spnegf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sp_s2_min",
+      "spice": ".meas tran negf0_sp_s2_min min v(spnegf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sn_s2_max",
+      "spice": ".meas tran negf0_sn_s2_max max v(snnegf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf0_sn_s2_min",
+      "spice": ".meas tran negf0_sn_s2_min min v(snnegf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_d_t0",
+      "spice": ".meas tran negf1_d_t0 find v(dnegf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_d_still",
+      "spice": ".meas tran negf1_d_still find v(dnegf1) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_prog",
+      "spice": ".meas tran negf1_prog find v(pnegf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_vp_t0",
+      "spice": ".meas tran negf1_vp_t0 find v(negf1p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_vn_t0",
+      "spice": ".meas tran negf1_vn_t0 find v(negf1n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_lp_t0",
+      "spice": ".meas tran negf1_lp_t0 find v(xnegf1.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_ln_t0",
+      "spice": ".meas tran negf1_ln_t0 find v(xnegf1.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_lp_cap",
+      "spice": ".meas tran negf1_lp_cap find v(xnegf1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_ln_cap",
+      "spice": ".meas tran negf1_ln_cap find v(xnegf1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_do_cap",
+      "spice": ".meas tran negf1_do_cap find v(donegf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_dob_cap",
+      "spice": ".meas tran negf1_dob_cap find v(dobnegf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_do_hold",
+      "spice": ".meas tran negf1_do_hold find v(donegf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_dob_hold",
+      "spice": ".meas tran negf1_dob_hold find v(dobnegf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_do_t0",
+      "spice": ".meas tran negf1_do_t0 find v(donegf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_do_s1",
+      "spice": ".meas tran negf1_do_s1 find v(donegf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_dob_s1",
+      "spice": ".meas tran negf1_dob_s1 find v(dobnegf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_d_s1",
+      "spice": ".meas tran negf1_d_s1 find v(dnegf1) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_tres",
+      "spice": ".meas tran negf1_tres when v(sepnegf1)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negf1_cal_max",
+      "spice": ".meas tran negf1_cal_max max v(calneg0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sp_max",
+      "spice": ".meas tran negf1_sp_max max v(spnegf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sp_min",
+      "spice": ".meas tran negf1_sp_min min v(spnegf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sn_max",
+      "spice": ".meas tran negf1_sn_max max v(snnegf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sn_min",
+      "spice": ".meas tran negf1_sn_min min v(snnegf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_d_s2",
+      "spice": ".meas tran negf1_d_s2 find v(dnegf1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_lp_s2",
+      "spice": ".meas tran negf1_lp_s2 find v(xnegf1.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_ln_s2",
+      "spice": ".meas tran negf1_ln_s2 find v(xnegf1.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_do_s2",
+      "spice": ".meas tran negf1_do_s2 find v(donegf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_dob_s2",
+      "spice": ".meas tran negf1_dob_s2 find v(dobnegf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_cal_s2_max",
+      "spice": ".meas tran negf1_cal_s2_max max v(calneg0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sp_s2_max",
+      "spice": ".meas tran negf1_sp_s2_max max v(spnegf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sp_s2_min",
+      "spice": ".meas tran negf1_sp_s2_min min v(spnegf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sn_s2_max",
+      "spice": ".meas tran negf1_sn_s2_max max v(snnegf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negf1_sn_s2_min",
+      "spice": ".meas tran negf1_sn_s2_min min v(snnegf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_d_t0",
+      "spice": ".meas tran negb0_d_t0 find v(dnegb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_d_still",
+      "spice": ".meas tran negb0_d_still find v(dnegb0) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_prog",
+      "spice": ".meas tran negb0_prog find v(pnegb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_vp_t0",
+      "spice": ".meas tran negb0_vp_t0 find v(negb0p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_vn_t0",
+      "spice": ".meas tran negb0_vn_t0 find v(negb0n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_lp_t0",
+      "spice": ".meas tran negb0_lp_t0 find v(xnegb0.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_ln_t0",
+      "spice": ".meas tran negb0_ln_t0 find v(xnegb0.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_lp_cap",
+      "spice": ".meas tran negb0_lp_cap find v(xnegb0.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_ln_cap",
+      "spice": ".meas tran negb0_ln_cap find v(xnegb0.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_do_cap",
+      "spice": ".meas tran negb0_do_cap find v(donegb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_dob_cap",
+      "spice": ".meas tran negb0_dob_cap find v(dobnegb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_do_hold",
+      "spice": ".meas tran negb0_do_hold find v(donegb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_dob_hold",
+      "spice": ".meas tran negb0_dob_hold find v(dobnegb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_do_t0",
+      "spice": ".meas tran negb0_do_t0 find v(donegb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_do_s1",
+      "spice": ".meas tran negb0_do_s1 find v(donegb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_dob_s1",
+      "spice": ".meas tran negb0_dob_s1 find v(dobnegb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_d_s1",
+      "spice": ".meas tran negb0_d_s1 find v(dnegb0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_tres",
+      "spice": ".meas tran negb0_tres when v(sepnegb0)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negb0_cal_max",
+      "spice": ".meas tran negb0_cal_max max v(calneg1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sp_max",
+      "spice": ".meas tran negb0_sp_max max v(spnegb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sp_min",
+      "spice": ".meas tran negb0_sp_min min v(spnegb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sn_max",
+      "spice": ".meas tran negb0_sn_max max v(snnegb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sn_min",
+      "spice": ".meas tran negb0_sn_min min v(snnegb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_d_s2",
+      "spice": ".meas tran negb0_d_s2 find v(dnegb0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_lp_s2",
+      "spice": ".meas tran negb0_lp_s2 find v(xnegb0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_ln_s2",
+      "spice": ".meas tran negb0_ln_s2 find v(xnegb0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_do_s2",
+      "spice": ".meas tran negb0_do_s2 find v(donegb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_dob_s2",
+      "spice": ".meas tran negb0_dob_s2 find v(dobnegb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_cal_s2_max",
+      "spice": ".meas tran negb0_cal_s2_max max v(calneg1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sp_s2_max",
+      "spice": ".meas tran negb0_sp_s2_max max v(spnegb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sp_s2_min",
+      "spice": ".meas tran negb0_sp_s2_min min v(spnegb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sn_s2_max",
+      "spice": ".meas tran negb0_sn_s2_max max v(snnegb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb0_sn_s2_min",
+      "spice": ".meas tran negb0_sn_s2_min min v(snnegb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_d_t0",
+      "spice": ".meas tran negb1_d_t0 find v(dnegb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_d_still",
+      "spice": ".meas tran negb1_d_still find v(dnegb1) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_prog",
+      "spice": ".meas tran negb1_prog find v(pnegb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_vp_t0",
+      "spice": ".meas tran negb1_vp_t0 find v(negb1p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_vn_t0",
+      "spice": ".meas tran negb1_vn_t0 find v(negb1n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_lp_t0",
+      "spice": ".meas tran negb1_lp_t0 find v(xnegb1.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_ln_t0",
+      "spice": ".meas tran negb1_ln_t0 find v(xnegb1.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_lp_cap",
+      "spice": ".meas tran negb1_lp_cap find v(xnegb1.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_ln_cap",
+      "spice": ".meas tran negb1_ln_cap find v(xnegb1.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_do_cap",
+      "spice": ".meas tran negb1_do_cap find v(donegb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_dob_cap",
+      "spice": ".meas tran negb1_dob_cap find v(dobnegb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_do_hold",
+      "spice": ".meas tran negb1_do_hold find v(donegb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_dob_hold",
+      "spice": ".meas tran negb1_dob_hold find v(dobnegb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_do_t0",
+      "spice": ".meas tran negb1_do_t0 find v(donegb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_do_s1",
+      "spice": ".meas tran negb1_do_s1 find v(donegb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_dob_s1",
+      "spice": ".meas tran negb1_dob_s1 find v(dobnegb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_d_s1",
+      "spice": ".meas tran negb1_d_s1 find v(dnegb1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_tres",
+      "spice": ".meas tran negb1_tres when v(sepnegb1)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negb1_cal_max",
+      "spice": ".meas tran negb1_cal_max max v(calneg1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sp_max",
+      "spice": ".meas tran negb1_sp_max max v(spnegb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sp_min",
+      "spice": ".meas tran negb1_sp_min min v(spnegb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sn_max",
+      "spice": ".meas tran negb1_sn_max max v(snnegb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sn_min",
+      "spice": ".meas tran negb1_sn_min min v(snnegb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_d_s2",
+      "spice": ".meas tran negb1_d_s2 find v(dnegb1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_lp_s2",
+      "spice": ".meas tran negb1_lp_s2 find v(xnegb1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_ln_s2",
+      "spice": ".meas tran negb1_ln_s2 find v(xnegb1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_do_s2",
+      "spice": ".meas tran negb1_do_s2 find v(donegb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_dob_s2",
+      "spice": ".meas tran negb1_dob_s2 find v(dobnegb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_cal_s2_max",
+      "spice": ".meas tran negb1_cal_s2_max max v(calneg1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sp_s2_max",
+      "spice": ".meas tran negb1_sp_s2_max max v(spnegb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sp_s2_min",
+      "spice": ".meas tran negb1_sp_s2_min min v(spnegb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sn_s2_max",
+      "spice": ".meas tran negb1_sn_s2_max max v(snnegb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb1_sn_s2_min",
+      "spice": ".meas tran negb1_sn_s2_min min v(snnegb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_d_t0",
+      "spice": ".meas tran negb2_d_t0 find v(dnegb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_d_still",
+      "spice": ".meas tran negb2_d_still find v(dnegb2) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_prog",
+      "spice": ".meas tran negb2_prog find v(pnegb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_vp_t0",
+      "spice": ".meas tran negb2_vp_t0 find v(negb2p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_vn_t0",
+      "spice": ".meas tran negb2_vn_t0 find v(negb2n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_lp_t0",
+      "spice": ".meas tran negb2_lp_t0 find v(xnegb2.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_ln_t0",
+      "spice": ".meas tran negb2_ln_t0 find v(xnegb2.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_lp_cap",
+      "spice": ".meas tran negb2_lp_cap find v(xnegb2.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_ln_cap",
+      "spice": ".meas tran negb2_ln_cap find v(xnegb2.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_do_cap",
+      "spice": ".meas tran negb2_do_cap find v(donegb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_dob_cap",
+      "spice": ".meas tran negb2_dob_cap find v(dobnegb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_do_hold",
+      "spice": ".meas tran negb2_do_hold find v(donegb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_dob_hold",
+      "spice": ".meas tran negb2_dob_hold find v(dobnegb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_do_t0",
+      "spice": ".meas tran negb2_do_t0 find v(donegb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_do_s1",
+      "spice": ".meas tran negb2_do_s1 find v(donegb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_dob_s1",
+      "spice": ".meas tran negb2_dob_s1 find v(dobnegb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_d_s1",
+      "spice": ".meas tran negb2_d_s1 find v(dnegb2) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_tres",
+      "spice": ".meas tran negb2_tres when v(sepnegb2)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negb2_cal_max",
+      "spice": ".meas tran negb2_cal_max max v(calneg1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sp_max",
+      "spice": ".meas tran negb2_sp_max max v(spnegb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sp_min",
+      "spice": ".meas tran negb2_sp_min min v(spnegb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sn_max",
+      "spice": ".meas tran negb2_sn_max max v(snnegb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sn_min",
+      "spice": ".meas tran negb2_sn_min min v(snnegb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_d_s2",
+      "spice": ".meas tran negb2_d_s2 find v(dnegb2) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_lp_s2",
+      "spice": ".meas tran negb2_lp_s2 find v(xnegb2.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_ln_s2",
+      "spice": ".meas tran negb2_ln_s2 find v(xnegb2.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_do_s2",
+      "spice": ".meas tran negb2_do_s2 find v(donegb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_dob_s2",
+      "spice": ".meas tran negb2_dob_s2 find v(dobnegb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_cal_s2_max",
+      "spice": ".meas tran negb2_cal_s2_max max v(calneg1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sp_s2_max",
+      "spice": ".meas tran negb2_sp_s2_max max v(spnegb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sp_s2_min",
+      "spice": ".meas tran negb2_sp_s2_min min v(spnegb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sn_s2_max",
+      "spice": ".meas tran negb2_sn_s2_max max v(snnegb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb2_sn_s2_min",
+      "spice": ".meas tran negb2_sn_s2_min min v(snnegb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_d_t0",
+      "spice": ".meas tran negb3_d_t0 find v(dnegb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_d_still",
+      "spice": ".meas tran negb3_d_still find v(dnegb3) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_prog",
+      "spice": ".meas tran negb3_prog find v(pnegb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_vp_t0",
+      "spice": ".meas tran negb3_vp_t0 find v(negb3p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_vn_t0",
+      "spice": ".meas tran negb3_vn_t0 find v(negb3n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_lp_t0",
+      "spice": ".meas tran negb3_lp_t0 find v(xnegb3.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_ln_t0",
+      "spice": ".meas tran negb3_ln_t0 find v(xnegb3.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_lp_cap",
+      "spice": ".meas tran negb3_lp_cap find v(xnegb3.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_ln_cap",
+      "spice": ".meas tran negb3_ln_cap find v(xnegb3.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_do_cap",
+      "spice": ".meas tran negb3_do_cap find v(donegb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_dob_cap",
+      "spice": ".meas tran negb3_dob_cap find v(dobnegb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_do_hold",
+      "spice": ".meas tran negb3_do_hold find v(donegb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_dob_hold",
+      "spice": ".meas tran negb3_dob_hold find v(dobnegb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_do_t0",
+      "spice": ".meas tran negb3_do_t0 find v(donegb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_do_s1",
+      "spice": ".meas tran negb3_do_s1 find v(donegb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_dob_s1",
+      "spice": ".meas tran negb3_dob_s1 find v(dobnegb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_d_s1",
+      "spice": ".meas tran negb3_d_s1 find v(dnegb3) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_tres",
+      "spice": ".meas tran negb3_tres when v(sepnegb3)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "negb3_cal_max",
+      "spice": ".meas tran negb3_cal_max max v(calneg1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sp_max",
+      "spice": ".meas tran negb3_sp_max max v(spnegb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sp_min",
+      "spice": ".meas tran negb3_sp_min min v(spnegb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sn_max",
+      "spice": ".meas tran negb3_sn_max max v(snnegb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sn_min",
+      "spice": ".meas tran negb3_sn_min min v(snnegb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_d_s2",
+      "spice": ".meas tran negb3_d_s2 find v(dnegb3) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_lp_s2",
+      "spice": ".meas tran negb3_lp_s2 find v(xnegb3.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_ln_s2",
+      "spice": ".meas tran negb3_ln_s2 find v(xnegb3.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_do_s2",
+      "spice": ".meas tran negb3_do_s2 find v(donegb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_dob_s2",
+      "spice": ".meas tran negb3_dob_s2 find v(dobnegb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_cal_s2_max",
+      "spice": ".meas tran negb3_cal_s2_max max v(calneg1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sp_s2_max",
+      "spice": ".meas tran negb3_sp_s2_max max v(spnegb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sp_s2_min",
+      "spice": ".meas tran negb3_sp_s2_min min v(spnegb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sn_s2_max",
+      "spice": ".meas tran negb3_sn_s2_max max v(snnegb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "negb3_sn_s2_min",
+      "spice": ".meas tran negb3_sn_s2_min min v(snnegb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "ckpos0_max",
+      "spice": ".meas tran ckpos0_max max v(ckpos0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckpos0_min",
+      "spice": ".meas tran ckpos0_min min v(ckpos0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckpos0_rise",
+      "spice": ".meas tran ckpos0_rise trig v(cknpos0) val=0.1 rise=3 targ v(cknpos0) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos0_fall",
+      "spice": ".meas tran ckpos0_fall trig v(cknpos0) val=0.9 fall=3 targ v(cknpos0) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos0_high",
+      "spice": ".meas tran ckpos0_high trig v(cknpos0) val=0.5 rise=3 targ v(cknpos0) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos0_space",
+      "spice": ".meas tran ckpos0_space trig v(cknpos0) val=0.5 rise=2 targ v(cknpos0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos0_low",
+      "spice": ".meas tran ckpos0_low trig v(cknpos0) val=0.5 fall=2 targ v(cknpos0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos1_max",
+      "spice": ".meas tran ckpos1_max max v(ckpos1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckpos1_min",
+      "spice": ".meas tran ckpos1_min min v(ckpos1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckpos1_rise",
+      "spice": ".meas tran ckpos1_rise trig v(cknpos1) val=0.1 rise=3 targ v(cknpos1) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos1_fall",
+      "spice": ".meas tran ckpos1_fall trig v(cknpos1) val=0.9 fall=3 targ v(cknpos1) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos1_high",
+      "spice": ".meas tran ckpos1_high trig v(cknpos1) val=0.5 rise=3 targ v(cknpos1) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos1_space",
+      "spice": ".meas tran ckpos1_space trig v(cknpos1) val=0.5 rise=2 targ v(cknpos1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckpos1_low",
+      "spice": ".meas tran ckpos1_low trig v(cknpos1) val=0.5 fall=2 targ v(cknpos1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "pos_sh0",
+      "spice": ".meas tran pos_sh0 find v(shpos0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "pos_sh1",
+      "spice": ".meas tran pos_sh1 find v(shpos1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "pos_est",
+      "spice": ".meas tran pos_est find v(estpos) at=18.875n",
+      "unit": "V"
+    },
+    {
+      "name": "pos_est_max",
+      "spice": ".meas tran pos_est_max max v(estpos) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "pos_est_min",
+      "spice": ".meas tran pos_est_min min v(estpos) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "pos_ttrk",
+      "spice": ".meas tran pos_ttrk when v(trkpos)=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posf0_d_t0",
+      "spice": ".meas tran posf0_d_t0 find v(dposf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_d_still",
+      "spice": ".meas tran posf0_d_still find v(dposf0) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_prog",
+      "spice": ".meas tran posf0_prog find v(pposf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_vp_t0",
+      "spice": ".meas tran posf0_vp_t0 find v(posf0p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_vn_t0",
+      "spice": ".meas tran posf0_vn_t0 find v(posf0n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_lp_t0",
+      "spice": ".meas tran posf0_lp_t0 find v(xposf0.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_ln_t0",
+      "spice": ".meas tran posf0_ln_t0 find v(xposf0.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_lp_cap",
+      "spice": ".meas tran posf0_lp_cap find v(xposf0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_ln_cap",
+      "spice": ".meas tran posf0_ln_cap find v(xposf0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_do_cap",
+      "spice": ".meas tran posf0_do_cap find v(doposf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_dob_cap",
+      "spice": ".meas tran posf0_dob_cap find v(dobposf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_do_hold",
+      "spice": ".meas tran posf0_do_hold find v(doposf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_dob_hold",
+      "spice": ".meas tran posf0_dob_hold find v(dobposf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_do_t0",
+      "spice": ".meas tran posf0_do_t0 find v(doposf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_do_s1",
+      "spice": ".meas tran posf0_do_s1 find v(doposf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_dob_s1",
+      "spice": ".meas tran posf0_dob_s1 find v(dobposf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_d_s1",
+      "spice": ".meas tran posf0_d_s1 find v(dposf0) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_tres",
+      "spice": ".meas tran posf0_tres when v(sepposf0)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posf0_cal_max",
+      "spice": ".meas tran posf0_cal_max max v(calpos0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sp_max",
+      "spice": ".meas tran posf0_sp_max max v(spposf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sp_min",
+      "spice": ".meas tran posf0_sp_min min v(spposf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sn_max",
+      "spice": ".meas tran posf0_sn_max max v(snposf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sn_min",
+      "spice": ".meas tran posf0_sn_min min v(snposf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_d_s2",
+      "spice": ".meas tran posf0_d_s2 find v(dposf0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_lp_s2",
+      "spice": ".meas tran posf0_lp_s2 find v(xposf0.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_ln_s2",
+      "spice": ".meas tran posf0_ln_s2 find v(xposf0.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_do_s2",
+      "spice": ".meas tran posf0_do_s2 find v(doposf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_dob_s2",
+      "spice": ".meas tran posf0_dob_s2 find v(dobposf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_cal_s2_max",
+      "spice": ".meas tran posf0_cal_s2_max max v(calpos0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sp_s2_max",
+      "spice": ".meas tran posf0_sp_s2_max max v(spposf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sp_s2_min",
+      "spice": ".meas tran posf0_sp_s2_min min v(spposf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sn_s2_max",
+      "spice": ".meas tran posf0_sn_s2_max max v(snposf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf0_sn_s2_min",
+      "spice": ".meas tran posf0_sn_s2_min min v(snposf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_d_t0",
+      "spice": ".meas tran posf1_d_t0 find v(dposf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_d_still",
+      "spice": ".meas tran posf1_d_still find v(dposf1) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_prog",
+      "spice": ".meas tran posf1_prog find v(pposf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_vp_t0",
+      "spice": ".meas tran posf1_vp_t0 find v(posf1p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_vn_t0",
+      "spice": ".meas tran posf1_vn_t0 find v(posf1n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_lp_t0",
+      "spice": ".meas tran posf1_lp_t0 find v(xposf1.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_ln_t0",
+      "spice": ".meas tran posf1_ln_t0 find v(xposf1.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_lp_cap",
+      "spice": ".meas tran posf1_lp_cap find v(xposf1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_ln_cap",
+      "spice": ".meas tran posf1_ln_cap find v(xposf1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_do_cap",
+      "spice": ".meas tran posf1_do_cap find v(doposf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_dob_cap",
+      "spice": ".meas tran posf1_dob_cap find v(dobposf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_do_hold",
+      "spice": ".meas tran posf1_do_hold find v(doposf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_dob_hold",
+      "spice": ".meas tran posf1_dob_hold find v(dobposf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_do_t0",
+      "spice": ".meas tran posf1_do_t0 find v(doposf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_do_s1",
+      "spice": ".meas tran posf1_do_s1 find v(doposf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_dob_s1",
+      "spice": ".meas tran posf1_dob_s1 find v(dobposf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_d_s1",
+      "spice": ".meas tran posf1_d_s1 find v(dposf1) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_tres",
+      "spice": ".meas tran posf1_tres when v(sepposf1)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posf1_cal_max",
+      "spice": ".meas tran posf1_cal_max max v(calpos0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sp_max",
+      "spice": ".meas tran posf1_sp_max max v(spposf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sp_min",
+      "spice": ".meas tran posf1_sp_min min v(spposf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sn_max",
+      "spice": ".meas tran posf1_sn_max max v(snposf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sn_min",
+      "spice": ".meas tran posf1_sn_min min v(snposf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_d_s2",
+      "spice": ".meas tran posf1_d_s2 find v(dposf1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_lp_s2",
+      "spice": ".meas tran posf1_lp_s2 find v(xposf1.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_ln_s2",
+      "spice": ".meas tran posf1_ln_s2 find v(xposf1.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_do_s2",
+      "spice": ".meas tran posf1_do_s2 find v(doposf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_dob_s2",
+      "spice": ".meas tran posf1_dob_s2 find v(dobposf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_cal_s2_max",
+      "spice": ".meas tran posf1_cal_s2_max max v(calpos0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sp_s2_max",
+      "spice": ".meas tran posf1_sp_s2_max max v(spposf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sp_s2_min",
+      "spice": ".meas tran posf1_sp_s2_min min v(spposf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sn_s2_max",
+      "spice": ".meas tran posf1_sn_s2_max max v(snposf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posf1_sn_s2_min",
+      "spice": ".meas tran posf1_sn_s2_min min v(snposf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_d_t0",
+      "spice": ".meas tran posb0_d_t0 find v(dposb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_d_still",
+      "spice": ".meas tran posb0_d_still find v(dposb0) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_prog",
+      "spice": ".meas tran posb0_prog find v(pposb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_vp_t0",
+      "spice": ".meas tran posb0_vp_t0 find v(posb0p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_vn_t0",
+      "spice": ".meas tran posb0_vn_t0 find v(posb0n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_lp_t0",
+      "spice": ".meas tran posb0_lp_t0 find v(xposb0.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_ln_t0",
+      "spice": ".meas tran posb0_ln_t0 find v(xposb0.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_lp_cap",
+      "spice": ".meas tran posb0_lp_cap find v(xposb0.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_ln_cap",
+      "spice": ".meas tran posb0_ln_cap find v(xposb0.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_do_cap",
+      "spice": ".meas tran posb0_do_cap find v(doposb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_dob_cap",
+      "spice": ".meas tran posb0_dob_cap find v(dobposb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_do_hold",
+      "spice": ".meas tran posb0_do_hold find v(doposb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_dob_hold",
+      "spice": ".meas tran posb0_dob_hold find v(dobposb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_do_t0",
+      "spice": ".meas tran posb0_do_t0 find v(doposb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_do_s1",
+      "spice": ".meas tran posb0_do_s1 find v(doposb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_dob_s1",
+      "spice": ".meas tran posb0_dob_s1 find v(dobposb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_d_s1",
+      "spice": ".meas tran posb0_d_s1 find v(dposb0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_tres",
+      "spice": ".meas tran posb0_tres when v(sepposb0)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posb0_cal_max",
+      "spice": ".meas tran posb0_cal_max max v(calpos1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sp_max",
+      "spice": ".meas tran posb0_sp_max max v(spposb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sp_min",
+      "spice": ".meas tran posb0_sp_min min v(spposb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sn_max",
+      "spice": ".meas tran posb0_sn_max max v(snposb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sn_min",
+      "spice": ".meas tran posb0_sn_min min v(snposb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_d_s2",
+      "spice": ".meas tran posb0_d_s2 find v(dposb0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_lp_s2",
+      "spice": ".meas tran posb0_lp_s2 find v(xposb0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_ln_s2",
+      "spice": ".meas tran posb0_ln_s2 find v(xposb0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_do_s2",
+      "spice": ".meas tran posb0_do_s2 find v(doposb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_dob_s2",
+      "spice": ".meas tran posb0_dob_s2 find v(dobposb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_cal_s2_max",
+      "spice": ".meas tran posb0_cal_s2_max max v(calpos1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sp_s2_max",
+      "spice": ".meas tran posb0_sp_s2_max max v(spposb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sp_s2_min",
+      "spice": ".meas tran posb0_sp_s2_min min v(spposb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sn_s2_max",
+      "spice": ".meas tran posb0_sn_s2_max max v(snposb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb0_sn_s2_min",
+      "spice": ".meas tran posb0_sn_s2_min min v(snposb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_d_t0",
+      "spice": ".meas tran posb1_d_t0 find v(dposb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_d_still",
+      "spice": ".meas tran posb1_d_still find v(dposb1) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_prog",
+      "spice": ".meas tran posb1_prog find v(pposb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_vp_t0",
+      "spice": ".meas tran posb1_vp_t0 find v(posb1p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_vn_t0",
+      "spice": ".meas tran posb1_vn_t0 find v(posb1n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_lp_t0",
+      "spice": ".meas tran posb1_lp_t0 find v(xposb1.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_ln_t0",
+      "spice": ".meas tran posb1_ln_t0 find v(xposb1.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_lp_cap",
+      "spice": ".meas tran posb1_lp_cap find v(xposb1.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_ln_cap",
+      "spice": ".meas tran posb1_ln_cap find v(xposb1.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_do_cap",
+      "spice": ".meas tran posb1_do_cap find v(doposb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_dob_cap",
+      "spice": ".meas tran posb1_dob_cap find v(dobposb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_do_hold",
+      "spice": ".meas tran posb1_do_hold find v(doposb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_dob_hold",
+      "spice": ".meas tran posb1_dob_hold find v(dobposb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_do_t0",
+      "spice": ".meas tran posb1_do_t0 find v(doposb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_do_s1",
+      "spice": ".meas tran posb1_do_s1 find v(doposb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_dob_s1",
+      "spice": ".meas tran posb1_dob_s1 find v(dobposb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_d_s1",
+      "spice": ".meas tran posb1_d_s1 find v(dposb1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_tres",
+      "spice": ".meas tran posb1_tres when v(sepposb1)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posb1_cal_max",
+      "spice": ".meas tran posb1_cal_max max v(calpos1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sp_max",
+      "spice": ".meas tran posb1_sp_max max v(spposb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sp_min",
+      "spice": ".meas tran posb1_sp_min min v(spposb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sn_max",
+      "spice": ".meas tran posb1_sn_max max v(snposb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sn_min",
+      "spice": ".meas tran posb1_sn_min min v(snposb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_d_s2",
+      "spice": ".meas tran posb1_d_s2 find v(dposb1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_lp_s2",
+      "spice": ".meas tran posb1_lp_s2 find v(xposb1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_ln_s2",
+      "spice": ".meas tran posb1_ln_s2 find v(xposb1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_do_s2",
+      "spice": ".meas tran posb1_do_s2 find v(doposb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_dob_s2",
+      "spice": ".meas tran posb1_dob_s2 find v(dobposb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_cal_s2_max",
+      "spice": ".meas tran posb1_cal_s2_max max v(calpos1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sp_s2_max",
+      "spice": ".meas tran posb1_sp_s2_max max v(spposb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sp_s2_min",
+      "spice": ".meas tran posb1_sp_s2_min min v(spposb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sn_s2_max",
+      "spice": ".meas tran posb1_sn_s2_max max v(snposb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb1_sn_s2_min",
+      "spice": ".meas tran posb1_sn_s2_min min v(snposb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_d_t0",
+      "spice": ".meas tran posb2_d_t0 find v(dposb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_d_still",
+      "spice": ".meas tran posb2_d_still find v(dposb2) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_prog",
+      "spice": ".meas tran posb2_prog find v(pposb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_vp_t0",
+      "spice": ".meas tran posb2_vp_t0 find v(posb2p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_vn_t0",
+      "spice": ".meas tran posb2_vn_t0 find v(posb2n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_lp_t0",
+      "spice": ".meas tran posb2_lp_t0 find v(xposb2.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_ln_t0",
+      "spice": ".meas tran posb2_ln_t0 find v(xposb2.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_lp_cap",
+      "spice": ".meas tran posb2_lp_cap find v(xposb2.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_ln_cap",
+      "spice": ".meas tran posb2_ln_cap find v(xposb2.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_do_cap",
+      "spice": ".meas tran posb2_do_cap find v(doposb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_dob_cap",
+      "spice": ".meas tran posb2_dob_cap find v(dobposb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_do_hold",
+      "spice": ".meas tran posb2_do_hold find v(doposb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_dob_hold",
+      "spice": ".meas tran posb2_dob_hold find v(dobposb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_do_t0",
+      "spice": ".meas tran posb2_do_t0 find v(doposb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_do_s1",
+      "spice": ".meas tran posb2_do_s1 find v(doposb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_dob_s1",
+      "spice": ".meas tran posb2_dob_s1 find v(dobposb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_d_s1",
+      "spice": ".meas tran posb2_d_s1 find v(dposb2) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_tres",
+      "spice": ".meas tran posb2_tres when v(sepposb2)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posb2_cal_max",
+      "spice": ".meas tran posb2_cal_max max v(calpos1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sp_max",
+      "spice": ".meas tran posb2_sp_max max v(spposb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sp_min",
+      "spice": ".meas tran posb2_sp_min min v(spposb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sn_max",
+      "spice": ".meas tran posb2_sn_max max v(snposb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sn_min",
+      "spice": ".meas tran posb2_sn_min min v(snposb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_d_s2",
+      "spice": ".meas tran posb2_d_s2 find v(dposb2) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_lp_s2",
+      "spice": ".meas tran posb2_lp_s2 find v(xposb2.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_ln_s2",
+      "spice": ".meas tran posb2_ln_s2 find v(xposb2.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_do_s2",
+      "spice": ".meas tran posb2_do_s2 find v(doposb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_dob_s2",
+      "spice": ".meas tran posb2_dob_s2 find v(dobposb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_cal_s2_max",
+      "spice": ".meas tran posb2_cal_s2_max max v(calpos1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sp_s2_max",
+      "spice": ".meas tran posb2_sp_s2_max max v(spposb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sp_s2_min",
+      "spice": ".meas tran posb2_sp_s2_min min v(spposb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sn_s2_max",
+      "spice": ".meas tran posb2_sn_s2_max max v(snposb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb2_sn_s2_min",
+      "spice": ".meas tran posb2_sn_s2_min min v(snposb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_d_t0",
+      "spice": ".meas tran posb3_d_t0 find v(dposb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_d_still",
+      "spice": ".meas tran posb3_d_still find v(dposb3) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_prog",
+      "spice": ".meas tran posb3_prog find v(pposb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_vp_t0",
+      "spice": ".meas tran posb3_vp_t0 find v(posb3p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_vn_t0",
+      "spice": ".meas tran posb3_vn_t0 find v(posb3n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_lp_t0",
+      "spice": ".meas tran posb3_lp_t0 find v(xposb3.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_ln_t0",
+      "spice": ".meas tran posb3_ln_t0 find v(xposb3.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_lp_cap",
+      "spice": ".meas tran posb3_lp_cap find v(xposb3.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_ln_cap",
+      "spice": ".meas tran posb3_ln_cap find v(xposb3.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_do_cap",
+      "spice": ".meas tran posb3_do_cap find v(doposb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_dob_cap",
+      "spice": ".meas tran posb3_dob_cap find v(dobposb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_do_hold",
+      "spice": ".meas tran posb3_do_hold find v(doposb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_dob_hold",
+      "spice": ".meas tran posb3_dob_hold find v(dobposb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_do_t0",
+      "spice": ".meas tran posb3_do_t0 find v(doposb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_do_s1",
+      "spice": ".meas tran posb3_do_s1 find v(doposb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_dob_s1",
+      "spice": ".meas tran posb3_dob_s1 find v(dobposb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_d_s1",
+      "spice": ".meas tran posb3_d_s1 find v(dposb3) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_tres",
+      "spice": ".meas tran posb3_tres when v(sepposb3)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "posb3_cal_max",
+      "spice": ".meas tran posb3_cal_max max v(calpos1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sp_max",
+      "spice": ".meas tran posb3_sp_max max v(spposb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sp_min",
+      "spice": ".meas tran posb3_sp_min min v(spposb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sn_max",
+      "spice": ".meas tran posb3_sn_max max v(snposb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sn_min",
+      "spice": ".meas tran posb3_sn_min min v(snposb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_d_s2",
+      "spice": ".meas tran posb3_d_s2 find v(dposb3) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_lp_s2",
+      "spice": ".meas tran posb3_lp_s2 find v(xposb3.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_ln_s2",
+      "spice": ".meas tran posb3_ln_s2 find v(xposb3.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_do_s2",
+      "spice": ".meas tran posb3_do_s2 find v(doposb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_dob_s2",
+      "spice": ".meas tran posb3_dob_s2 find v(dobposb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_cal_s2_max",
+      "spice": ".meas tran posb3_cal_s2_max max v(calpos1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sp_s2_max",
+      "spice": ".meas tran posb3_sp_s2_max max v(spposb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sp_s2_min",
+      "spice": ".meas tran posb3_sp_s2_min min v(spposb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sn_s2_max",
+      "spice": ".meas tran posb3_sn_s2_max max v(snposb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "posb3_sn_s2_min",
+      "spice": ".meas tran posb3_sn_s2_min min v(snposb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "ckdis0_max",
+      "spice": ".meas tran ckdis0_max max v(ckdis0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckdis0_min",
+      "spice": ".meas tran ckdis0_min min v(ckdis0) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckdis0_rise",
+      "spice": ".meas tran ckdis0_rise trig v(ckndis0) val=0.1 rise=3 targ v(ckndis0) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis0_fall",
+      "spice": ".meas tran ckdis0_fall trig v(ckndis0) val=0.9 fall=3 targ v(ckndis0) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis0_high",
+      "spice": ".meas tran ckdis0_high trig v(ckndis0) val=0.5 rise=3 targ v(ckndis0) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis0_space",
+      "spice": ".meas tran ckdis0_space trig v(ckndis0) val=0.5 rise=2 targ v(ckndis0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis0_low",
+      "spice": ".meas tran ckdis0_low trig v(ckndis0) val=0.5 fall=2 targ v(ckndis0) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis1_max",
+      "spice": ".meas tran ckdis1_max max v(ckdis1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckdis1_min",
+      "spice": ".meas tran ckdis1_min min v(ckdis1) from=0 to=26.2n",
+      "unit": "V"
+    },
+    {
+      "name": "ckdis1_rise",
+      "spice": ".meas tran ckdis1_rise trig v(ckndis1) val=0.1 rise=3 targ v(ckndis1) val=0.9 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis1_fall",
+      "spice": ".meas tran ckdis1_fall trig v(ckndis1) val=0.9 fall=3 targ v(ckndis1) val=0.1 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis1_high",
+      "spice": ".meas tran ckdis1_high trig v(ckndis1) val=0.5 rise=3 targ v(ckndis1) val=0.5 fall=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis1_space",
+      "spice": ".meas tran ckdis1_space trig v(ckndis1) val=0.5 rise=2 targ v(ckndis1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "ckdis1_low",
+      "spice": ".meas tran ckdis1_low trig v(ckndis1) val=0.5 fall=2 targ v(ckndis1) val=0.5 rise=3",
+      "unit": "s"
+    },
+    {
+      "name": "dis_sh0",
+      "spice": ".meas tran dis_sh0 find v(shdis0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "dis_sh1",
+      "spice": ".meas tran dis_sh1 find v(shdis1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "dis_est",
+      "spice": ".meas tran dis_est find v(estdis) at=18.875n",
+      "unit": "V"
+    },
+    {
+      "name": "dis_est_max",
+      "spice": ".meas tran dis_est_max max v(estdis) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "dis_est_min",
+      "spice": ".meas tran dis_est_min min v(estdis) from=18.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "dis_ttrk",
+      "spice": ".meas tran dis_ttrk when v(trkdis)=0.5 fall=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disf0_d_t0",
+      "spice": ".meas tran disf0_d_t0 find v(ddisf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_d_still",
+      "spice": ".meas tran disf0_d_still find v(ddisf0) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_prog",
+      "spice": ".meas tran disf0_prog find v(pdisf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_vp_t0",
+      "spice": ".meas tran disf0_vp_t0 find v(disf0p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_vn_t0",
+      "spice": ".meas tran disf0_vn_t0 find v(disf0n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_lp_t0",
+      "spice": ".meas tran disf0_lp_t0 find v(xdisf0.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_ln_t0",
+      "spice": ".meas tran disf0_ln_t0 find v(xdisf0.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_lp_cap",
+      "spice": ".meas tran disf0_lp_cap find v(xdisf0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_ln_cap",
+      "spice": ".meas tran disf0_ln_cap find v(xdisf0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_do_cap",
+      "spice": ".meas tran disf0_do_cap find v(dodisf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_dob_cap",
+      "spice": ".meas tran disf0_dob_cap find v(dobdisf0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_do_hold",
+      "spice": ".meas tran disf0_do_hold find v(dodisf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_dob_hold",
+      "spice": ".meas tran disf0_dob_hold find v(dobdisf0) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_do_t0",
+      "spice": ".meas tran disf0_do_t0 find v(dodisf0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_do_s1",
+      "spice": ".meas tran disf0_do_s1 find v(dodisf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_dob_s1",
+      "spice": ".meas tran disf0_dob_s1 find v(dobdisf0) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_d_s1",
+      "spice": ".meas tran disf0_d_s1 find v(ddisf0) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_tres",
+      "spice": ".meas tran disf0_tres when v(sepdisf0)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disf0_cal_max",
+      "spice": ".meas tran disf0_cal_max max v(caldis0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sp_max",
+      "spice": ".meas tran disf0_sp_max max v(spdisf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sp_min",
+      "spice": ".meas tran disf0_sp_min min v(spdisf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sn_max",
+      "spice": ".meas tran disf0_sn_max max v(sndisf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sn_min",
+      "spice": ".meas tran disf0_sn_min min v(sndisf0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_d_s2",
+      "spice": ".meas tran disf0_d_s2 find v(ddisf0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_lp_s2",
+      "spice": ".meas tran disf0_lp_s2 find v(xdisf0.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_ln_s2",
+      "spice": ".meas tran disf0_ln_s2 find v(xdisf0.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_do_s2",
+      "spice": ".meas tran disf0_do_s2 find v(dodisf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_dob_s2",
+      "spice": ".meas tran disf0_dob_s2 find v(dobdisf0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_cal_s2_max",
+      "spice": ".meas tran disf0_cal_s2_max max v(caldis0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sp_s2_max",
+      "spice": ".meas tran disf0_sp_s2_max max v(spdisf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sp_s2_min",
+      "spice": ".meas tran disf0_sp_s2_min min v(spdisf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sn_s2_max",
+      "spice": ".meas tran disf0_sn_s2_max max v(sndisf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_sn_s2_min",
+      "spice": ".meas tran disf0_sn_s2_min min v(sndisf0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_np_t0",
+      "spice": ".meas tran disf0_np_t0 find v(xdisf0.x1.np) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf0_nn_t0",
+      "spice": ".meas tran disf0_nn_t0 find v(xdisf0.x1.nn) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_d_t0",
+      "spice": ".meas tran disf1_d_t0 find v(ddisf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_d_still",
+      "spice": ".meas tran disf1_d_still find v(ddisf1) at=14.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_prog",
+      "spice": ".meas tran disf1_prog find v(pdisf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_vp_t0",
+      "spice": ".meas tran disf1_vp_t0 find v(disf1p) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_vn_t0",
+      "spice": ".meas tran disf1_vn_t0 find v(disf1n) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_lp_t0",
+      "spice": ".meas tran disf1_lp_t0 find v(xdisf1.x1.lp) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_ln_t0",
+      "spice": ".meas tran disf1_ln_t0 find v(xdisf1.x1.ln) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_lp_cap",
+      "spice": ".meas tran disf1_lp_cap find v(xdisf1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_ln_cap",
+      "spice": ".meas tran disf1_ln_cap find v(xdisf1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_do_cap",
+      "spice": ".meas tran disf1_do_cap find v(dodisf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_dob_cap",
+      "spice": ".meas tran disf1_dob_cap find v(dobdisf1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_do_hold",
+      "spice": ".meas tran disf1_do_hold find v(dodisf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_dob_hold",
+      "spice": ".meas tran disf1_dob_hold find v(dobdisf1) at=19.85n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_do_t0",
+      "spice": ".meas tran disf1_do_t0 find v(dodisf1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_do_s1",
+      "spice": ".meas tran disf1_do_s1 find v(dodisf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_dob_s1",
+      "spice": ".meas tran disf1_dob_s1 find v(dobdisf1) at=6.245n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_d_s1",
+      "spice": ".meas tran disf1_d_s1 find v(ddisf1) at=3.125n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_tres",
+      "spice": ".meas tran disf1_tres when v(sepdisf1)=0.5 rise=1 td=15.625n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disf1_cal_max",
+      "spice": ".meas tran disf1_cal_max max v(caldis0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sp_max",
+      "spice": ".meas tran disf1_sp_max max v(spdisf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sp_min",
+      "spice": ".meas tran disf1_sp_min min v(spdisf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sn_max",
+      "spice": ".meas tran disf1_sn_max max v(sndisf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sn_min",
+      "spice": ".meas tran disf1_sn_min min v(sndisf1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_d_s2",
+      "spice": ".meas tran disf1_d_s2 find v(ddisf1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_lp_s2",
+      "spice": ".meas tran disf1_lp_s2 find v(xdisf1.x1.lp) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_ln_s2",
+      "spice": ".meas tran disf1_ln_s2 find v(xdisf1.x1.ln) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_do_s2",
+      "spice": ".meas tran disf1_do_s2 find v(dodisf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_dob_s2",
+      "spice": ".meas tran disf1_dob_s2 find v(dobdisf1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_cal_s2_max",
+      "spice": ".meas tran disf1_cal_s2_max max v(caldis0) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sp_s2_max",
+      "spice": ".meas tran disf1_sp_s2_max max v(spdisf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sp_s2_min",
+      "spice": ".meas tran disf1_sp_s2_min min v(spdisf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sn_s2_max",
+      "spice": ".meas tran disf1_sn_s2_max max v(sndisf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_sn_s2_min",
+      "spice": ".meas tran disf1_sn_s2_min min v(sndisf1) from=8.375n to=12.5n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_np_t0",
+      "spice": ".meas tran disf1_np_t0 find v(xdisf1.x1.np) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disf1_nn_t0",
+      "spice": ".meas tran disf1_nn_t0 find v(xdisf1.x1.nn) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_d_t0",
+      "spice": ".meas tran disb0_d_t0 find v(ddisb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_d_still",
+      "spice": ".meas tran disb0_d_still find v(ddisb0) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_prog",
+      "spice": ".meas tran disb0_prog find v(pdisb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_vp_t0",
+      "spice": ".meas tran disb0_vp_t0 find v(disb0p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_vn_t0",
+      "spice": ".meas tran disb0_vn_t0 find v(disb0n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_lp_t0",
+      "spice": ".meas tran disb0_lp_t0 find v(xdisb0.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_ln_t0",
+      "spice": ".meas tran disb0_ln_t0 find v(xdisb0.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_lp_cap",
+      "spice": ".meas tran disb0_lp_cap find v(xdisb0.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_ln_cap",
+      "spice": ".meas tran disb0_ln_cap find v(xdisb0.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_do_cap",
+      "spice": ".meas tran disb0_do_cap find v(dodisb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_dob_cap",
+      "spice": ".meas tran disb0_dob_cap find v(dobdisb0) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_do_hold",
+      "spice": ".meas tran disb0_do_hold find v(dodisb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_dob_hold",
+      "spice": ".meas tran disb0_dob_hold find v(dobdisb0) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_do_t0",
+      "spice": ".meas tran disb0_do_t0 find v(dodisb0) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_do_s1",
+      "spice": ".meas tran disb0_do_s1 find v(dodisb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_dob_s1",
+      "spice": ".meas tran disb0_dob_s1 find v(dobdisb0) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_d_s1",
+      "spice": ".meas tran disb0_d_s1 find v(ddisb0) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_tres",
+      "spice": ".meas tran disb0_tres when v(sepdisb0)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disb0_cal_max",
+      "spice": ".meas tran disb0_cal_max max v(caldis1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sp_max",
+      "spice": ".meas tran disb0_sp_max max v(spdisb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sp_min",
+      "spice": ".meas tran disb0_sp_min min v(spdisb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sn_max",
+      "spice": ".meas tran disb0_sn_max max v(sndisb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sn_min",
+      "spice": ".meas tran disb0_sn_min min v(sndisb0) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_d_s2",
+      "spice": ".meas tran disb0_d_s2 find v(ddisb0) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_lp_s2",
+      "spice": ".meas tran disb0_lp_s2 find v(xdisb0.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_ln_s2",
+      "spice": ".meas tran disb0_ln_s2 find v(xdisb0.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_do_s2",
+      "spice": ".meas tran disb0_do_s2 find v(dodisb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_dob_s2",
+      "spice": ".meas tran disb0_dob_s2 find v(dobdisb0) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_cal_s2_max",
+      "spice": ".meas tran disb0_cal_s2_max max v(caldis1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sp_s2_max",
+      "spice": ".meas tran disb0_sp_s2_max max v(spdisb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sp_s2_min",
+      "spice": ".meas tran disb0_sp_s2_min min v(spdisb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sn_s2_max",
+      "spice": ".meas tran disb0_sn_s2_max max v(sndisb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_sn_s2_min",
+      "spice": ".meas tran disb0_sn_s2_min min v(sndisb0) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_np_t0",
+      "spice": ".meas tran disb0_np_t0 find v(xdisb0.x1.np) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb0_nn_t0",
+      "spice": ".meas tran disb0_nn_t0 find v(xdisb0.x1.nn) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_d_t0",
+      "spice": ".meas tran disb1_d_t0 find v(ddisb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_d_still",
+      "spice": ".meas tran disb1_d_still find v(ddisb1) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_prog",
+      "spice": ".meas tran disb1_prog find v(pdisb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_vp_t0",
+      "spice": ".meas tran disb1_vp_t0 find v(disb1p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_vn_t0",
+      "spice": ".meas tran disb1_vn_t0 find v(disb1n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_lp_t0",
+      "spice": ".meas tran disb1_lp_t0 find v(xdisb1.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_ln_t0",
+      "spice": ".meas tran disb1_ln_t0 find v(xdisb1.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_lp_cap",
+      "spice": ".meas tran disb1_lp_cap find v(xdisb1.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_ln_cap",
+      "spice": ".meas tran disb1_ln_cap find v(xdisb1.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_do_cap",
+      "spice": ".meas tran disb1_do_cap find v(dodisb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_dob_cap",
+      "spice": ".meas tran disb1_dob_cap find v(dobdisb1) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_do_hold",
+      "spice": ".meas tran disb1_do_hold find v(dodisb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_dob_hold",
+      "spice": ".meas tran disb1_dob_hold find v(dobdisb1) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_do_t0",
+      "spice": ".meas tran disb1_do_t0 find v(dodisb1) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_do_s1",
+      "spice": ".meas tran disb1_do_s1 find v(dodisb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_dob_s1",
+      "spice": ".meas tran disb1_dob_s1 find v(dobdisb1) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_d_s1",
+      "spice": ".meas tran disb1_d_s1 find v(ddisb1) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_tres",
+      "spice": ".meas tran disb1_tres when v(sepdisb1)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disb1_cal_max",
+      "spice": ".meas tran disb1_cal_max max v(caldis1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sp_max",
+      "spice": ".meas tran disb1_sp_max max v(spdisb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sp_min",
+      "spice": ".meas tran disb1_sp_min min v(spdisb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sn_max",
+      "spice": ".meas tran disb1_sn_max max v(sndisb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sn_min",
+      "spice": ".meas tran disb1_sn_min min v(sndisb1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_d_s2",
+      "spice": ".meas tran disb1_d_s2 find v(ddisb1) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_lp_s2",
+      "spice": ".meas tran disb1_lp_s2 find v(xdisb1.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_ln_s2",
+      "spice": ".meas tran disb1_ln_s2 find v(xdisb1.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_do_s2",
+      "spice": ".meas tran disb1_do_s2 find v(dodisb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_dob_s2",
+      "spice": ".meas tran disb1_dob_s2 find v(dobdisb1) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_cal_s2_max",
+      "spice": ".meas tran disb1_cal_s2_max max v(caldis1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sp_s2_max",
+      "spice": ".meas tran disb1_sp_s2_max max v(spdisb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sp_s2_min",
+      "spice": ".meas tran disb1_sp_s2_min min v(spdisb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sn_s2_max",
+      "spice": ".meas tran disb1_sn_s2_max max v(sndisb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_sn_s2_min",
+      "spice": ".meas tran disb1_sn_s2_min min v(sndisb1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_np_t0",
+      "spice": ".meas tran disb1_np_t0 find v(xdisb1.x1.np) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb1_nn_t0",
+      "spice": ".meas tran disb1_nn_t0 find v(xdisb1.x1.nn) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_d_t0",
+      "spice": ".meas tran disb2_d_t0 find v(ddisb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_d_still",
+      "spice": ".meas tran disb2_d_still find v(ddisb2) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_prog",
+      "spice": ".meas tran disb2_prog find v(pdisb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_vp_t0",
+      "spice": ".meas tran disb2_vp_t0 find v(disb2p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_vn_t0",
+      "spice": ".meas tran disb2_vn_t0 find v(disb2n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_lp_t0",
+      "spice": ".meas tran disb2_lp_t0 find v(xdisb2.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_ln_t0",
+      "spice": ".meas tran disb2_ln_t0 find v(xdisb2.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_lp_cap",
+      "spice": ".meas tran disb2_lp_cap find v(xdisb2.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_ln_cap",
+      "spice": ".meas tran disb2_ln_cap find v(xdisb2.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_do_cap",
+      "spice": ".meas tran disb2_do_cap find v(dodisb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_dob_cap",
+      "spice": ".meas tran disb2_dob_cap find v(dobdisb2) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_do_hold",
+      "spice": ".meas tran disb2_do_hold find v(dodisb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_dob_hold",
+      "spice": ".meas tran disb2_dob_hold find v(dobdisb2) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_do_t0",
+      "spice": ".meas tran disb2_do_t0 find v(dodisb2) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_do_s1",
+      "spice": ".meas tran disb2_do_s1 find v(dodisb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_dob_s1",
+      "spice": ".meas tran disb2_dob_s1 find v(dobdisb2) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_d_s1",
+      "spice": ".meas tran disb2_d_s1 find v(ddisb2) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_tres",
+      "spice": ".meas tran disb2_tres when v(sepdisb2)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disb2_cal_max",
+      "spice": ".meas tran disb2_cal_max max v(caldis1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sp_max",
+      "spice": ".meas tran disb2_sp_max max v(spdisb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sp_min",
+      "spice": ".meas tran disb2_sp_min min v(spdisb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sn_max",
+      "spice": ".meas tran disb2_sn_max max v(sndisb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sn_min",
+      "spice": ".meas tran disb2_sn_min min v(sndisb2) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_d_s2",
+      "spice": ".meas tran disb2_d_s2 find v(ddisb2) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_lp_s2",
+      "spice": ".meas tran disb2_lp_s2 find v(xdisb2.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_ln_s2",
+      "spice": ".meas tran disb2_ln_s2 find v(xdisb2.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_do_s2",
+      "spice": ".meas tran disb2_do_s2 find v(dodisb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_dob_s2",
+      "spice": ".meas tran disb2_dob_s2 find v(dobdisb2) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_cal_s2_max",
+      "spice": ".meas tran disb2_cal_s2_max max v(caldis1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sp_s2_max",
+      "spice": ".meas tran disb2_sp_s2_max max v(spdisb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sp_s2_min",
+      "spice": ".meas tran disb2_sp_s2_min min v(spdisb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sn_s2_max",
+      "spice": ".meas tran disb2_sn_s2_max max v(sndisb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_sn_s2_min",
+      "spice": ".meas tran disb2_sn_s2_min min v(sndisb2) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_np_t0",
+      "spice": ".meas tran disb2_np_t0 find v(xdisb2.x1.np) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb2_nn_t0",
+      "spice": ".meas tran disb2_nn_t0 find v(xdisb2.x1.nn) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_d_t0",
+      "spice": ".meas tran disb3_d_t0 find v(ddisb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_d_still",
+      "spice": ".meas tran disb3_d_still find v(ddisb3) at=20.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_prog",
+      "spice": ".meas tran disb3_prog find v(pdisb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_vp_t0",
+      "spice": ".meas tran disb3_vp_t0 find v(disb3p) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_vn_t0",
+      "spice": ".meas tran disb3_vn_t0 find v(disb3n) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_lp_t0",
+      "spice": ".meas tran disb3_lp_t0 find v(xdisb3.x1.lp) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_ln_t0",
+      "spice": ".meas tran disb3_ln_t0 find v(xdisb3.x1.ln) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_lp_cap",
+      "spice": ".meas tran disb3_lp_cap find v(xdisb3.x1.lp) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_ln_cap",
+      "spice": ".meas tran disb3_ln_cap find v(xdisb3.x1.ln) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_do_cap",
+      "spice": ".meas tran disb3_do_cap find v(dodisb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_dob_cap",
+      "spice": ".meas tran disb3_dob_cap find v(dobdisb3) at=24.995n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_do_hold",
+      "spice": ".meas tran disb3_do_hold find v(dodisb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_dob_hold",
+      "spice": ".meas tran disb3_dob_hold find v(dobdisb3) at=26.1n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_do_t0",
+      "spice": ".meas tran disb3_do_t0 find v(dodisb3) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_do_s1",
+      "spice": ".meas tran disb3_do_s1 find v(dodisb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_dob_s1",
+      "spice": ".meas tran disb3_dob_s1 find v(dobdisb3) at=12.495n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_d_s1",
+      "spice": ".meas tran disb3_d_s1 find v(ddisb3) at=9.375n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_tres",
+      "spice": ".meas tran disb3_tres when v(sepdisb3)=0.5 rise=1 td=21.875n",
+      "unit": "s",
+      "on_unreached": "null"
+    },
+    {
+      "name": "disb3_cal_max",
+      "spice": ".meas tran disb3_cal_max max v(caldis1) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sp_max",
+      "spice": ".meas tran disb3_sp_max max v(spdisb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sp_min",
+      "spice": ".meas tran disb3_sp_min min v(spdisb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sn_max",
+      "spice": ".meas tran disb3_sn_max max v(sndisb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sn_min",
+      "spice": ".meas tran disb3_sn_min min v(sndisb3) from=20.875n to=25n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_d_s2",
+      "spice": ".meas tran disb3_d_s2 find v(ddisb3) at=15.625n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_lp_s2",
+      "spice": ".meas tran disb3_lp_s2 find v(xdisb3.x1.lp) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_ln_s2",
+      "spice": ".meas tran disb3_ln_s2 find v(xdisb3.x1.ln) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_do_s2",
+      "spice": ".meas tran disb3_do_s2 find v(dodisb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_dob_s2",
+      "spice": ".meas tran disb3_dob_s2 find v(dobdisb3) at=18.745n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_cal_s2_max",
+      "spice": ".meas tran disb3_cal_s2_max max v(caldis1) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sp_s2_max",
+      "spice": ".meas tran disb3_sp_s2_max max v(spdisb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sp_s2_min",
+      "spice": ".meas tran disb3_sp_s2_min min v(spdisb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sn_s2_max",
+      "spice": ".meas tran disb3_sn_s2_max max v(sndisb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_sn_s2_min",
+      "spice": ".meas tran disb3_sn_s2_min min v(sndisb3) from=14.625n to=18.75n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_np_t0",
+      "spice": ".meas tran disb3_np_t0 find v(xdisb3.x1.np) at=21.875n",
+      "unit": "V"
+    },
+    {
+      "name": "disb3_nn_t0",
+      "spice": ".meas tran disb3_nn_t0 find v(xdisb3.x1.nn) at=21.875n",
+      "unit": "V"
+    }
+  ],
+  "options": {
+    "require_pdk_match": true,
+    "timeout_s": 1500,
+    "keep_artifacts": true,
+    "osdi_preload": [
+      {
+        "pdk_relative": "libs.tech/ngspice/osdi/psp103.osdi"
+      }
+    ]
+  },
+  "remote": {
+    "hosts": 5
+  }
+}

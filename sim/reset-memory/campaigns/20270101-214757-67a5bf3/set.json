@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "status": "error",
+  "request_count": 2,
+  "max_in_flight": 2,
+  "submitted": 2,
+  "refused": 2,
+  "refused_codes": [
+    "set_interrupted"
+  ],
+  "requests": [
+    {
+      "index": 0,
+      "request": "memory.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-1a698fe0fb0b7787712a21a80986",
+        "klt-sim-1a698fe0fb0b778717cd0cbf19db",
+        "klt-sim-1a698fe0fb0b778712b47b0751e9",
+        "klt-sim-1a698fe0fb0b77873fa3630f2bcc",
+        "klt-sim-1a698fe0fb0b778730ef26022319"
+      ],
+      "report": null,
+      "error": {
+        "message": "client terminated by SIGINT before the member finished",
+        "code": "set_interrupted"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-1a698fe0fb0b7787712a21a80986",
+          "last_state": "done",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1a698fe0fb0b778717cd0cbf19db",
+          "last_state": "done",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1a698fe0fb0b778712b47b0751e9",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1a698fe0fb0b77873fa3630f2bcc",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-1a698fe0fb0b778730ef26022319",
+          "last_state": "done",
+          "interrupted_observations": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "request": "long.request.json",
+      "status": "error",
+      "exit_code": 4,
+      "job_id": null,
+      "job_ids": [
+        "klt-sim-ed9681c28d4c930bd401f27f6fa9",
+        "klt-sim-ed9681c28d4c930bc558ba2d397f",
+        "klt-sim-ed9681c28d4c930b4e6301fe7990",
+        "klt-sim-ed9681c28d4c930b814d09909053",
+        "klt-sim-ed9681c28d4c930bd3fd9de30597",
+        "klt-sim-ed9681c28d4c930bb0fad09a69cb"
+      ],
+      "report": null,
+      "error": {
+        "message": "client terminated by SIGINT before the member finished",
+        "code": "set_interrupted"
+      },
+      "shards": [
+        {
+          "job_id": "klt-sim-ed9681c28d4c930bd401f27f6fa9",
+          "last_state": "done",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-ed9681c28d4c930bc558ba2d397f",
+          "last_state": "done",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-ed9681c28d4c930b4e6301fe7990",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-ed9681c28d4c930b814d09909053",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-ed9681c28d4c930bd3fd9de30597",
+          "last_state": "done",
+          "interrupted_observations": 0
+        },
+        {
+          "job_id": "klt-sim-ed9681c28d4c930bb0fad09a69cb",
+          "last_state": "pending",
+          "interrupted_observations": 0
+        }
+      ]
+    }
+  ]
+}

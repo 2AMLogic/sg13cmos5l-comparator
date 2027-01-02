@@ -402,6 +402,115 @@ python3 sim/latchgeom/cost.py "$V/20261229-010234-6a87be4" "$V/<new id>" sim/bui
 
 Mismatch is off in all of these runs. None of them is an offset result.
 
+## Reset memory bench (`reset-memory/`)
+
+**All 270 units of the first campaign are withheld.** See the
+[correction](reset-memory/records/20270101-214757-67a5bf3-correction.md)
+and [corrected results](reset-memory/campaigns/20270101-214757-67a5bf3/results.json).
+The original deck lacks a delayed reference and readings needed to verify
+the preceding decision and the pin common mode at S1 and S2. Use a new
+campaign ID for the revised bench. Sampling both pins at S1 and every active
+S2 adds 84 readings per `memory` unit and 72 per `long` unit to the requests
+at `9bbc885`, bringing the totals to 1,057 and 949 respectively.
+The reset-only disturbance adds 36 more to `memory`, for 1,093.
+
+The first campaign's `artifacts/<run>/batch-complete.json.gz` files
+preserve the client's completion files byte for byte after decompression.
+Use `gzip -dc` to inspect one. Keep the original JSON files in place while
+an active campaign may need `klt sim --resume`.
+
+Threshold change after a full-overdrive decision one period earlier, at the
+SAR ADC profile's strobe, source and load (R7). The definitions are
+[DR-0008](../spec/decision-records/0008-reset-memory-definitions.md), which is
+proposed. `kltsim/reset_memory.py` generates the deck: every probe is its own
+`comparator_dut` behind `C_s` and 200 Ω, and the probes of one history differ
+in their level only. Two probes at ±20 µV place four more around the
+threshold inside the same run. The bracket is read from the decisions, with
+each probe's level taken at its pins. The disturbed history draws 150 µA
+from `np` in the last 0.3 ns of reset, and its level is read before that
+current starts.
+
+```sh
+source sim/env.sh
+C=sim/reset-memory/campaigns/<id>
+python3 sim/kltsim/reset_memory.py build $C
+(cd $C && klt sim --batch-set memory.request.json long.request.json \
+    -o artifacts --wait-for-capacity 600)
+for r in memory long; do
+  PYTHONPATH=sim python3 sim/kltsim/reset_memory.py reduce \
+      $C/artifacts/$r/report.json $C/$r.envelope.json.gz
+done
+PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C
+```
+
+If submission stops for capacity, resume before reducing either report.
+Run `sim/reset-memory/resume-until-done.sh "$C" "$CAP"` with `CAP` set to
+the UTC deadline for starting another pass (`YYYY-MM-DDTHH:MM:SSZ`). Use a
+`klt` client with `--retry-interrupted` and batch run summaries. The helper
+retries only when it can account for both requests and every failure is
+a capacity refusal. A launch refusal without a report must name
+`batch_no_capacity` or `batch_concurrency_cap` in `error.code`.
+For a collected request, `refused_codes` lists only capacity
+codes and can omit other failures. The helper checks every errored corner
+in `artifacts/<run>/report.json` for a capacity code, either directly or as
+the `cause_code` of `lost_shard`. A timeout, an interruption, a different
+failure or missing evidence stops the loop with the client exit code.
+Check `$C/resume.log` for client exits and the batch summary.
+Success requires both requests to pass in that invocation
+and both reports to show the complete requested grids on verified workers.
+This checks collection. The grader still qualifies each measurement.
+
+`reduce` keeps what grading reads from the tool's report: the counts, the
+environment and provenance blocks and, for each corner, its identity, status,
+diagnostics, job and the name, status and value of every measurement. It drops the
+coverage section and the per-measurement limit fields, which are most of a
+report of about 100 MB, and stores the SHA-256 of the full report in
+`reduced_from`. The grader also reads a full report saved as
+`<run>.envelope.json`. Keep just one envelope per run. The recorded SHA-256
+covers the exact bytes read for grading, including gzip compression.
+Reduction stages a complete file before replacing an envelope. The builder,
+reducer and grader lock the campaign directory to prevent changes during
+grading and refuse changes once `results.json` exists.
+
+`grade` writes `results.json` beside the requests and the record under
+`reset-memory/records/`. It refuses to overwrite either output. Both runs are 270
+units (45 points × two source sizes × three common modes) and belong on the
+fleet. `build <dir> --pilot` writes six units per run for bring-up, and
+`build <dir> --probe <corner> <VDD> <°C> <C_s pF> <V_CM>` writes one unit to
+run locally. Neither is graded. The requests and bodies must match the production
+builder and the DUT bound by `sim/dut.json`. The grader verifies each report's
+request identity and batch backend, the exact corner axes and ID, and the
+assigned worker's netlist and executed PDK stamp. Keep
+`artifacts/<run>/batch-run-history.json` to verify earlier jobs on a resume.
+The grader can use passing corners from a collected worker job even when
+another corner caused the job to exit 3 (measurement failure) or 4 (corner
+error). Each contributing corner still needs a successful engine exit and
+verified worker evidence. An errored corner or a missing or non-finite
+reading withholds the unit.
+Only the two timing measurements marked `on_unreached: null` (`tres` and
+`ttrk`) can have null values.
+
+A unit has a value only if the reference, negative and positive brackets of
+the nominal run are within 4 µV with every probe qualified, and the controls
+of the same unit pass: a stated imbalance must move the threshold by more than
+the search resolution, on an interval that may be wider than 4 µV (it bounds a
+shift and does not enter R8), and the reference must repeat between the two
+runs. The latch must show a fresh decision even when the output polarity
+repeats. At S1 and each active S2 the grader checks the pin mean within
+1 mV of the requested common mode, the signed differential within 2 % and
+both printed pin voltages from −10 µV through `VDD` + 10 µV. The rail
+allowance covers trim settling and the resolution of the upper-rail
+reading. At every rise, including S3, the direct differential must
+agree with the two pin readings to their printed precision. The search uses
+the direct differential at S3 to retain sub-microvolt differences.
+
+The long run carries both the nominal repeat (`ref`, also limited to 4 µV)
+and a delayed reference (`lref`). The diagnostic compares `lneg` and `lpos`
+with `lref`. A single valid transition in any delayed history can give a
+wider interval. The `long_removed` field reports the nominal signed shift
+minus the delayed signed shift. Its sign alone cannot tell whether the
+magnitude decreased. A persistent shift still contributes in full to R7.
+
 ## Refusals
 
 A run stops before any simulation when the installed PDK is not the pinned

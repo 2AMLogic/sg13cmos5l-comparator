@@ -1,0 +1,5168 @@
+{
+ "schema": 2,
+ "campaign": "20270101-214757-67a5bf3",
+ "max_width_uv": 4.0,
+ "resolution_uv": 4.0,
+ "supersedes_sha256": "0012784d08e4ac1e36e9cee5163c758d4c70d1ca5d338ef0a7c18ebd1df2e666",
+ "envelope_sha256": {
+  "memory": "18e44d678a78c84929284259c246d73f97ec3e779def0d9eb2d59d4ef2b5cac6",
+  "long": "92a468361336cd0eecbf9cd7b642aa5874a693fa79cf9cdf5b260824bef607b0"
+ },
+ "worker_jobs": {
+  "memory": [
+   "klt-sim-1a698fe0fb0b7787712a21a80986",
+   "klt-sim-1a698fe0fb0b77873ddd911bdbad",
+   "klt-sim-1a698fe0fb0b778766d1897435ba",
+   "klt-sim-1a698fe0fb0b77878caabeb79c30",
+   "klt-sim-1a698fe0fb0b7787056810f8ef19",
+   "klt-sim-1a698fe0fb0b778717a777cfdc2f",
+   "klt-sim-1a698fe0fb0b7787306820477753",
+   "klt-sim-1a698fe0fb0b7787b39d6643c0d5",
+   "klt-sim-1a698fe0fb0b778717cd0cbf19db",
+   "klt-sim-1a698fe0fb0b778730ef26022319"
+  ],
+  "long": [
+   "klt-sim-ed9681c28d4c930bd401f27f6fa9",
+   "klt-sim-ed9681c28d4c930b58c1b730ec2b",
+   "klt-sim-ed9681c28d4c930bbf51f60d5db2",
+   "klt-sim-ed9681c28d4c930bdf91460d6f17",
+   "klt-sim-ed9681c28d4c930b814d09909053",
+   "klt-sim-ed9681c28d4c930bd3fd9de30597",
+   "klt-sim-ed9681c28d4c930bc558ba2d397f",
+   "klt-sim-ed9681c28d4c930b1de119504435",
+   "klt-sim-ed9681c28d4c930b40b20d48d745"
+  ]
+ },
+ "units": {
+  "tt/-40/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/-40/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/-40/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/-40/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/-40/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/-40/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/27/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/27/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/27/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/27/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/27/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/27/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/125/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/125/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/125/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/125/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "tt/125/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "tt/125/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "tt/-40/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/-40/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/-40/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/-40/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/-40/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/-40/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/27/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/27/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/27/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/27/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/27/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/27/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/125/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/125/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/125/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/125/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/125/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "tt/125/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "tt/-40/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/-40/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/-40/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "tt/-40/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/-40/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/-40/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "tt/27/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/27/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/27/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "tt/27/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/27/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/27/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "tt/125/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/125/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/125/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "tt/125/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "tt/125/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "tt/125/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "tt",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/-40/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/-40/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/-40/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/-40/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/-40/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/-40/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/27/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/27/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/27/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/27/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/27/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/27/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/125/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/125/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/125/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/125/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ff/125/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ff/125/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ff/-40/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/-40/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/-40/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/-40/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/-40/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/-40/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/27/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/27/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/27/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/27/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/27/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/27/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/125/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/125/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/125/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/125/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/125/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ff/125/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ff/-40/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/-40/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/-40/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/-40/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/-40/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/-40/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/27/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/27/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/27/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/27/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/27/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/27/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/125/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/125/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/125/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ff/125/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ff/125/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ff/125/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ff",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/-40/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/-40/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/-40/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/-40/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/-40/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/-40/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/27/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/27/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/27/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/27/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/27/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/27/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/125/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/125/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/125/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/125/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "ss/125/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "ss/125/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "ss/-40/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/-40/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/-40/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/-40/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/-40/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/-40/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/27/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/27/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/27/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/27/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/27/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/27/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/125/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/125/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/125/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/125/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/125/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "ss/125/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "ss/-40/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/-40/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/-40/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/-40/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/-40/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/-40/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/27/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/27/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/27/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/27/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/27/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/27/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/125/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/125/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/125/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "ss/125/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "ss/125/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "ss/125/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "ss",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/-40/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/-40/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/-40/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/-40/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/-40/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/-40/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/27/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/27/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/27/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/27/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/27/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/27/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/125/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/125/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/125/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/125/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "sf/125/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "sf/125/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "sf/-40/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/-40/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/-40/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/-40/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/-40/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/-40/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/27/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/27/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/27/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/27/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/27/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/27/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/125/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/125/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/125/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/125/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/125/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "sf/125/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "sf/-40/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/-40/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/-40/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/-40/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/-40/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/-40/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/27/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/27/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/27/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/27/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/27/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/27/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/125/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/125/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/125/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "sf/125/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "sf/125/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "sf/125/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "sf",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/-40/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/-40/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/-40/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/-40/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/-40/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/-40/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/27/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/27/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/27/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/27/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/27/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/27/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/125/1.08/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/125/1.08/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/125/1.08/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/125/1.08/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 0.9199731600000001
+  },
+  "fs/125/1.08/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 0.9199731600000001
+  },
+  "fs/125/1.08/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.08,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 0.7600000000000002
+  },
+  "fs/-40/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/-40/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/-40/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/-40/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/-40/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/-40/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/27/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/27/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/27/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/27/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/27/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/27/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/125/1.20/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/125/1.20/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/125/1.20/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/125/1.20/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/125/1.20/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.0221924
+  },
+  "fs/125/1.20/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.2,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.0
+  },
+  "fs/-40/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/-40/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/-40/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/-40/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/-40/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/-40/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": -40,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/27/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/27/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/27/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/27/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/27/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/27/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 27,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/125/1.32/10.15/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/125/1.32/10.15/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/125/1.32/10.15/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 10.15,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  },
+  "fs/125/1.32/12.00/0.500": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.5,
+   "vfo": 1.0
+  },
+  "fs/125/1.32/12.00/0.600": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.6,
+   "vfo": 1.1244116400000002
+  },
+  "fs/125/1.32/12.00/0.700": {
+   "memory": null,
+   "long": null,
+   "L_uv": null,
+   "U_uv": null,
+   "withheld": [
+    "Missing latch readings at S1 capture, latch and held outputs before S2, and doutb before S3. Fresh decisions unverified."
+   ],
+   "notes": [
+    "Long-reset change unavailable. No delayed reference."
+   ],
+   "controls": {},
+   "process": "fs",
+   "vdd": 1.32,
+   "temp_c": 125,
+   "cs_pf": 12.0,
+   "vcm": 0.7,
+   "vfo": 1.1244116400000002
+  }
+ }
+}
