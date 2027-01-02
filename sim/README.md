@@ -266,7 +266,8 @@ of it as missing, and the record says the campaign is incomplete.
 The rules for `--resume`, `notes.md`, compression and identity checks
 are those of the first bench. `grade` writes `results.json`,
 `r9_directions.csv` (every pin, span and direction of R9 at every point) and
-`records/<id>.md`.
+`records/<id>.md`. The first campaign under DR-0007 is
+[`20270102-013849-48dc779`](array-source-kickback/records/20270102-013849-48dc779.md).
 
 The control stand-in keeps every card. Beside the known charge it has a
 split load (40 fF on one side of the common mode, 140 fF on the other) that

@@ -23,6 +23,7 @@ R56 = an.r56_circuit(False)
 R9 = an.r9_circuit(False)
 COMMON = an.COMMON.read_text()
 KEY = "tt/27/1.20/10.15/0.600"
+CAMPAIGN = an.EXPERIMENT / "campaigns" / "20270102-013849-48dc779"
 D9 = 0.05
 
 
@@ -449,6 +450,29 @@ class GradingTest(unittest.TestCase):
         g.withdraw(main, steps["verdict_changes"])
         self.assertEqual(main[KEY]["r5"]["a0"]["verdict"], "no verdict")
         self.assertEqual(main[KEY]["r5"]["b0"]["verdict"], "pass")
+
+
+class CampaignTest(unittest.TestCase):
+    """The recorded campaign, regraded from its envelopes."""
+
+    def test_build_preserves_graded_requests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign = Path(tmp)
+            (campaign / "results.json").write_text("{}")
+            with self.assertRaisesRegex(SystemExit, "already graded"):
+                an.build(campaign)
+            self.assertFalse((campaign / "array.request.json").exists())
+
+    def test_campaign_regrades_to_its_recorded_results(self):
+        original = json.loads((CAMPAIGN / "results.json").read_bytes())
+        result = g.evaluate(CAMPAIGN)
+        for field in ("dut", "limits", "provenance", "control", "control_r9",
+                      "control_invalidates", "step_check", "points", "halfstep_points"):
+            self.assertEqual(json.loads(json.dumps(result[field])), original[field], field)
+        self.assertEqual(record.render(original),
+                         (an.EXPERIMENT / "records" / f"{CAMPAIGN.name}.md").read_text())
+        self.assertEqual(record.directions_csv(original),
+                         (CAMPAIGN / "r9_directions.csv").read_text())
 
 
 class RefusedRunTest(unittest.TestCase):
