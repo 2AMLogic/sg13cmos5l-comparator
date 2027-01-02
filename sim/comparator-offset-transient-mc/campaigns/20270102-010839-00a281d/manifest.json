@@ -84,6 +84,34 @@
       "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/ab/ab572aee2bc06f185075d255ff176c401a867c151bb9ab9d3cdc9d243dc9598c",
       "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/main.ff.artifacts.tar.gz",
       "media_type": "application/x-tar"
+    },
+    {
+      "sha256": "ffab36b637507a96f86c40b0dba81f0ac7cd54084b8a0be993987f6cf87d9f84",
+      "size": 146417,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "4853f06c8893933d474f146decbda86345556117"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/ff/ffab36b637507a96f86c40b0dba81f0ac7cd54084b8a0be993987f6cf87d9f84",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/main.tt.envelope.json.gz",
+      "media_type": "application/json"
+    },
+    {
+      "sha256": "9cdbc5981da37731b092cd46f5f2eea648aae7c982310a6cc4aefb6095f3663e",
+      "size": 3515671,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.19.dev244+g557ca43addf5",
+        "loom.repo": "2AMLogic/sg13cmos5l-comparator",
+        "commit": "4853f06c8893933d474f146decbda86345556117"
+      },
+      "uri": "artifact:evidence/2AMLogic__sg13cmos5l-comparator/9c/9cdbc5981da37731b092cd46f5f2eea648aae7c982310a6cc4aefb6095f3663e",
+      "name": "sim/comparator-offset-transient-mc/campaigns/20270102-010839-00a281d/main.tt.artifacts.tar.gz",
+      "media_type": "application/x-tar"
     }
   ]
 }

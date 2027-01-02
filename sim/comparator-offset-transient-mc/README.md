@@ -399,6 +399,21 @@ that needs a new request, and no time was left to add one with care.
 So `tt_-40c_1.08v`, `tt_27c_1.08v` and `tt_125c_1.08v` have no draw in this
 campaign. No main draw had been reduced or looked at when this was decided.
 
+### `main.tt` collected by a second client (03:16 UTC)
+
+The first `main.tt` client was stopped at 03:11 by the two-hour limit of the
+session task that ran it. Its two jobs were still running on the fleet and
+finished at 03:12 and 03:14. A second client collected both with
+`klt sim --attach <shard map> --collect-partial`, which reads each job once
+and launches nothing. The request, the jobs and the draws are the same.
+
+### What the session ended with (03:18 UTC)
+
+Both controls, all of `main.ff` and six points of `main.tt` returned: 4,100
+of 12,100 draws. The record is
+[`records/20270102-010839-00a281d-interim-1.md`](records/20270102-010839-00a281d-interim-1.md).
+No rule above was changed.
+
 ## Run
 
 From the repo root, on a host with the pinned PDK, `klt` and fleet access. The
@@ -430,3 +445,8 @@ python3 -m unittest discover -s sim/tests -p 'test_offset_mc.py'   # no PDK need
 
 See [`records/`](records/). An interim record covers a campaign that has not
 fully returned; it grades nothing that the rules above do not allow.
+
+| record | netlist | what it holds |
+|---|---|---|
+| [`20270101-202238-4912022-interim-1`](records/20270101-202238-4912022-interim-1.md) | `design/comparator.spice` | 3,800 of 12,100 draws; the mismatch-off control did not run, so nothing is graded |
+| [`20270102-010839-00a281d-interim-1`](records/20270102-010839-00a281d-interim-1.md) | `design/comparator.fingers.spice` | 4,100 of 12,100 draws; both controls pass; 14 of the 45 points graded |

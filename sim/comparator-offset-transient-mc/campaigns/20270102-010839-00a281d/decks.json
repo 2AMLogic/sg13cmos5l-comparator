@@ -40,5 +40,19 @@
   "seed_as_recorded": 1800,
   "seed_sets_equal_across_points": true,
   "temperature": 1800
+ },
+ "main.tt": {
+  "all_four": 1200,
+  "bad": [],
+  "decks": 1200,
+  "distinct_seeds_per_point": [
+   200
+  ],
+  "own_mismatch_section": 1200,
+  "part_body_included": 1200,
+  "points": 6,
+  "seed_as_recorded": 1200,
+  "seed_sets_equal_across_points": true,
+  "temperature": 1200
  }
 }

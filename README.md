@@ -50,10 +50,14 @@ kickback targets before layout, and the decision-time target after layout.
 
 Not here, and what each item waits on:
 
-- **No graded offset result, and no graded noise result.** An offset Monte
-  Carlo bench exists
-  ([`sim/comparator-offset-transient-mc/`](sim/comparator-offset-transient-mc/README.md));
-  its records say what has run. Mismatch is off in every other run.
+- **No offset result for the design, and no graded noise result.** The
+  offset row needs 45 points. The offset Monte Carlo bench
+  ([`sim/comparator-offset-transient-mc/`](sim/comparator-offset-transient-mc/README.md))
+  has graded 14 of them on the per-finger netlist, with its controls passing
+  ([record](sim/comparator-offset-transient-mc/records/20270102-010839-00a281d-interim-1.md)):
+  all 14 pass 15 mV, and 4 miss the 8 mV stretch value. The other 31 points
+  and the 0.550 V and 0.650 V study have not run. Mismatch is off in every
+  other run.
   Whole-circuit noise has been run at three points
   ([DR-0004](spec/decision-records/0004-topology-comparison.md)); that is not
   yet a grade of the noise row.
