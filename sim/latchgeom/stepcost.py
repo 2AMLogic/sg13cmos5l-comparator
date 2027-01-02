@@ -46,6 +46,7 @@ def envelope(path: Path) -> tuple[dict, str, str]:
     body = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
     if hashlib.sha256(body).hexdigest() != env["environment"]["netlist_sha256"]:
         raise SystemExit(f"{path.name}: the envelope ran another deck")
+    compare.deck_operating_point(path.name, body.decode())
     return env, body.decode(), hashlib.sha256(raw).hexdigest()
 
 

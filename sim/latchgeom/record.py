@@ -9,6 +9,8 @@ record. A missing measurement cannot turn into a zero delay or a pass.
 
 --grid takes a core envelope of the whole 45-point grid and writes the count
 of points met, missed and without a value for rows 6 to 8, then every point.
+A point absent from the envelope has no value; one off the grid is refused. The
+deck must lie beside the envelope, as ``<name>.body.spice``.
 --ratio takes the two-direction envelope of ``separate.py --ratio``.
 The comparison envelope may be left out when only the other tables are wanted.
 """
@@ -19,7 +21,13 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "sim"))
+
+from kltsim import compare
 
 DRIVES = {"50": "50", "1": "1", "01": "0.1"}
 
@@ -87,8 +95,23 @@ CORE_LEGS = ("graded", "devonly", "pex")
 DIGITS = {"ns": ".4f", "ps": ".1f"}
 
 
+def requested(corner):
+    """The corner's name, once it asks for that point on both rails and changes nothing else."""
+    name = point(corner)
+    _, temp, supply = name.split("/")
+    rails = corner["supply_v"]
+    if (set(rails) != {"vsup", "vsupa"}
+            or any(not math.isclose(v, float(supply), abs_tol=1e-9) for v in rails.values())
+            or not math.isclose(corner["temperature_c"], float(temp), abs_tol=1e-9)):
+        raise ValueError(f"{name}: requested {rails} at {corner['temperature_c']} °C")
+    if compare.overrides(corner):
+        raise ValueError(f"{name}: corner overrides parameters: {compare.overrides(corner)}")
+    return name
+
+
 def applied(corner):
-    """Measurements of a corner, once both supplies match its name and the temperature is verified."""
+    """Measurements of a corner, once its request matches its name and the run reached it."""
+    requested(corner)
     m = values(corner)
     for probe, expected in [("vdd_meas", corner["supply_v"]["vsup"]),
                             ("vdda_meas", corner["supply_v"]["vsup"]),
@@ -138,16 +161,21 @@ def graded(m, leg):
 
 
 def grid(envelope):
-    """Rows 6 to 8 over every point of a core envelope. No value is not a pass."""
+    """Rows 6 to 8 over the 45 specified points. No value is not a pass."""
     points = {}
     for c in envelope["corners"]:
+        name = requested(c)
+        if name not in compare.POINTS or name in points:
+            raise ValueError(f"{name}: {'repeated' if name in points else 'not a grid point'}")
         # klt marks a point "error" when one crossing is never reached. Such a
         # point ran and keeps its other flips. One with no reading at all did not.
         if not any(measured(v) for v in values(c).values()):
-            points[point(c)] = None
+            points[name] = None
             continue
         m = applied(c)
-        points[point(c)] = {leg: graded(m, leg) for leg in CORE_LEGS}
+        points[name] = {leg: graded(m, leg) for leg in CORE_LEGS}
+    absent = [k for k in compare.POINTS if k not in points]
+    points.update(dict.fromkeys(absent))
     n = len(points)
     lines = [f"{n} points. A point counts for a row only with a valid flip in both directions.",
              "", "| Leg | Row | Limit | Met | Missed | No value | Slowest point | Value |",
@@ -164,17 +192,19 @@ def grid(envelope):
     lines += ["", "Slower of the two directions at each point: delays in ns, τ in ps.", "",
               f"| Corner | {head} |", "|---|" + "---|" * 9]
     for key, legs in points.items():
-        cells = ["error" if legs is None else
+        cells = ["absent" if key in absent else "error" if legs is None else
                  "no value" if legs[leg][0][i] is None else
                  f"{legs[leg][0][i] * scale:{DIGITS[unit]}}"
                  for i, (_, _, scale, unit) in enumerate(ROWS) for leg in CORE_LEGS]
         lines.append(f"| {key} | " + " | ".join(cells) + " |")
     bad = [(key, leg, why) for key, legs in points.items() if legs
            for leg in CORE_LEGS for why in legs[leg][1]]
-    errors = [key for key, legs in points.items() if legs is None]
+    errors = [key for key, legs in points.items() if legs is None and key not in absent]
     lines += ["", f"Flips without a value: {len(bad)}. Points that did not run: {len(errors)}."]
     if errors:
         lines += ["", "Did not run: " + ", ".join(errors) + "."]
+    if absent:
+        lines += ["", "Absent from the envelope: " + ", ".join(absent) + "."]
     if bad:
         lines += ["", "| Corner | Leg | Flip and cause |", "|---|---|---|",
                   *(f"| {key} | {leg} | {why} |" for key, leg, why in bad)]
@@ -186,6 +216,9 @@ def ranking(envelope):
     delays, errors = {}, []
     for c in envelope["corners"]:
         key = point(c)
+        changed = compare.overrides(c)
+        if any(not name.startswith("c_") for name in changed) or len(changed) > 1:
+            raise ValueError(f"{key}: a ranking corner adds one capacitor, not {changed}")
         node = c["corner_id"].partition("/params:c_")[2].split("=")[0] or "ref"
         m = values(c)
         problems = []
@@ -217,6 +250,8 @@ def ranking(envelope):
 def switch(envelope):
     rows = ["| Corner | MSW | Off (fF) | On (mA) |", "|---|---|---|---|"]
     for c in envelope["corners"]:
+        if compare.overrides(c):
+            raise ValueError(f"{point(c)}: corner overrides parameters: {compare.overrides(c)}")
         m = values(c)
         for key, value in m.items():
             if key.endswith("_ff"):
@@ -268,6 +303,11 @@ def main(argv=None):
             raw = path.read_bytes()
             e = json.loads(raw)
             env = e["environment"]
+            if report is grid:
+                deck = path.with_name(path.name.split(".")[0] + ".body.spice").read_bytes()
+                if hashlib.sha256(deck).hexdigest() != env["netlist_sha256"]:
+                    raise ValueError(f"{path.name}: the envelope ran another deck")
+                compare.deck_operating_point(path.name, deck.decode())
             lines.extend(["", f"## {title}", "",
                           f"`{path.name}` SHA-256 `{hashlib.sha256(raw).hexdigest()}`", "",
                           (f"ngspice {env['engine_version']}, {env['backend']['resolved']}, "

@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,10 @@ SUPPLIES = [1.08, 1.2, 1.32]
 POINTS = [f"{p}/{t}/{v:.2f}" for p in PROCESSES for t in TEMPS for v in SUPPLIES]
 F_CLK_HZ = 1.0 / 30e-9
 RUNS = list(build.RUNS)
+#: The fixed test setting every table here and in sim/latchgeom states: 20 µA
+#: into ibias, 0.600 V common mode. A constant, so that a later change of
+#: sim/dut.json cannot relabel an archived run.
+OPERATING_POINT = {"dut_ib": 2e-05, "dut_vcm": 0.6}
 KICKBACK_GATES = {
     "qkick_fc": ("dout_1k_end",),
     "kick_sigdep_uv": ("dout_float_small_end", "dout_float_big_end"),
@@ -81,6 +86,22 @@ def values(envelope: dict) -> dict[str, dict]:
     return out
 
 
+def deck_operating_point(name: str, deck: str) -> None:
+    """The deck sets each test parameter once, to the value the tables state."""
+    found = [(k, float(v)) for line in deck.splitlines() if line.lower().startswith(".param")
+             for k, v in re.findall(r"\b(dut_\w+)\s*=\s*(\S+)", line)]
+    if sorted(found) != sorted(OPERATING_POINT.items()):
+        raise SystemExit(f"{name}: deck operating point {found}, expected {OPERATING_POINT}")
+
+
+def overrides(corner: dict) -> dict:
+    """Parameters this corner changed from its deck. The deck hash does not show them."""
+    params = corner.get("params") or {}
+    if not params and "/params:" in corner.get("corner_id", ""):
+        params = {"corner_id": corner["corner_id"]}
+    return params
+
+
 def campaign_dut(campaign: Path, env: dict) -> dict:
     """The one DUT in all five simulated decks."""
     duts = {}
@@ -97,6 +118,8 @@ def campaign_dut(campaign: Path, env: dict) -> dict:
     other = [run for run, dut in duts.items() if dut != first]
     if other:
         raise SystemExit(f"{', '.join(other)}: different DUT or parameters from {RUNS[0]}")
+    for run in RUNS:
+        deck_operating_point(run, (campaign / f"{run}.body.spice").read_text())
     return first
 
 
@@ -127,7 +150,7 @@ def verified_probe(campaign: Path, env: dict) -> tuple[str | None, list]:
 
 
 def check_applied(run: str, envelope: dict, points: list[str] = POINTS) -> None:
-    """Every point once, with each requested rail and the temperature applied.
+    """Every point once at the deck's own parameters, with each rail and the temperature applied.
 
     The regeneration benches feed instance A and its bias branch from a second
     source, ``vsupa``. Power is read there, so both rails must carry the supply
@@ -142,6 +165,8 @@ def check_applied(run: str, envelope: dict, points: list[str] = POINTS) -> None:
         if k in seen:
             raise SystemExit(f"{run} {k}: repeated point")
         seen.add(k)
+        if overrides(corner):
+            raise SystemExit(f"{run} {k}: corner overrides parameters: {overrides(corner)}")
         _, temp, vdd = k.split("/")
         requested = corner["supply_v"]
         measured = {m["name"]: m.get("value") for m in corner["measurements"]}

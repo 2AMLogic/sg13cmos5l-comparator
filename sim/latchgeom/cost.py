@@ -193,14 +193,10 @@ def probe_tables(after: dict, paths: list[Path]) -> list[str]:
         deck = body.read_bytes()
         if hashlib.sha256(deck).hexdigest() != env["environment"]["netlist_sha256"]:
             raise SystemExit(f"{name}: the envelope ran another deck than {body.name}")
+        compare.deck_operating_point(name, deck.decode())
         dut = build.embedded_dut(name, deck.decode())
+        compare.check_applied(name, env, [])
         data = compare.values(env)
-        for corner in env["corners"]:
-            k, m = compare.key(corner), data[compare.key(corner)]
-            if m.get("vdd_meas") is None or m.get("temp_meas") is None or (
-                    abs(m["vdd_meas"] - corner["supply_v"]["vsup"]) > 1e-6
-                    or abs(m["temp_meas"] - corner["temperature_c"]) > 1e-6):
-                raise SystemExit(f"{name} {k}: corner not applied")
         unqualified = qualification(data)
         compare.screen_outputs(data)
         notes.append(f"- `{dut['id']}` SHA-256 `{dut['sha256']}`, envelope `{path.name}` "

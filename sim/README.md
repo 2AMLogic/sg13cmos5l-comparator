@@ -386,7 +386,16 @@ python3 sim/latchgeom/record.py "$G/comparison.envelope.json" sim/build/grid-tab
 ```
 
 `--grid` counts, for each leg, the points that meet, miss and have no value
-for rows 6 to 8, then lists every point and every flip without a value.
+for rows 6 to 8, then lists every point and every flip without a value. It
+needs the deck beside the envelope. It refuses a repeated point or one that
+is not among the 45, and reports an absent one as having no value.
+
+The reports of `record.py`, `cost.py` and `stepcost.py` state one test
+setting, 20 µA into `ibias` and 0.600 V common mode. klt applies a corner's
+`params` after the deck, so neither the deck hash nor the supply probes show
+them. These reports refuse any corner that overrides a parameter, apart from
+the added capacitor of a ranking corner. `cost.py`, `stepcost.py` and
+`--grid` also refuse a deck that sets another operating point.
 
 `cost.py` sets two latch campaigns of `kltsim/build.py` side by side:
 decision time, τ, kickback diagnostics (charge, residue, peak excursion) and power at each

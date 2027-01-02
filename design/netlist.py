@@ -12,9 +12,9 @@ The simulation harness reads comparator.fingers.spice.
 
 A candidate (issue #5, ``design/candidates/README.md``) is netlisted the same
 way from its own assembly cell. It has to define ``comparator_dut`` with the
-contract pin order; the two reduced sub-models are the baseline's only. A
-candidate that contains the latch core gets it with one finger per device and
-no junction sizes, which is how DR-0004 simulated it, before DR-0005.
+contract pin order; the two reduced sub-models are the baseline's only. The
+preamplifier has its own frozen copy of the latch core, as DR-0004 simulated
+it, so a later resize of design/comparator.sch does not reach it.
 
 How it works, and why it is shaped this way:
 
@@ -45,7 +45,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -80,8 +79,9 @@ FORBIDDEN = (".control", ".endc", ".end", ".lib", ".temp", ".include")
 CANDIDATE_DIR = DESIGN_DIR / "candidates"
 
 #: candidate -> (assembly cell, symbol directories in search order, emission
-#: order, source line of the header). The preamplifier reuses the baseline
-#: core, so its search path ends with design/.
+#: order, source line of the header). No search path includes design/: a
+#: candidate must not follow the bound design. The preamplifier's source line
+#: predates its own core copy and stays, so the file keeps its recorded sha256.
 CANDIDATES = {
     "doubletail": (
         CANDIDATE_DIR / "doubletail" / "netlist_top.sch",
@@ -91,7 +91,7 @@ CANDIDATES = {
     ),
     "preamp": (
         CANDIDATE_DIR / "preamp" / "netlist_top.sch",
-        (CANDIDATE_DIR / "preamp", DESIGN_DIR),
+        (CANDIDATE_DIR / "preamp",),
         ("comparator", "comparator_dut"),
         "design/candidates/preamp/comparator_dut.sch and design/comparator.sch",
     ),
@@ -235,8 +235,8 @@ def _extract_subckts(text: str, drawn: bool = True) -> dict[str, list[str]]:
             name = line.split()[1]
             current = [line]
         elif current is not None:
-            if name == CORE and line.startswith("X"):
-                line = _with_geometry(line) if drawn else _one_finger(line)
+            if drawn and name == CORE and line.startswith("X"):
+                line = _with_geometry(line)
             current.append(line)
             if low.startswith(".ends"):
                 blocks[name] = current
@@ -269,20 +269,6 @@ def _with_geometry(line: str) -> str:
             "xschem instance (DR-0002 requires test_latch_port.py to follow)"
         )
     return geo.render(card, card.ng, geo.strip(card.ng, card.w * 1e6, geo.ENDS[key]))
-
-
-def _one_finger(line: str) -> str:
-    """One core card as the issue #5 candidates were simulated (DR-0004).
-
-    One finger per device and no junction sizes: the latch core as it was
-    before DR-0005. Cards outside the finger plan pass through unchanged.
-    """
-    card = geo.parse(line)
-    if card is None:
-        raise SystemExit(f"core card not understood: {line}")
-    if card.name.removeprefix("X") not in geo.FINGERS:
-        return line
-    return re.sub(r"\bng=\d+\b", "ng=1", line)
 
 
 def _assert_contract(blocks: dict[str, list[str]],

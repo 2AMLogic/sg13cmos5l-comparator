@@ -563,15 +563,16 @@ class GeometryRecordTest(unittest.TestCase):
         absent = self.core_point(1.32)
         absent["measurements"] = [dict(m, value=None) for m in absent["measurements"]]
         lines = record.grid({"corners": [slow, wrong, absent]})
-        self.assertIn("| graded | 50 mV | 1.5 ns | 2 | 0 | 1 | tt/27/1.20 | 1.2000 ns |", lines)
-        self.assertIn("| pex | 50 mV | 1.5 ns | 1 | 1 | 1 | tt/27/1.08 | 1.6000 ns |", lines)
+        self.assertIn("| graded | 50 mV | 1.5 ns | 2 | 0 | 43 | tt/27/1.20 | 1.2000 ns |", lines)
+        self.assertIn("| pex | 50 mV | 1.5 ns | 1 | 1 | 43 | tt/27/1.08 | 1.6000 ns |", lines)
         # 1.6 + 0.5 ns misses 2.0 ns. The wrong first state leaves no value.
-        self.assertIn("| pex | 0.1 mV | 2 ns | 0 | 1 | 2 | tt/27/1.08 | 2.1000 ns |", lines)
-        self.assertIn("| pex | τ | 250 ps | 1 | 0 | 2 | tt/27/1.08 | 43.4 ps |", lines)
+        self.assertIn("| pex | 0.1 mV | 2 ns | 0 | 1 | 44 | tt/27/1.08 | 2.1000 ns |", lines)
+        self.assertIn("| pex | τ | 250 ps | 1 | 0 | 44 | tt/27/1.08 | 43.4 ps |", lines)
         self.assertIn("| tt/27/1.20 | pex | rise 0.1 mV: wrong first, no delay |", lines)
         self.assertIn("Flips without a value: 1. Points that did not run: 1.", lines)
         self.assertIn("Did not run: tt/27/1.32.", lines)
         self.assertTrue(any(row.startswith("| tt/27/1.32 | error | error |") for row in lines))
+        self.assertTrue(any(row.startswith("| ss/-40/1.08 | absent | absent |") for row in lines))
         with self.assertRaisesRegex(ValueError, "unverified vdda_meas"):
             record.grid({"corners": [self.core_point(1.2, vdda_meas=1.08)]})
 
@@ -806,8 +807,115 @@ class ResizeRecordTest(unittest.TestCase):
         corner = next(c for c in core["corners"] if record.point(c) == "ss/-40/1.08")
         record.applied(corner)
         other_rail(corner)
-        with self.assertRaisesRegex(ValueError, "unverified vdda_meas"):
+        with self.assertRaisesRegex(ValueError, "ss/-40/1.08: requested"):
             record.applied(corner)
+
+    def test_a_bias_override_never_enters_a_fixed_condition_table(self):
+        # klt applies corner parameters after the deck, so the deck hash and both
+        # rails stay as recorded while the reference current doubles.
+        def override(corner, params):
+            corner["params"] = params
+
+        def at(env):
+            return next(c for c in env["corners"] if compare.key(c) == "ss/-40/1.08")
+
+        text = steps.legs(only=["sw2"])
+        for params in ({"dut_ib": 4e-5}, {"dut_vcm": 0.7}):
+            for name in ("regen_sw2", "kick_sw2"):
+                with self.subTest(name, params=params), tempfile.TemporaryDirectory() as tmp:
+                    env = json.loads((RESIZE / f"{name}.envelope.json").read_bytes())
+                    override(at(env), params)
+                    shutil.copy(RESIZE / f"{name}.body.spice", tmp)
+                    path = Path(tmp) / f"{name}.envelope.json"
+                    path.write_text(json.dumps(env))
+                    with self.assertRaisesRegex(SystemExit, "overrides parameters"):
+                        stepcost.kick_values(path, "sw2", text)
+                    if name == "kick_sw2":
+                        with self.assertRaisesRegex(SystemExit, "overrides parameters"):
+                            cost.probe_tables({}, [path])
+            with self.subTest("timing", params=params), tempfile.TemporaryDirectory() as tmp:
+                for name in ("steps", "more"):
+                    env = json.loads((RESIZE / f"{name}.envelope.json").read_bytes())
+                    override(at(env), params)
+                    shutil.copy(RESIZE / f"{name}.body.spice", tmp)
+                    (Path(tmp) / f"{name}.envelope.json").write_text(json.dumps(env))
+                with self.assertRaisesRegex(ValueError, "overrides parameters"):
+                    stepcost.timing_table(Path(tmp))
+            core = json.loads((RESIZE / "core.envelope.json").read_bytes())
+            override(at(core), params)
+            for report in (record.grid, lambda e: record.table(e, core=True)):
+                with self.assertRaisesRegex(ValueError, "overrides parameters"):
+                    report(core)
+            rank = json.loads((CAMPAIGNS / "20270102-grid/rank_nodes.envelope.json").read_bytes())
+            record.ranking(rank)
+            override(rank["corners"][0], params)
+            with self.assertRaisesRegex(ValueError, "adds one capacitor"):
+                record.ranking(rank)
+        named = {"corner_id": "mos_ss/1.080V/-40C/params:dut_ib=4e-05"}
+        self.assertTrue(compare.overrides(named))
+
+    def test_a_deck_at_another_bias_is_refused(self):
+        source = RESIZE / "regen_sw2.body.spice"
+        good = source.read_text()
+        compare.deck_operating_point("regen_sw2", good)
+        line = ".param dut_ib=2e-05\n"
+        for deck in (good.replace(line, ".param dut_ib=4e-05\n"), good.replace(line, ""),
+                     good + ".param dut_ib=4e-05\n"):
+            with self.assertRaisesRegex(SystemExit, "operating point"):
+                compare.deck_operating_point("regen_sw2", deck)
+            with tempfile.TemporaryDirectory() as tmp:
+                # The envelope matches its deck: only the operating point is wrong.
+                env = json.loads((RESIZE / "regen_sw2.envelope.json").read_bytes())
+                env["environment"]["netlist_sha256"] = hashlib.sha256(deck.encode()).hexdigest()
+                (Path(tmp) / source.name).write_text(deck)
+                path = Path(tmp) / "regen_sw2.envelope.json"
+                path.write_text(json.dumps(env))
+                with self.assertRaisesRegex(SystemExit, "operating point"):
+                    stepcost.envelope(path)
+
+    def test_core_grade_needs_the_45_specified_points(self):
+        good = json.loads((RESIZE / "core.envelope.json").read_bytes())
+        index = next(i for i, c in enumerate(good["corners"]) if record.point(c) == "ss/-40/1.08")
+
+        def moved(supply):
+            def change(env):  # a real run at another supply: both requests, both readings
+                c = env["corners"][index]
+                c["supply_v"] = dict.fromkeys(("vsup", "vsupa"), supply)
+                for m in c["measurements"]:
+                    if m["name"] in ("vdd_meas", "vdda_meas"):
+                        m["value"] = supply
+            return change
+
+        def warmer(env):
+            c = env["corners"][index]
+            c["temperature_c"] = -39
+            next(m for m in c["measurements"] if m["name"] == "temp_meas")["value"] = -39
+
+        def unread(env):  # a point that never ran still has to be a requested one
+            moved(1.1)(env)
+            for m in env["corners"][index]["measurements"]:
+                m["value"] = None
+
+        rails = lambda env: env["corners"][index]["supply_v"]
+        for what, change, error in (
+                ("other supply", moved(1.1), "not a grid point"),
+                ("rounds to a grid supply", moved(1.084), "requested"),
+                ("other temperature", warmer, "not a grid point"),
+                ("never ran", unread, "not a grid point"),
+                ("no second rail", lambda e: rails(e).pop("vsupa"), "requested"),
+                ("second rail differs", lambda e: rails(e).update(vsupa=1.2), "requested"),
+                ("repeated", lambda e: e["corners"].append(e["corners"][index]), "repeated")):
+            with self.subTest(what):
+                env = copy.deepcopy(good)
+                change(env)
+                with self.assertRaisesRegex(ValueError, error):
+                    record.grid(env)
+        env = copy.deepcopy(good)
+        del env["corners"][index]
+        lines = record.grid(env)
+        summary = [row for row in lines if " | 44 | 0 | 1 | " in row]
+        self.assertEqual(len(summary), 9)
+        self.assertIn("Absent from the envelope: ss/-40/1.08.", lines)
 
     def full_offset_campaign(self, out, draws):
         """A 200-draw campaign made of the pilot's draws: index i repeats draws[i % len]."""
