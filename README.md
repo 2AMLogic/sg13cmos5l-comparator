@@ -32,8 +32,8 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Latch core drawn and extracted.** The [timing study](sim/latchgeom/records/20270101-mirror.md)
-compares both output directions at one corner. The output stage is still
+**Latch core drawn and extracted.** The [grid record](sim/latchgeom/records/20270102-grid.md)
+grades both output directions at 45 points. The output stage is still
 schematic.
 
 This is a port. The starting circuit is
@@ -57,9 +57,10 @@ Not here, and what each item waits on:
 - **No layout of the whole block.** The core (input pair, latch pair, switch)
   is drawn with real fingers and junctions and passes the curated DRC deck
   ([DR-0005](spec/decision-records/0005-finger-and-junction-netlist.md)).
-  At ss/−40 °C/1.32 V the slower 50 mV flip takes 1.551 ns with devices
-  alone and 1.798 ns with wires. Both exceed the proposed 1.5 ns limit.
-  The 45-point grade and LVS remain open.
+  The slower 50 mV flip misses the proposed 1.5 ns limit at 1 of 45 points
+  with devices alone and at 9 of 45 with the core's wires, where it takes up
+  to 1.798 ns. The 0.1 mV flip misses 2.0 ns at 26 of 45 with wires
+  ([grid record](sim/latchgeom/records/20270102-grid.md)). LVS remains open.
 - **No fix in the design for the kickback miss.** No sizing found so far meets
   noise and kickback together. DR-0004 compares a double-tail latch and a
   preamplifier against the latch and picks the preamplifier: it is inside the
