@@ -34,6 +34,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from statistics import NormalDist
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
@@ -266,7 +267,9 @@ def reduce_leg(campaign: Path, leg: str, *, pilot=False) -> dict:
                 mids.append(mid)
             a, b = samples[k].get("vth_a"), samples[k].get("vth_b")
             same_vth += a is None or b is None or not math.isfinite(a - b) or a == b
-        row = {"draws": len(samples), "failed": failed, "equal_vth_pairs": same_vth}
+        pairs = {(m.get("vth_a"), m.get("vth_b")) for m in samples.values()}
+        row = {"draws": len(samples), "failed": failed, "equal_vth_pairs": same_vth,
+               "distinct_vth": len(pairs)}
         result["failures"].extend(("main", point, k, why) for k, why in failed)
         if not failed:
             row.update(statistic(mids))
@@ -355,6 +358,68 @@ def table(results: list[dict]) -> list[str]:
     return lines
 
 
+def chi_square_quantile(p: float, dof: int) -> float:
+    """Wilson-Hilferty. Within 0.01 % of the exact quantile at 199 degrees of freedom."""
+    c = 2 / (9 * dof)
+    return dof * (1 - c + NormalDist().inv_cdf(p) * math.sqrt(c)) ** 3
+
+
+def sigma_interval(sigma: float, n: int, level: float = 0.95) -> tuple[float, float]:
+    """Two-sided interval of a normal population's sigma from its sample value."""
+    tail = (1 - level) / 2
+    return tuple(sigma * math.sqrt((n - 1) / chi_square_quantile(q, n - 1))
+                 for q in (1 - tail, tail))
+
+
+def resolution(row: dict, limit: float) -> str:
+    """Row 4's resolution check of one point against one limit, in volts."""
+    if "L" not in row:
+        return "no verdict"
+    return "within" if row["U"] <= limit else "misses" if row["L"] > limit else "not resolved"
+
+
+def comparison(results: list[dict]) -> list[str]:
+    """Interval of sigma, resolution check and change from DR-0005 and from the step before.
+
+    The steps do not share a die: a finger more or less reorders the draws.
+    The standard error of a difference therefore adds both sides in quadrature.
+    """
+    lines = ["## Interval of σ, resolution checks and change per step", "",
+             "The 95 % interval assumes normal offsets. Limits are 15 mV and 8 mV (stretch) on "
+             "|mean| + 3σ. Three points do not grade row 4. Changes are ± one standard error, with "
+             "the steps treated as independent samples. They compare points that pass their controls.", "",
+             "| Leg | Point | σ, 95 % interval (mV) | 15 mV | 8 mV | Distinct threshold pairs "
+             "| Mean / σ from `dr0005` (mV) | Mean / σ from the step before (mV) |",
+             "|---|---|---|---|---|---|---|---|"]
+    by_leg = {r["leg"]: r["points"] for r in results}
+
+    def change(row: dict, leg: str, point: str) -> str:
+        if leg not in by_leg:
+            return f"no `{leg}` run"
+        other = by_leg[leg][point]
+        for name, r in (("this point", row), (f"`{leg}`", other)):
+            if "L" not in r:
+                return f"none: {name} has no statistic that passes its controls"
+        se_mu = math.hypot(*(r["sigma"] / math.sqrt(r["n"]) for r in (row, other)))
+        se_sigma = math.hypot(row["se_sigma"], other["se_sigma"])
+        return (f"{(row['mu'] - other['mu']) * 1e3:+.3f} ± {se_mu * 1e3:.3f} / "
+                f"{(row['sigma'] - other['sigma']) * 1e3:+.3f} ± {se_sigma * 1e3:.3f}")
+
+    for r in results:
+        place = steps.TAKEN.index(r["leg"]) if r["leg"] in steps.TAKEN else None
+        for point, row in r["points"].items():
+            span = "—"
+            if row.get("sigma"):
+                lo, hi = sigma_interval(row["sigma"], row["n"])
+                span = f"{row['sigma'] * 1e3:.3f}, {lo * 1e3:.3f} to {hi * 1e3:.3f}"
+            cells = ["—", "—"] if not place else [
+                change(row, leg, point) for leg in (steps.TAKEN[0], steps.TAKEN[place - 1])]
+            lines.append(f"| {r['leg']} | {point} | {span} | {resolution(row, 15e-3)} | "
+                         f"{resolution(row, 8e-3)} | {row['distinct_vth']} of {row['draws']} | "
+                         + " | ".join(cells) + " |")
+    return lines
+
+
 def reduce(args: argparse.Namespace) -> int:
     found = sorted(p.name.removeprefix("offset_").split(".")[0]
                    for p in args.campaign.glob("offset_*.envelope.json*"))
@@ -362,8 +427,11 @@ def reduce(args: argparse.Namespace) -> int:
     if not order:
         raise ValueError("no offset results")
     results = [reduce_leg(args.campaign, leg, pilot=args.pilot) for leg in order]
+    lines = ["# Whole-latch offset of the sizing steps", "", *table(results)]
+    if not args.pilot:
+        lines += ["", *comparison(results)]
     with args.output.open("x") as f:
-        f.write("\n".join(["# Whole-latch offset of the sizing steps", "", *table(results)]) + "\n")
+        f.write("\n".join(lines) + "\n")
     return 0
 
 
