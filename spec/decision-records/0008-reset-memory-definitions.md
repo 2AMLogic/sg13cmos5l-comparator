@@ -303,19 +303,30 @@ reports `max(L₊, L₋)` and `max(U₊, U₋)`, each taken independently. Two e
 
 ### Controls
 
-- **Disturbance (gates).** The positive history again, with 10 nA drawn from
-  the internal node `np` of each probed instance. The current starts at the end
-  of S2's falling ramp and does not switch again, so nothing moves near `t0`
-  or capture. It leaves `np` below `nn` when the probed ramp starts and keeps
-  the two halves unbalanced through the decision: a stated imbalance on an
-  internal node. `np − nn` at `t0` is recorded. Required: the disturbed
-  history shows one resolved transition (bracket conditions 1 to 3, any
-  width), its `L` against the reference is above zero, and that `L` exceeds
-  `U` of the undisturbed positive history by more than 4 µV, the widest graded
-  bracket allowed. Both bounds are read from decisions whatever the interval's
-  width, so the control is as firm on a wide interval as on a narrow one. A
-  history with no transition, or with a probe that fails a qualification
-  check, withholds the point.
+- **Disturbance (gates).** The positive history again, with 150 µA drawn from
+  the internal node `np` of each probed instance **during reset only**. The
+  current turns on 0.3 ns before `t0`, after the trim has stopped, and ramps
+  to zero over the last 10 ps of reset. It is zero from `t0` on, so the
+  decision runs under the same conditions as in the undisturbed history and
+  only state left by the reset can move the threshold. Each probe records the
+  gate during the reset and its maximum from `t0` to the hold reading, and
+  `np` and `nn` just before the release and at `t0`. Required of every probe:
+  the gate at full level during the reset and zero in the probed strobe, each
+  within 10⁻⁶ of full scale, and `np` below `nn` at both instants by more than
+  the printed resolution.
+  - **Level.** The release drives current through `R_s` and moves the pins at
+    `t0` itself, by 5.9 and 7.5 mV in the two scratch decks below. This history is
+    therefore ordered by the pin differential at `t0` − 1.0 ns, after the trim
+    and before the current, and its pin checks use that instant. Read at `t0`,
+    the transient would pass for a threshold shift.
+  - **Levels probed.** The four bracket probes sit at 1.5, 1.2, 0.8 and 0.5
+    times the estimate, because the shift differs by more than an order of
+    magnitude between corners.
+  - **Gate.** One resolved transition (bracket conditions 1 to 3, any width),
+    `L` against the reference above zero, and that `L` above `U` of the
+    undisturbed positive history by more than 4 µV, the widest graded bracket
+    allowed. Otherwise the point has no R7 value. A current that acts during
+    the decision fails the probe whatever shift it produces.
 - **Long reset (diagnostic, does not gate).** Delay S3 and its trim by five
   periods (31.25 ns) in all three histories, `lref`, `lneg` and `lpos`.
   Keep S1 and the S2 slot fixed, including the missing pulse for `lref`.
@@ -378,7 +389,8 @@ recorded as such. What they changed:
   about −52 µV, the pins read their programme within 0.001 µV, and the
   estimate was 1.2 µV off. The campaign uses 10 nA so that the estimate
   stays closer where the shift is larger. **10 nA itself was not probed
-  before the run.**
+  before the run.** This form is
+  [superseded](#disturbance-revised-after-review-2027-01-02).
 - **Long reset.** One unit of the `long` run: the reference repeated within
   0.001 µV of the `memory` run, and both long-reset brackets overlapped it.
 - **Pins.** Every probe's measured differential at `t0` was within 0.001 µV
@@ -387,6 +399,33 @@ recorded as such. What they changed:
 A 12-unit pilot on the fleet (three corners, two cases) was submitted and
 cancelled: it waited 600 s for capacity and never launched. The slow corners
 were therefore not seen before the graded run.
+
+## Disturbance revised after review, 2027-01-02
+
+The 10 nA form above stayed on through the decision. The
+[review of `da433d3`](https://github.com/2AMLogic/sg13cmos5l-comparator/pull/37)
+applied the same current only after the probed rise and the control still
+passed, by 28.7 µV. Removed by `t0`, it moved nothing. That form shows that
+the bench sees an offset in the decision, not that it sees state carried
+through reset. It is replaced by the reset-only current defined under
+[Controls](#controls).
+
+The new current was sized on reduced scratch decks: one strobe, pins set by
+initial condition, levels of ±20 µV, and the threshold extrapolated from
+`lp − ln`. They are bench design checks, not R7 results. All ramps are 10 ps.
+
+| Corner | Current | `reltol` | `np − nn` at `t0` | Pin differential at `t0` | Programmed threshold, less the reference |
+|---|---:|---:|---:|---:|---:|
+| ff, 125 °C, 1.32 V, 12 pF, 0.500 V | 150 µA | 3e-5 | −43.4 mV | 5.88 mV | −23.1 µV |
+| ff, 125 °C, 1.32 V, 12 pF, 0.500 V | 200 µA | 1e-5 | −59.1 mV | 7.95 mV | −32.2 µV |
+| ss, −40 °C, 1.08 V, 10.15 pF, 0.700 V | 150 µA | 1e-4 | −101 mV | 7.52 mV | −814 µV |
+| ss, −40 °C, 1.08 V, 10.15 pF, 0.700 V | 200 µA | 1e-4 | −153 mV | 10.6 mV | −1322 µV |
+
+200 µA was dropped because probes above the estimate at the slow corner would
+approach or pass the 1 mV pin limit. **The full bench has not been run with
+this disturbance**, and only these two corners were probed. Run a single unit
+at each before the campaign. A corner where the estimate misses gives no
+bracket and is withheld.
 
 ## The consumer's answer
 
@@ -466,13 +505,11 @@ launched), and the stored envelope is a reduced copy of the tool's report
   consumer rejects it too.
 - **Capture at 2.0 ns.** Rejected: it would turn a slow decision into a
   threshold shift.
-- **New finders for the disturbed history, or a smaller current.** Rejected
-  for this campaign. The estimate that places the disturbed bracket probes
-  missed by more than 2 µV at the higher supplies and 0.500 V, so all four
-  fell on one side of the threshold and the interval runs to the −20 µV
-  finder. Other levels would be chosen after these results were read, which
-  this record rules out, and they need a new `memory` run. The consumer's
-  reading makes them unnecessary for the control.
+- **A current that stays on through the decision.** Rejected after review: it
+  passes on an offset applied during the decision alone.
+- **Other levels or current for the first campaign.** Rejected: they would be
+  chosen after its results were read, and need a new `memory` run. The revised
+  disturbance applies to the new campaign only.
 
 ## Consequences
 

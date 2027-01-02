@@ -412,6 +412,7 @@ the preceding decision and the pin common mode at S1 and S2. Use a new
 campaign ID for the revised bench. Sampling both pins at S1 and every active
 S2 adds 84 readings per `memory` unit and 72 per `long` unit to the requests
 at `9bbc885`, bringing the totals to 1,057 and 949 respectively.
+The reset-only disturbance adds 36 more to `memory`, for 1,093.
 
 The first campaign's `artifacts/<run>/batch-complete.json.gz` files
 preserve the client's completion files byte for byte after decompression.
@@ -425,7 +426,9 @@ proposed. `kltsim/reset_memory.py` generates the deck: every probe is its own
 `comparator_dut` behind `C_s` and 200 Ω, and the probes of one history differ
 in their level only. Two probes at ±20 µV place four more around the
 threshold inside the same run. The bracket is read from the decisions, with
-each probe's level taken at its pins.
+each probe's level taken at its pins. The disturbed history draws 150 µA
+from `np` in the last 0.3 ns of reset, and its level is read before that
+current starts.
 
 ```sh
 source sim/env.sh

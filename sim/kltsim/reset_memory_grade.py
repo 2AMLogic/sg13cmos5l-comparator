@@ -28,6 +28,7 @@ PIN_CM_V = 1e-3                 # pin mean at S1/S2, each pin at t0
 RAIL_TOL_V = 10e-6              # S1/S2 trim settling and upper-rail print precision (DR-0008)
 RESOLUTION_UV = rm.MAX_WIDTH_UV
 MEAS_DIGITS = 1e-5              # relative resolution of a printed .meas value
+SINK_TOL = 1e-6                 # disturbance gate, fraction of its full level
 CLOCK_NS = 0.002                # measured clock times from their nominal values
 
 
@@ -112,6 +113,17 @@ def moved(high: float, low: float) -> bool:
     return high - low > STILL_V + 1.5 * max(printed_step(high), printed_step(low))
 
 
+def level_stage(history: str) -> str:
+    """When a probe's input level is read.
+
+    ``t0``, except in the disturbed history. Releasing its sink drives current
+    through ``R_s`` and moves the pins by mV at ``t0`` itself. That level is read
+    after the trim stops and before the sink starts, so the pin transient cannot
+    pass for a threshold shift.
+    """
+    return "still" if rm.HISTORIES[history]["idis"] else "t0"
+
+
 def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> list[str]:
     """Why a probe does not qualify. Empty when it does."""
     cfg, bad = rm.HISTORIES[history], []
@@ -124,6 +136,9 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         required += ["lp_pre_s2", "ln_pre_s2", "do_pre_s2", "dob_pre_s2",
                      "d_s2", "vp_s2", "vn_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
                      "sp_s2_max", "sp_s2_min", "sn_s2_max", "sn_s2_min"]
+    if cfg["idis"]:
+        required += ["sink_reset", "sink_s3", "vp_still", "vn_still", "d_still",
+                     "np_on", "nn_on", "np_t0", "nn_t0"]
     missing = [f"{name} missing or non-finite" for name in required if not finite(arm.get(name))]
     if missing:
         return missing
@@ -147,9 +162,11 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         bad.append("trim on during the probed strobe")
     if moved(arm["sp_max"], arm["sp_min"]) or moved(arm["sn_max"], arm["sn_min"]):
         bad.append("a source moved during the probed strobe")
-    if max(abs(arm["vp_t0"] - vcm), abs(arm["vn_t0"] - vcm)) > PIN_CM_V:
-        bad.append("a pin is more than 1 mV from the common mode at t0")
-    if not pins_agree(arm["vp_t0"], arm["vn_t0"], arm["d_t0"]):
+    vp, vn, diff = (arm[f"{node}_{level_stage(history)}"] for node in ("vp", "vn", "d"))
+    if max(abs(vp - vcm), abs(vn - vcm)) > PIN_CM_V:
+        bad.append("a pin is more than 1 mV from the common mode at "
+                   + ("t0" if level_stage(history) == "t0" else "t0 - 1 ns"))
+    if not pins_agree(vp, vn, diff):
         bad.append("S3 pin readings disagree with the differential")
     if min(arm["lp_t0"], arm["ln_t0"]) < HIGH_FRACTION * vdd:
         bad.append("latch nodes not reset at t0")
@@ -165,6 +182,15 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
         if (moved(arm["sp_s2_max"], arm["sp_s2_min"])
                 or moved(arm["sn_s2_max"], arm["sn_s2_min"])):
             bad.append("a source moved during the preceding strobe")
+    if cfg["idis"]:
+        if abs(arm["sink_reset"] - 1) > SINK_TOL:
+            bad.append("disturbance not fully on during reset")
+        if abs(arm["sink_s3"]) > SINK_TOL:
+            bad.append("disturbance still on during the probed strobe")
+        for stage, when in (("on", "during reset"), ("t0", "at t0")):
+            np, nn = arm[f"np_{stage}"], arm[f"nn_{stage}"]
+            if nn - np <= printed_step(np) + printed_step(nn):
+                bad.append(f"disturbance left no readable imbalance {when}")
     return bad
 
 
@@ -175,7 +201,8 @@ def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float
         arm = {k[len(n) + 1:]: v for k, v in values.items() if k.startswith(n + "_")}
         bad = arm_checks(arm, history, vdd, vfo, vcm)
         decision = decide(arm, vdd) if not bad else "unqualified"
-        probes.append({"arm": n, "level_uv": None if arm.get("d_t0") is None else arm["d_t0"] * UV,
+        level = arm.get(f"d_{level_stage(history)}")
+        probes.append({"arm": n, "level_uv": None if level is None else level * UV,
                        "programmed_uv": None if arm.get("prog") is None else arm["prog"] * UV,
                        "decision": decision, "failed": bad,
                        "resolve_ns": None if arm.get("tres") is None else arm["tres"] * 1e9,
@@ -186,8 +213,10 @@ def grade_history(values: dict, history: str, vdd: float, vfo: float, vcm: float
     out = {"probes": probes, "estimate_uv": None if est is None else est * UV}
     failed += clock_checks(values, history, vdd)
     if rm.HISTORIES[history]["idis"]:
-        nodes = [(values.get(f"{p['arm']}_np_t0"), values.get(f"{p['arm']}_nn_t0")) for p in probes]
-        out["imbalance_mv"] = [None if None in n else (n[0] - n[1]) * 1e3 for n in nodes]
+        for key, stage in (("imbalance_reset_mv", "on"), ("imbalance_mv", "t0")):
+            nodes = [(values.get(f"{p['arm']}_np_{stage}"), values.get(f"{p['arm']}_nn_{stage}"))
+                     for p in probes]
+            out[key] = [None if None in n else (n[0] - n[1]) * 1e3 for n in nodes]
     span = (values.get(f"{history}_est_max"), values.get(f"{history}_est_min"))
     if None in span or moved(span[0], span[1]):
         failed.append("the estimate moved while bracket probes were programmed from it")
@@ -260,7 +289,7 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
             controls["disturbed_excess_uv"] = disturbed["L"] - nominal["U"]
             if not (disturbed["L"] > 0 and controls["disturbed_excess_uv"] > RESOLUTION_UV):
                 out["withheld"].append(
-                    "disturbance control: the stated imbalance did not move the threshold "
+                    "disturbance control: the imbalance left by reset did not move the threshold "
                     f"by more than the undisturbed change plus {RESOLUTION_UV:g} uV")
     if long is None:
         out["withheld"].append("long run missing")

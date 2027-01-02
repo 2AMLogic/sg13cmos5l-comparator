@@ -22,7 +22,8 @@ each one measured.
 ``build`` writes two requests:
 
 * ``memory``  reference, negative and positive history, and the positive
-              history with a stated imbalance on an internal node; 45 PVT
+              history with an internal node pulled down at the end of reset
+              and released by the probed strobe; 45 PVT
               points x 2 source sizes x 3 common modes = 270 units
 * ``long``    nominal reference repeat, delayed reference and both signs
               after a long reset; the same 270
@@ -81,8 +82,15 @@ TRACK_LEVEL = 0.75          # finder sample: latch common mode / VDD
 MAX_WIDTH_UV = 4.0          # DR-0008: a wider graded bracket gives no value
 
 # ---- the deliberate disturbance -------------------------------------------
-DISTURB_A = 10e-9           # drawn from np of the probed instance, from S2's fall on
+DISTURB_A = 150e-6           # drawn from np of the probed instance during reset only
+DISTURB_LEAD = 0.3          # on this long before t0, after the trim has stopped
+DISTURB_RAMP = 0.01         # each current ramp; the second one ends at t0
 LONG_PERIODS = 5            # extra clock-low periods before the probe
+
+#: bracket levels of the disturbed history, as multiples of its estimate. The
+#: shift ranges from tens of uV to about 1 mV over the corners, so fixed offsets
+#: around an extrapolated estimate would miss it where it is large.
+DISTURB_SCALES = (1.5, 1.2, 0.8, 0.5)
 
 #: history -> sign of the preceding decision (0: no preceding strobe), extra
 #: reset periods, disturbance current
@@ -115,8 +123,11 @@ def arms(history: str) -> list[dict]:
         out.append({"name": f"{history}f{k}", "history": history, "group": 0,
                     "level": level, "offset": None})
     for k, offset in enumerate(BRACKET_OFFSETS):
+        scale = 1.0
+        if HISTORIES[history]["idis"]:
+            scale, offset = DISTURB_SCALES[k], 0.0
         out.append({"name": f"{history}b{k}", "history": history, "group": 1,
-                    "level": None, "offset": offset})
+                    "level": None, "offset": offset, "scale": scale})
     return out
 
 
@@ -144,6 +155,16 @@ def clock(ramps: list[float]) -> str:
 
 def step(at: float, width: float = 0.05) -> str:
     return pwl([(0, 0), (at, 0), (at + width, 1)])
+
+
+def disturb_gate(t0: float) -> str:
+    """One pulse inside the reset before ``t0``. It is zero from ``t0`` on.
+
+    The probed strobe then runs under the same conditions as in the undisturbed
+    history, so a threshold shift can only come from state left by the reset.
+    """
+    on, ramp = t0 - DISTURB_LEAD, DISTURB_RAMP
+    return pwl([(0, 0), (on, 0), (on + ramp, 1), (t0 - ramp, 1), (t0, 0)])
 
 
 def window(start: float, end: float, edge: float = 0.01) -> str:
@@ -221,8 +242,7 @@ def circuit(histories: list[str]) -> str:
             f"vcal{tag} cal{tag} 0 {pwl(cal)}",
         ]
         if cfg["idis"]:
-            # on from the end of S2's falling ramp; it does not switch again
-            lines.append(f"vud{tag} ud{tag} 0 " + step(tm['s2'] + HIGH + EDGE))
+            lines.append(f"vud{tag} ud{tag} 0 {disturb_gate(tm['t0'])}")
         lines.append("")
     for history in histories:
         cfg = HISTORIES[history]
@@ -249,7 +269,7 @@ def circuit(histories: list[str]) -> str:
         for arm in arms(history):
             n, tag = arm["name"], f"{history}{arm['group']}"
             level = (f"{arm['level']}" if arm["level"] is not None
-                     else f"(v(est{history})+({arm['offset']}))")
+                     else f"({arm['scale']:g}*v(est{history})+({arm['offset']}))")
             lines += [
                 (f"Bp{n} p{n} 0 v = '-v(vfo)*v(u1{tag})*(1-v(u2{tag})) "
                  f"+ ({s2_level})*v(vfo)*v(u2{tag})*(1-v(u3{tag})) "
@@ -366,6 +386,13 @@ def measurement_cards(histories: list[str]) -> list[dict]:
                         add(f"{n}_s{pin}_s2_{bound}", f"{bound} v(s{pin}{n}) "
                             f"from={t(s2 - STILL)} to={t(s2 + HIGH)}", "V")
             if cfg["idis"]:
+                add(f"{n}_sink_reset", f"min v(ud{tag}) from={t(t0 - DISTURB_LEAD + DISTURB_RAMP)} "
+                    f"to={t(t0 - DISTURB_RAMP)}", "V")
+                add(f"{n}_sink_s3", f"max v(ud{tag}) from={t(t0)} to={t(t0 + HOLD)}", "V")
+                add(f"{n}_vp_still", f"find v({n}p) at={t(t0 - STILL)}", "V")
+                add(f"{n}_vn_still", f"find v({n}n) at={t(t0 - STILL)}", "V")
+                add(f"{n}_np_on", f"find v(x{n}.x1.np) at={t(t0 - DISTURB_RAMP)}", "V")
+                add(f"{n}_nn_on", f"find v(x{n}.x1.nn) at={t(t0 - DISTURB_RAMP)}", "V")
                 add(f"{n}_np_t0", f"find v(x{n}.x1.np) at={t(t0)}", "V")
                 add(f"{n}_nn_t0", f"find v(x{n}.x1.nn) at={t(t0)}", "V")
     return out

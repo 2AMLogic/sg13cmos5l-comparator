@@ -76,6 +76,12 @@ def history_values(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=
     for spec, offset in zip(order, levels):
         level = offset if spec["group"] == 0 else estimate_uv + offset
         probe = arm(level, "high" if level > threshold_uv else "low", rm.HISTORIES[name]["s2"])
+        if cfg["idis"]:
+            # the released sink moves the pins by mV at t0; the level is read before it starts
+            probe.update({**pin_readings("still", level * 1e-6),
+                          **pin_readings("t0", level * 1e-6 + 2e-3),
+                          "sink_reset": 1.0, "sink_s3": 0.0, "np_on": VDD - 0.1, "nn_on": VDD,
+                          "np_t0": VDD - 0.05, "nn_t0": VDD})
         if edit:
             edit(spec["name"], probe)
         values.update({f"{spec['name']}_{k}": v for k, v in probe.items()})
@@ -257,6 +263,33 @@ class UnitTest(unittest.TestCase):
         unit = grade.grade_unit(*self.runs(dis=-0.3))
         self.assertIsNone(unit["U_uv"])
         self.assertTrue(any("disturbance control" in w for w in unit["withheld"]))
+
+    def test_an_offset_applied_during_evaluation_cannot_qualify_the_unit(self):
+        cases = {"evaluation only": ({"sink_reset": 0.0, "sink_s3": 1.0}, "still on during the probed"),
+                 "never released": ({"sink_s3": 1.0}, "still on during the probed"),
+                 "never applied": ({"sink_reset": 0.0}, "not fully on during reset"),
+                 "no state at t0": ({"np_t0": VDD}, "no readable imbalance at t0"),
+                 "wrong side": ({"np_t0": VDD + 0.05}, "no readable imbalance at t0")}
+        for name, (edit, reason) in cases.items():
+            with self.subTest(case=name):
+                memory, long = self.runs()
+                # the threshold still moves by -60 uV, which alone would pass
+                memory["dis"] = history("dis", -60.0, edit=lambda _, p, e=edit: p.update(e))
+                unit = grade.grade_unit(memory, long)
+                self.assertIsNone(unit["L_uv"])
+                self.assertIsNone(unit["U_uv"])
+                self.assertIn(reason, unit["withheld"][0])
+
+    def test_a_pin_transient_at_release_is_not_a_threshold_shift(self):
+        def kicked(_, probe):
+            probe.update(pin_readings("t0", probe["d_still"] - 60e-6))
+
+        memory, long = self.runs()
+        memory["dis"] = history("dis", -0.3, edit=kicked)
+        unit = grade.grade_unit(memory, long)
+        self.assertEqual(unit["controls"]["disturbed"]["L"], 0)
+        self.assertIsNone(unit["U_uv"])
+        self.assertIn("disturbance control", unit["withheld"][0])
 
     def test_a_disturbance_within_the_resolution_gives_no_value(self):
         unit = grade.grade_unit(*self.runs(dis=-4.0))
@@ -1200,6 +1233,38 @@ class DeckTest(unittest.TestCase):
                 cal = next(line for line in deck if line.startswith(f"vcal{tag} "))
                 self.assertIn(f"{rm.t(tm['t0'] - 3)} 0", cal)
                 self.assertTrue(cal.endswith(f"{rm.t(tm['t0'] - 1)} 0)"))
+
+    def test_the_disturbance_acts_during_reset_and_is_zero_from_t0(self):
+        deck = rm.circuit(rm.RUNS["memory"]).splitlines()
+        lines = {m["name"]: m["spice"] for m in rm.measurement_cards(rm.RUNS["memory"])}
+        for group in (0, 1):
+            tm = rm.times("dis", group)
+            source = next(line for line in deck if line.startswith(f"vuddis{group} "))
+            tokens = source.split("pwl(")[1].rstrip(")").split()
+            points = [(float(a[:-1]), float(b)) for a, b in zip(tokens[::2], tokens[1::2])]
+            active = [time for time, level in points if level]
+            self.assertEqual(len(active), 2)
+            # after S2 has fallen and the trim has stopped, before the probed rise
+            self.assertGreater(points[1][0], tm["s2"] + rm.HIGH + rm.EDGE)
+            self.assertGreater(points[1][0], tm["t0"] - rm.STILL)
+            self.assertLess(max(active), tm["t0"])
+            self.assertEqual(points[-1], (tm["t0"], 0))
+            for spec in rm.arms("dis"):
+                if spec["group"] == group:
+                    n = spec["name"]
+                    self.assertIn(f"Bdis{n} x{n}.x1.np 0 i = '{rm.DISTURB_A}*v(uddis{group})'", deck)
+                    self.assertEqual(
+                        lines[f"{n}_sink_s3"], f".meas tran {n}_sink_s3 max v(uddis{group}) "
+                        f"from={rm.t(tm['t0'])} to={rm.t(tm['t0'] + rm.HOLD)}")
+        for name in ("ref", "neg", "pos"):
+            self.assertFalse([line for line in deck if line.startswith(f"Bdis{name}")])
+
+    def test_disturbed_levels_scale_with_the_estimate(self):
+        scales = [a["scale"] for a in rm.arms("dis") if a["group"] == 1]
+        self.assertLess(min(scales), 1)
+        self.assertGreater(max(scales), 1)
+        for name in ("ref", "neg", "pos", "lref", "lneg", "lpos"):
+            self.assertEqual({a["scale"] for a in rm.arms(name) if a["group"] == 1}, {1.0})
 
     def test_a_pin_meets_only_its_source_and_its_dut(self):
         histories = rm.RUNS["memory"] + rm.RUNS["long"][1:]

@@ -137,8 +137,8 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
            for v in (u["memory"]["dis"].get("imbalance_mv") or []) if v is not None]
     passed_dis = sum(1 for e in excess if e > results["resolution_uv"])
     wide = [k for k, u in valued.items() if u.get("disturbed_wide")]
-    add(f"- **Disturbance** ({rm.DISTURB_A * 1e9:g} nA drawn from `np` from the end of the "
-        "preceding strobe's fall, without switching again): "
+    add(f"- **Disturbance** ({rm.DISTURB_A * 1e6:g} µA drawn from `np` for the last "
+        f"{rm.DISTURB_LEAD:g} ns of reset and back to zero by `t0`): "
         f"an interval at {len(dis)} of {len(units)} units. `np − nn` at `t0` is "
         f"{span(imb)} mV. `L` of the disturbed history against the reference is "
         f"{span([d['L'] for d in dis])} µV, and it exceeds `U` of the undisturbed "
@@ -204,7 +204,8 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
         "probes left `dout` at the polarity it already had: they count as resolved because "
         "`lp` and `ln` inside the latch reached opposite rails in that strobe.")
     if offs:
-        add(f"- The pin differential at `t0` is within {max(offs):.4f} µV of its programme "
+        add("- The pin differential at `t0` (1 ns earlier in the disturbed history) is within "
+            f"{max(offs):.4f} µV of its programme "
             "at every probe. The bracket uses the measured value.")
     if times:
         add(f"- `|lp − ln|` passes half the supply {min(times):.3f} to {max(times):.3f} ns "
@@ -213,7 +214,8 @@ def render(campaign: Path, envelopes: dict, results: dict) -> str:
 
     add("## Per-point data")
     add("")
-    add("Levels in µV at the pins at `t0`. A bracket is (highest level deciding low, "
+    add("Levels in µV at the pins at `t0`, or 1 ns earlier in the disturbed history. "
+        "A bracket is (highest level deciding low, "
         "lowest deciding high). ✗ marks a bracket that is not valid. `dis L` is the "
         "disturbed history against the reference. `long L` is negative / positive. "
         "Every probe of every history is in "
