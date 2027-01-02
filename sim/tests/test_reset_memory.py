@@ -3,15 +3,21 @@
 Run from the repo root:  python3 -m unittest discover -s sim/tests
 """
 
+import hashlib
+import json
+import os
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "sim"))
 
 from kltsim import reset_memory as rm  # noqa: E402
+from kltsim import reset_memory_evidence as evidence  # noqa: E402
 from kltsim import reset_memory_grade as grade  # noqa: E402
 
 VDD, VCM = 1.2, 0.6
@@ -24,28 +30,31 @@ def arm(level_uv, decision, s2=0):
     # before the probed strobe the outputs hold S1's decision, or S2's where there is one
     out = {"d_t0": level_uv * 1e-6, "prog": level_uv * 1e-6, "vp_t0": VCM, "vn_t0": VCM,
            "lp_t0": VDD, "ln_t0": VDD, "do_t0": VDD if s2 > 0 else 0.0,
-           "do_s1": 0.0, "dob_s1": VDD,
+           "dob_t0": 0.0 if s2 > 0 else VDD,
+           "lp_s1": 0.0, "ln_s1": VDD, "do_s1": 0.0, "dob_s1": VDD,
            "d_s1": -VFO, "cal_max": 0.0, "sp_max": VCM, "sp_min": VCM, "sn_max": VCM,
            "sn_min": VCM, "lp_cap": rails[0], "ln_cap": rails[1], "do_cap": rails[0],
            "dob_cap": rails[1], "do_hold": rails[0], "dob_hold": rails[1], "tres": 1e-9}
     if s2:
         up, down = (VDD, 0.0) if s2 > 0 else (0.0, VDD)
-        out.update({"d_s2": s2 * VFO, "lp_s2": up, "ln_s2": down, "do_s2": up, "dob_s2": down,
+        out.update({"lp_pre_s2": VDD, "ln_pre_s2": VDD, "do_pre_s2": 0.0, "dob_pre_s2": VDD,
+                    "d_s2": s2 * VFO, "lp_s2": up, "ln_s2": down, "do_s2": up, "dob_s2": down,
                     "cal_s2_max": 0.0, "sp_s2_max": VCM, "sp_s2_min": VCM,
                     "sn_s2_max": VCM, "sn_s2_min": VCM})
     return out
 
 
-def history(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, clock=None,
-            estimate_uv=None):
+def history_values(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, clock=None,
+                   estimate_uv=None):
     """Envelope values of a history whose threshold sits at ``threshold_uv``.
 
     The bracket probes are placed around ``estimate_uv``, the threshold itself
     unless given, so an estimate that missed can be built.
     """
     estimate_uv = threshold_uv if estimate_uv is None else estimate_uv
-    values = {f"{name}_est": estimate_uv * 1e-6, f"{name}_est_max": estimate_uv * 1e-6,
-              f"{name}_est_min": estimate_uv * 1e-6}
+    values = {card["name"]: 0.0 for card in rm.measurement_cards([name])}
+    values.update({f"{name}_est": estimate_uv * 1e-6, f"{name}_est_max": estimate_uv * 1e-6,
+                   f"{name}_est_min": estimate_uv * 1e-6})
     cfg = rm.HISTORIES[name]
     spacing = 6.25e-9 * ((1 if cfg["s2"] else 2) + cfg["long"])
     for group in (0, 1):
@@ -62,7 +71,21 @@ def history(name, threshold_uv, levels=(-20, -2, -0.5, 0.5, 2, 20), edit=None, c
         if edit:
             edit(spec["name"], probe)
         values.update({f"{spec['name']}_{k}": v for k, v in probe.items()})
+    return values
+
+
+def history(name, threshold_uv, **kwargs):
+    values = history_values(name, threshold_uv, **kwargs)
     return grade.grade_history(values, name, VDD, VFO, VCM)
+
+
+def run_values(run):
+    """A complete, qualified tt/27/1.20/10.15/0.600 corner."""
+    values = {}
+    for h in rm.RUNS[run]:
+        values.update(history_values(h, -30 if h == "dis" else 0))
+    values.update(vdd_meas=VDD, temp_meas=27.0, vcm_meas=VCM, cs_pf=10.15, vfo=1.02219)
+    return values
 
 
 class FullOverdriveTest(unittest.TestCase):
@@ -157,7 +180,8 @@ class UnitTest(unittest.TestCase):
     def runs(self, ref=0.1, neg=0.2, pos=-0.3, dis=-60.0, lneg=0.1, lpos=0.1, again=0.1):
         memory = {"ref": history("ref", ref), "neg": history("neg", neg),
                   "pos": history("pos", pos), "dis": history("dis", dis)}
-        long = {"ref": history("ref", again), "lneg": history("lneg", lneg),
+        long = {"ref": history("ref", again), "lref": history("lref", 0.1),
+                "lneg": history("lneg", lneg),
                 "lpos": history("lpos", lpos)}
         return memory, long
 
@@ -222,7 +246,23 @@ class UnitTest(unittest.TestCase):
         self.assertTrue(any("long run, lpos" in n for n in unit["notes"]))
         self.assertNotIn("pos", unit["long_removed"])
 
-    def test_a_long_reset_reference_without_a_bracket_withholds_the_unit(self):
+    def test_long_shifts_use_only_the_age_matched_reference(self):
+        memory, long = self.runs(lneg=6, lpos=6)
+        long["lref"] = history("lref", 6)
+        unit = grade.grade_unit(memory, long)
+        self.assertEqual(unit["withheld"], [])
+        self.assertEqual(unit["controls"]["repeat"]["L"], 0)
+        for key in ("long_neg", "long_pos"):
+            self.assertAlmostEqual(unit["controls"][key]["U"], 1)
+        long["lref"] = history("lref", 0.1, levels=(20,) * 6)
+        unit = grade.grade_unit(memory, long)
+        self.assertIsNotNone(unit["U_uv"])
+        self.assertIsNone(unit["controls"]["long_pos"])
+        self.assertIsNone(unit["controls"]["long_neg"])
+        self.assertEqual(unit["long_removed"], {})
+        self.assertIn("long run, lref", unit["notes"][0])
+
+    def test_a_nominal_repeat_without_a_bracket_withholds_the_unit(self):
         memory, long = self.runs()
         long["ref"] = history("ref", 0.1, levels=(20, 20, 20, 20, 20, 20))
         unit = grade.grade_unit(memory, long)
@@ -261,6 +301,29 @@ class UnitTest(unittest.TestCase):
         self.assertIsNone(unit["L_uv"])
         self.assertTrue(any("outputs did not hold" in w for w in unit["withheld"]))
 
+    def test_negative_s2_must_reset_even_when_it_repeats_s1(self):
+        memory, long = self.runs()
+        for field, value in (("lp_s1", VDD), ("ln_s1", 0), ("lp_pre_s2", 0),
+                             ("ln_pre_s2", 0), ("do_pre_s2", VDD), ("dob_pre_s2", 0),
+                             ("dob_t0", 0)):
+            with self.subTest(field=field):
+                def stale(name, probe, field=field, value=value):
+                    if name == "negb1":
+                        probe[field] = value
+                memory["neg"] = history("neg", 0.2, edit=stale)
+                unit = grade.grade_unit(memory, long)
+                self.assertIsNone(unit["U_uv"])
+                self.assertIn("negb1", unit["withheld"][0])
+
+    def test_s3_needs_both_held_outputs_with_and_without_s2(self):
+        for name in rm.HISTORIES:
+            with self.subTest(history=name):
+                def wrong_complement(_, probe):
+                    probe["dob_t0"] = probe["do_t0"]
+                h = history(name, 0, edit=wrong_complement)
+                self.assertFalse(h["valid"])
+                self.assertIn("outputs did not hold", h["reason"])
+
     def test_runs_that_disagree_on_the_reference_give_no_value(self):
         unit = grade.grade_unit(*self.runs(again=3.0))
         self.assertIsNone(unit["U_uv"])
@@ -294,8 +357,7 @@ class EnvelopeTest(unittest.TestCase):
     UNIT = ("tt", 1.2, 27, 10.15, 0.6)
 
     def corner(self, **edit):
-        values = {"vdd_meas": 1.2, "temp_meas": 27.0, "vcm_meas": 0.6, "cs_pf": 10.15,
-                  "vfo": 1.02219}
+        values = run_values("memory")
         values.update(edit)
         return {"status": "pass", "exit": 0, "values": values}
 
@@ -307,13 +369,42 @@ class EnvelopeTest(unittest.TestCase):
     def test_wrong_corner_or_missing_unit_has_a_reason(self):
         for edit, reason in (({"vdd_meas": 1.08}, "corner not applied"),
                              ({"vfo": 1.0}, "full overdrive"),
-                             ({"vdd_meas": None}, "no simulation result (status pass)")):
+                             ({"vdd_meas": None}, "missing or non-finite measurements: vdd_meas")):
             with self.subTest(reason=reason):
                 graded, why = grade.grade_run("memory", self.corner(**edit), self.UNIT)
                 self.assertIsNone(graded)
                 self.assertIn(reason, why)
         self.assertEqual(grade.grade_run("memory", None, self.UNIT),
                          (None, "absent from the envelope"))
+
+    def test_a_failed_corner_cannot_use_even_complete_measurements(self):
+        for edits in ({"status": "error"}, {"status": "fail", "exit": None}, {"exit": None},
+                      {"exit": 1}, {"codes": ["error diagnostic"]}):
+            with self.subTest(edits=edits):
+                corner = self.corner()
+                corner.update(edits)
+                histories, why = grade.grade_run("memory", corner, self.UNIT)
+                self.assertIsNone(histories)
+                self.assertIn("no simulation result", why)
+
+    def test_bad_readings_are_missing_evidence_not_unresolved_probes(self):
+        for name in ("refb1_lp_cap", "refb2_dob_hold", "negb1_ln_pre_s2", "disf1_ln_s1",
+                     "posb2_dob_t0", "vfo", "temp_meas", "ckpos1_low", "ref_est_min"):
+            for bad in (None, float("nan"), float("inf"), float("-inf"), False, "0", "absent"):
+                with self.subTest(measurement=name, bad=bad):
+                    corner = self.corner(**{name: bad})
+                    if bad == "absent":
+                        del corner["values"][name]
+                    histories, why = grade.grade_run("memory", corner, self.UNIT)
+                    self.assertIsNone(histories)
+                    self.assertIn(name, why)
+
+    def test_finite_midrail_probe_and_unreached_timing_are_distinct_from_missing_data(self):
+        corner = self.corner(refb1_lp_cap=0.55, refb1_tres=None, ref_ttrk=None)
+        histories, why = grade.grade_run("memory", corner, self.UNIT)
+        self.assertIsNone(why)
+        self.assertTrue(histories["ref"]["valid"])
+        self.assertEqual(histories["ref"]["unresolved"], [-0.5])
 
     def test_a_unit_that_never_ran_names_the_diagnostic(self):
         envelope = {"corners": [{
@@ -339,8 +430,6 @@ class EnvelopeTest(unittest.TestCase):
         self.assertTrue(grade.moved(4.9e-08, 4.7e-08))
 
     def test_a_reduced_envelope_grades_like_the_full_one(self):
-        import gzip, hashlib, json, tempfile
-        from pathlib import Path
         full = {"status": "pass", "environment": {"netlist_sha256": "ab"}, "provenance": {"k": 1},
                 "coverage": {"big": [1, 2, 3]}, "measurements": [{"name": "vfo"}],
                 "corners": [{"process": "mos_tt", "supply_v": {"vsup": 1.2}, "temperature_c": 27,
@@ -363,6 +452,7 @@ class EnvelopeTest(unittest.TestCase):
         self.assertEqual(reduced["reduced_from"]["sha256"], digest)
         self.assertNotIn("coverage", reduced)
         self.assertEqual(reduced["corners"][0]["job_id"], "j")
+        self.assertEqual(reduced["corners"][0]["measurements"][0]["status"], "pass")
 
     def test_unit_keys_cover_the_grid_once(self):
         keys = [grade.unit_key(*u) for u in grade.units()]
@@ -370,7 +460,241 @@ class EnvelopeTest(unittest.TestCase):
         self.assertEqual(len(set(keys)), 270)
 
 
+class CampaignTest(unittest.TestCase):
+    """Production requests with one synthetic completed unit on the 270-unit grid."""
+
+    KEY = "tt/27/1.20/10.15/0.600"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        patch = mock.patch.object(rm, "EXPERIMENT", root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.campaign = root / "campaigns" / "new"
+        self.results = self.campaign / "results.json"
+        self.record = root / "records" / "new.md"
+        with mock.patch("builtins.print"):
+            rm.build(self.campaign)
+        self.reports = {run: self.report(run) for run in rm.RUNS}
+
+    def report(self, run):
+        request = json.loads((self.campaign / f"{run}.request.json").read_text())
+        body = (self.campaign / f"{run}.body.spice").read_bytes()
+        digest = hashlib.sha256(body).hexdigest()
+        corner = evidence.requested_corners(request)[self.KEY]
+        corner.update(status="pass", job_id="job", diagnostics=[], engine_exit_code=0,
+                      measurements=[{"name": k, "value": v, "status": "pass"}
+                                    for k, v in run_values(run).items()])
+        pin = json.loads((REPO / "sim" / "pdk.json").read_text())
+        pdk = {"variant": pin["pdk"], "stamp_text": f"store:{pin['revision']}",
+               "stamp_sha256": request["models"]["pdk_expect"]["stamp_sha256"],
+               "stamp_scheme": "store-version-sha256", "stamp_scope": "executed"}
+        job = {"job_id": "job", "state": "done", "exit_code": "0",
+               "provider": "aws-batch-fleet", "corner_ids": [corner["corner_id"]],
+               "runner_netlist_closure": [{"sha256": digest}], "worker_environment": {"pdk": pdk}}
+        env = {"engine": "ngspice", "engine_host": "worker", "netlist_source": "schematic",
+               "backend": {"resolved": "batch"},
+               "remote": {"fleet": [job], "run": {"total_units": 270}},
+               "netlist_sha256": digest, "request_identity": evidence.request_identity(request)}
+        return {"environment": env, "corners": [corner], "corner_count": 1, "errored": 0}
+
+    def write_reports(self):
+        for run, report in self.reports.items():
+            (self.campaign / f"{run}.envelope.json").write_text(json.dumps(report))
+
+    def test_grade_publishes_both_and_refused_regrade_changes_neither(self):
+        self.write_reports()
+        with mock.patch("builtins.print"):
+            self.assertEqual(grade.grade(self.campaign), 0)
+        before = self.results.read_bytes(), self.record.read_bytes()
+        units = json.loads(before[0])["units"]
+        self.assertEqual(len(units), 270)
+        self.assertEqual(units[self.KEY]["U_uv"], 1.0)
+        self.assertIn("1 of 270 units have an R7 value", before[1].decode())
+        self.reports["memory"]["corners"] = []
+        self.write_reports()
+        with self.assertRaisesRegex(SystemExit, "exists"):
+            grade.grade(self.campaign)
+        self.assertEqual(before, (self.results.read_bytes(), self.record.read_bytes()))
+
+    def test_either_existing_output_blocks_publication(self):
+        self.record.parent.mkdir()
+        for existing, other in ((self.record, self.results), (self.results, self.record)):
+            with self.subTest(existing=existing):
+                existing.write_bytes(b"keep")
+                with self.assertRaisesRegex(SystemExit, "exists"):
+                    grade.grade(self.campaign)
+                self.assertEqual(existing.read_bytes(), b"keep")
+                self.assertFalse(other.exists())
+                existing.unlink()
+
+    def test_record_render_error_leaves_no_outputs(self):
+        self.write_reports()
+        fail = mock.patch("kltsim.reset_memory_record.render", side_effect=ValueError("invalid"))
+        with fail, self.assertRaisesRegex(ValueError, "invalid"):
+            grade.grade(self.campaign)
+        self.assertFalse(self.results.exists())
+        self.assertFalse(self.record.exists())
+
+    def test_a_competing_publication_is_never_overwritten(self):
+        self.write_reports()
+        link = os.link
+        for competing, other in ((self.record, self.results), (self.results, self.record)):
+            def race(source, target, competing=competing):
+                if target == competing:
+                    competing.write_bytes(b"winner")
+                link(source, target)
+
+            with self.subTest(competing=competing), mock.patch.object(os, "link", race):
+                with self.assertRaisesRegex(SystemExit, "exists"):
+                    grade.grade(self.campaign)
+                self.assertEqual(competing.read_bytes(), b"winner")
+                self.assertFalse(other.exists())
+                competing.unlink()
+
+    def test_pilot_and_local_requests_cannot_reuse_production_bodies(self):
+        self.write_reports()
+        for options in ({"pilot": True}, {"probe": EnvelopeTest.UNIT}):
+            with self.subTest(options=options), mock.patch("builtins.print"):
+                rm.build(self.campaign, **options)
+                with self.assertRaisesRegex(SystemExit, "production batch bench"):
+                    grade.grade(self.campaign)
+                self.assertFalse(self.results.exists())
+                self.assertFalse(self.record.exists())
+
+    def test_edited_measurement_or_deck_cannot_be_authorized_by_matching_hash(self):
+        report = self.reports["memory"]
+        path = self.campaign / "memory.request.json"
+        request = json.loads(path.read_text())
+        request["measurements"][0]["spice"] += "0"
+        path.write_text(json.dumps(request))
+        report["environment"]["request_identity"] = evidence.request_identity(request)
+        with self.assertRaisesRegex(SystemExit, "production batch bench"):
+            evidence.validate(self.campaign, "memory", report)
+        with mock.patch("builtins.print"):
+            rm.build(self.campaign)
+        path = self.campaign / "memory.body.spice"
+        path.write_text(path.read_text().replace("cout=10f", "cout=1f"))
+        report["environment"]["netlist_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(SystemExit, "bound DUT"):
+            evidence.validate(self.campaign, "memory", report)
+
+    def test_success_requires_exact_corner_worker_and_request(self):
+        report = self.reports["memory"]
+        env = report["environment"]
+        job = env["remote"]["fleet"][0]
+        corner = report["corners"][0]
+        cases = [(env, "request_identity", "other"), (env, "netlist_sha256", "other"),
+                 (env, "engine_host", "client"), (env["backend"], "resolved", "local"),
+                 (env["remote"]["run"], "total_units", 6),
+                 (env["remote"]["run"], "declared_hosts", 1),
+                 (job, "runner_netlist_closure", []), (job, "corner_ids", []),
+                 (job["worker_environment"]["pdk"], "stamp_sha256", "wrong"),
+                 (job["worker_environment"]["pdk"], "stamp_scope", "client"),
+                 (corner, "job_id", "unknown"), (corner, "process_sections", ["mos_ss"]),
+                 (corner["params"], "dut_vcm", VCM + 1e-6),
+                 (report, "corners", [corner, corner]),
+                 (corner, "measurements", corner["measurements"] * 2)]
+        for obj, name, bad in cases:
+            change = mock.patch.dict(obj, {name: bad})
+            with self.subTest(name=name), change, self.assertRaises(SystemExit):
+                evidence.validate(self.campaign, "memory", report)
+
+    def test_failed_and_incomplete_corners_are_withheld_individually(self):
+        corner = self.reports["memory"]["corners"][0]
+        measures = corner["measurements"]
+        cases = [({"status": "error", "diagnostics": [{"severity": "error", "code": "bad"}]},
+                  "bad"),
+                 ({"diagnostics": [{"severity": "error"}]}, "error diagnostic"),
+                 ({"measurements": [m for m in measures if m["name"] != "refb1_lp_cap"]},
+                  "refb1_lp_cap"),
+                 ({"measurements": [dict(m, status="error") if m["name"] == "refb1_lp_cap"
+                                    else m for m in measures]}, "refb1_lp_cap status error")]
+        for edits, reason in cases:
+            with self.subTest(reason=reason), mock.patch.dict(corner, edits):
+                results = grade.evaluate(self.campaign, self.reports)["units"]
+                self.assertIsNone(results[self.KEY]["U_uv"])
+                self.assertIn(reason, results[self.KEY]["withheld"][0])
+                self.assertEqual(len(results), 270)
+                self.assertIn("absent", next(iter(results.values()))["withheld"][0])
+
+
+class ArchivedCampaignTest(unittest.TestCase):
+    def test_withdrawal_covers_every_saved_corner_including_resumed_jobs(self):
+        campaign = rm.EXPERIMENT / "campaigns" / "20270101-214757-67a5bf3"
+        correction = json.loads((campaign / "results.json").read_text())
+        prior = (campaign / "results.withdrawn.json").read_bytes()
+        self.assertEqual(hashlib.sha256(prior).hexdigest(), correction["supersedes_sha256"])
+        keys = {grade.unit_key(*u) for u in grade.units()}
+        self.assertEqual(set(correction["units"]), keys)
+        for run, count in (("memory", 10), ("long", 9)):
+            env = grade.load_envelope(campaign, run)
+            req = json.loads((campaign / f"{run}.request.json").read_text())
+            body = (campaign / f"{run}.body.spice").read_bytes()
+            digest = hashlib.sha256(body).hexdigest()
+            jobs = evidence.check_envelope(campaign, run, req, digest, env)
+            self.assertEqual(len(jobs), count)
+            self.assertEqual(jobs, correction["worker_jobs"][run])
+            with self.assertRaisesRegex(SystemExit, "production batch bench"):
+                evidence.validate(campaign, run, env)
+            values = grade.corner_values(env)
+            self.assertEqual(set(values), keys)
+            for unit in grade.units():
+                key = grade.unit_key(*unit)
+                histories, reason = grade.grade_run(run, values[key], unit)
+                self.assertIsNone(histories)
+                for missing in ("refb1_lp_s1", "refb1_ln_s1", "refb1_dob_t0",
+                                "negb1_lp_pre_s2" if run == "memory" else "lrefb1_d_t0"):
+                    self.assertIn(missing, reason)
+                row = correction["units"][key]
+                self.assertIsNone(row["L_uv"])
+                self.assertIsNone(row["U_uv"])
+                self.assertTrue(row["withheld"])
+                self.assertFalse(row["controls"])
+
+
 class DeckTest(unittest.TestCase):
+    def test_fresh_decision_cards_sample_the_correct_instance_and_time(self):
+        for histories in rm.RUNS.values():
+            cards = rm.measurement_cards(histories)
+            lines = {m["name"]: m["spice"] for m in cards}
+            self.assertEqual(len(lines), len(cards))
+            for h in histories:
+                for arm_spec in rm.arms(h):
+                    name = arm_spec["name"]
+                    tm = rm.times(h, arm_spec["group"])
+                    nodes = {"lp": f"x{name}.x1.lp", "ln": f"x{name}.x1.ln",
+                             "do": f"do{name}", "dob": f"dob{name}"}
+                    samples = {"s1": tm["s1"] + rm.CAPTURE, "t0": tm["t0"],
+                               "cap": tm["t0"] + rm.CAPTURE}
+                    if rm.HISTORIES[h]["s2"]:
+                        samples.update(pre_s2=tm["s2"], s2=tm["s2"] + rm.CAPTURE)
+                    for stage, time in samples.items():
+                        for field, node in nodes.items():
+                            card = f"{name}_{field}_{stage}"
+                            self.assertEqual(lines[card], f".meas tran {card} find v({node}) "
+                                             f"at={rm.t(time)}")
+
+    def test_long_reset_delays_all_three_probes_and_trims_but_not_the_repeat(self):
+        deck = rm.circuit(rm.RUNS["long"]).splitlines()
+        for group in (0, 1):
+            nominal = rm.times("ref", group)
+            self.assertEqual(nominal["t0"] - nominal["s1"], 12.5)
+            for h in ("lref", "lneg", "lpos"):
+                tag = f"{h}{group}"
+                tm = rm.times(h, group)
+                self.assertEqual(tm["s1"], nominal["s1"])
+                self.assertEqual(tm["s2"], nominal["s2"])
+                self.assertEqual(tm["t0"] - nominal["t0"], 31.25)
+                ramps = [tm["s1"]] + ([] if h == "lref" else [tm["s2"]]) + [tm["t0"]]
+                self.assertIn(f"vck{tag} cku{tag} 0 {rm.clock(ramps)}", deck)
+                self.assertIn(f"vu3{tag} u3{tag} 0 {rm.step(tm['t0'] - 3)}", deck)
+                cal = next(line for line in deck if line.startswith(f"vcal{tag} "))
+                self.assertIn(f"{rm.t(tm['t0'] - 3)} 0", cal)
+                self.assertTrue(cal.endswith(f"{rm.t(tm['t0'] - 1)} 0)"))
+
     def test_a_pin_meets_only_its_source_and_its_dut(self):
         histories = rm.RUNS["memory"] + rm.RUNS["long"][1:]
         deck = rm.circuit(histories)

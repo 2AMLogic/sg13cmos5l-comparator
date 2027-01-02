@@ -12,9 +12,13 @@ import gzip
 import hashlib
 import json
 import math
+import os
+from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from kltsim import reset_memory as rm
+from kltsim import reset_memory_evidence as evidence
 
 UV = 1e6
 HIGH_FRACTION, LOW_FRACTION = 0.9, 0.1
@@ -26,17 +30,27 @@ MEAS_DIGITS = 1e-5              # relative resolution of a printed .meas value
 CLOCK_NS = 0.002                # measured clock times from their nominal values
 
 
+def finite(value) -> bool:
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def at_rails(arm: dict, stage: str, vdd: float, high: bool, *, outputs_only=False) -> bool:
+    """The same polarity table applies at all three captures and during hold."""
+    up, down = ("do",), ("dob",)
+    if not outputs_only:
+        up, down = ("do", "lp"), ("dob", "ln")
+    if not high:
+        up, down = down, up
+    return (all(arm[f"{node}_{stage}"] >= HIGH_FRACTION * vdd for node in up)
+            and all(arm[f"{node}_{stage}"] <= LOW_FRACTION * vdd for node in down))
+
+
 def decide(arm: dict, vdd: float) -> str:
-    """'high', 'low' or 'unresolved' from the latch nodes and both outputs at
-    capture, and the outputs again after the strobe has fallen."""
-    def hi(x): return x is not None and x >= HIGH_FRACTION * vdd
-    def lo(x): return x is not None and x <= LOW_FRACTION * vdd
-    if (hi(arm["lp_cap"]) and lo(arm["ln_cap"]) and hi(arm["do_cap"]) and lo(arm["dob_cap"])
-            and hi(arm["do_hold"]) and lo(arm["dob_hold"])):
-        return "high"
-    if (lo(arm["lp_cap"]) and hi(arm["ln_cap"]) and lo(arm["do_cap"]) and hi(arm["dob_cap"])
-            and lo(arm["do_hold"]) and hi(arm["dob_hold"])):
-        return "low"
+    """After qualification, classify finite readings at capture and hold."""
+    for high, decision in ((True, "high"), (False, "low")):
+        if (at_rails(arm, "cap", vdd, high)
+                and at_rails(arm, "hold", vdd, high, outputs_only=True)):
+            return decision
     return "unresolved"
 
 
@@ -96,27 +110,22 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
     """Why a probe does not qualify. Empty when it does."""
     cfg, bad = rm.HISTORIES[history], []
 
-    def need(name):
-        if arm.get(name) is None:
-            bad.append(f"{name} missing")
-            return None
-        return arm[name]
-
-    for name in ("d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_t0", "do_s1", "dob_s1", "d_s1",
-                 "cal_max", "sp_max", "sp_min", "sn_max", "sn_min"):
-        need(name)
-    if bad:
-        return bad
+    required = ["d_t0", "vp_t0", "vn_t0", "lp_t0", "ln_t0", "do_t0", "dob_t0",
+                "lp_s1", "ln_s1", "do_s1", "dob_s1", "d_s1",
+                "lp_cap", "ln_cap", "do_cap", "dob_cap", "do_hold", "dob_hold",
+                "cal_max", "sp_max", "sp_min", "sn_max", "sn_min"]
+    if cfg["s2"]:
+        required += ["lp_pre_s2", "ln_pre_s2", "do_pre_s2", "dob_pre_s2",
+                     "d_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
+                     "sp_s2_max", "sp_s2_min", "sn_s2_max", "sn_s2_min"]
+    missing = [f"{name} missing or non-finite" for name in required if not finite(arm.get(name))]
+    if missing:
+        return missing
     if abs(arm["d_s1"] + vfo) > PIN_TOLERANCE * vfo:
         bad.append("initialising pin level outside 2 % of -V_FO")
-    if not (arm["do_s1"] <= LOW_FRACTION * vdd and arm["dob_s1"] >= HIGH_FRACTION * vdd):
-        bad.append("initialising decision did not leave dout low")
-    # the outputs still hold the preceding decision just before the probed rise
-    if cfg["s2"] > 0:
-        held = arm["do_t0"] >= HIGH_FRACTION * vdd
-    else:
-        held = arm["do_t0"] <= LOW_FRACTION * vdd
-    if not held:
+    if not at_rails(arm, "s1", vdd, False):
+        bad.append("initialising decision did not leave dout low with matching latch nodes")
+    if not at_rails(arm, "t0", vdd, cfg["s2"] > 0, outputs_only=True):
         bad.append("outputs did not hold the preceding decision before the probed strobe")
     if arm["cal_max"] != 0:
         bad.append("trim on during the probed strobe")
@@ -127,16 +136,13 @@ def arm_checks(arm: dict, history: str, vdd: float, vfo: float, vcm: float) -> l
     if min(arm["lp_t0"], arm["ln_t0"]) < HIGH_FRACTION * vdd:
         bad.append("latch nodes not reset at t0")
     if cfg["s2"]:
-        for name in ("d_s2", "lp_s2", "ln_s2", "do_s2", "dob_s2", "cal_s2_max",
-                     "sp_s2_max", "sp_s2_min", "sn_s2_max", "sn_s2_min"):
-            need(name)
-        if any(m.endswith("missing") for m in bad):
-            return bad
+        if min(arm["lp_pre_s2"], arm["ln_pre_s2"]) < HIGH_FRACTION * vdd:
+            bad.append("latch nodes not reset before S2")
+        if not at_rails(arm, "pre_s2", vdd, False, outputs_only=True):
+            bad.append("outputs did not hold the initialising decision before S2")
         if abs(arm["d_s2"] - cfg["s2"] * vfo) > PIN_TOLERANCE * vfo:
             bad.append("preceding pin level outside 2 % of the full overdrive")
-        up = (arm["lp_s2"], arm["do_s2"]) if cfg["s2"] > 0 else (arm["ln_s2"], arm["dob_s2"])
-        down = (arm["ln_s2"], arm["dob_s2"]) if cfg["s2"] > 0 else (arm["lp_s2"], arm["do_s2"])
-        if not (min(up) >= HIGH_FRACTION * vdd and max(down) <= LOW_FRACTION * vdd):
+        if not at_rails(arm, "s2", vdd, cfg["s2"] > 0):
             bad.append("preceding decision missing or of the wrong sign")
         if arm["cal_s2_max"] != 0:
             bad.append("trim on during the preceding strobe")
@@ -214,10 +220,9 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
     """R7 bounds at one unit from its graded histories, or why there are none.
 
     The nominal run decides the value: its three brackets and the disturbance
-    control. The long-reset run is a diagnostic. Its reference repeats the
-    nominal one, which is a check on the fixture, and its two conditioned
-    histories are reported with the change the extra reset removed, not
-    required. What does not gate the value is listed under ``notes``.
+    control. The long run repeats the nominal reference as a fixture check.
+    Its three delayed histories are diagnostics. An unavailable diagnostic
+    goes under ``notes`` and leaves the nominal measurement intact.
     """
     out = {"memory": memory, "long": long, "L_uv": None, "U_uv": None,
            "withheld": [], "notes": []}
@@ -249,7 +254,7 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
                 where = out["withheld"] if h == "ref" else out["notes"]
                 where.append(f"long run, {h}: {long[h]['reason']}")
         for key, h in (("long_neg", "lneg"), ("long_pos", "lpos")):
-            controls[key] = pair(long["ref"], long[h])
+            controls[key] = pair(long["lref"], long[h])
         if memory is not None:
             controls["repeat"] = pair(memory["ref"], long["ref"])
             if controls["repeat"] and controls["repeat"]["L"] > 0:
@@ -271,6 +276,8 @@ def grade_unit(memory: dict | None, long: dict | None) -> dict:
 # ---- envelopes --------------------------------------------------------------
 
 def load_envelope(campaign: Path, run: str) -> dict | None:
+    if (campaign / f"{run}.envelope.json").exists() and (campaign / f"{run}.envelope.json.gz").exists():
+        raise SystemExit(f"{run}: keep only one envelope, full or reduced")
     for name, opener in ((f"{run}.envelope.json", open), (f"{run}.envelope.json.gz", gzip.open)):
         path = campaign / name
         if path.exists():
@@ -283,8 +290,8 @@ def reduce_envelope(source: Path, target: Path) -> str:
     """Write the part of a ``klt sim`` report that grading reads, gzip-compressed.
 
     Kept: the counts, ``environment``, ``provenance`` and, for every corner, its
-    identity, status, exit code, diagnostics, job id and each measurement's name
-    and value. Dropped: the ``coverage`` section, the top-level measurement
+    identity, status, exit code, diagnostics, job id and each measurement's name,
+    status and value. Dropped: the ``coverage`` section, the top-level measurement
     summary and the per-measurement limit fields, none of which holds a number
     that is not also in a kept field. Returns the SHA-256 of the full report.
     """
@@ -293,14 +300,14 @@ def reduce_envelope(source: Path, target: Path) -> str:
     keep = {k: v for k, v in full.items() if k not in ("coverage", "measurements", "corners")}
     keep["corners"] = [
         {**{k: v for k, v in corner.items() if k not in ("measurements", "artifacts")},
-         "measurements": [{"name": m["name"], "value": m.get("value")}
+         "measurements": [{k: m[k] for k in ("name", "value", "status") if k in m}
                           for m in corner.get("measurements") or []]}
         for corner in full.get("corners") or []]
     digest = hashlib.sha256(raw).hexdigest()
     keep["reduced_from"] = {"sha256": digest, "bytes": len(raw),
                             "dropped": ["coverage", "measurements",
                                         "corners[].artifacts",
-                                        "corners[].measurements[] fields other than name and value"]}
+                                        "corners[].measurements[] fields other than name, status and value"]}
     with open(target, "wb") as raw_out, gzip.GzipFile(
             filename="", fileobj=raw_out, mode="wb", compresslevel=9, mtime=0) as handle:
         handle.write(json.dumps(keep, separators=(",", ":")).encode())
@@ -317,7 +324,7 @@ def units() -> list[tuple]:
 
 
 def corner_values(envelope: dict) -> dict[str, dict]:
-    """Unit key -> measurement values of every corner that ran to completion."""
+    """Keep failures alongside measurements, including errors without a code."""
     out = {}
     for corner in envelope.get("corners", []):
         params = corner.get("params") or {}
@@ -326,12 +333,30 @@ def corner_values(envelope: dict) -> dict[str, dict]:
             continue
         key = unit_key(corner["process"].removeprefix("mos_"), supply["vsup"],
                        corner["temperature_c"], params["cs"] * 1e12, params["dut_vcm"])
-        values = {m["name"]: m.get("value") for m in corner.get("measurements") or []}
-        codes = sorted({d.get("code") for d in corner.get("diagnostics") or []
-                        if d.get("severity") == "error" and d.get("code")})
+        codes = [d.get("code") or "error diagnostic" for d in corner.get("diagnostics") or []
+                 if d.get("severity") == "error"]
+        if corner.get("engine_killed_by_signal"):
+            codes.append("engine killed by signal")
+        values = {}
+        for m in corner.get("measurements") or []:
+            name = m.get("name")
+            if not name or name in values:
+                codes.append("missing or duplicate measurement name")
+                continue
+            status = m.get("status", "pass")
+            if status != "pass" and not (status == "not_reached" and m.get("value") is None):
+                codes.append(f"{name} status {status}")
+            values[name] = m.get("value")
         out[key] = {"status": corner.get("status"), "values": values,
                     "exit": corner.get("engine_exit_code"), "codes": codes}
     return out
+
+
+@lru_cache(None)
+def measurement_schema(run: str) -> dict[str, bool]:
+    """Which cards permit a null reading when a timing crossing is unreached."""
+    return {card["name"]: card.get("on_unreached") == "null"
+            for card in rm.measurement_cards(rm.RUNS[run])}
 
 
 def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, str | None]:
@@ -339,10 +364,15 @@ def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, 
     if corner is None:
         return None, "absent from the envelope"
     v = corner["values"]
-    process, vdd, temp, cs_pf, vcm = unit
-    if corner["exit"] not in (0, None) or v.get("vdd_meas") is None:
-        why = ", ".join(corner.get("codes") or []) or f"status {corner['status']}"
+    _, vdd, temp, cs_pf, vcm = unit
+    if corner.get("status") != "pass" or corner.get("exit") != 0 or corner.get("codes"):
+        why = ", ".join(corner.get("codes") or []) or (
+            f"status {corner.get('status')}, exit {corner.get('exit')}")
         return None, f"no simulation result ({why})"
+    invalid = [name for name, nullable in measurement_schema(run).items()
+               if name not in v or not (finite(v[name]) or (nullable and v[name] is None))]
+    if invalid:
+        return None, "missing or non-finite measurements: " + ", ".join(invalid)
     applied = (abs(v["vdd_meas"] - vdd) < 1e-6 and abs(v["temp_meas"] - temp) < 1e-3
                and abs(v["vcm_meas"] - vcm) < 1e-6 and abs(v["cs_pf"] - cs_pf) < 1e-4)
     if not applied:
@@ -353,17 +383,12 @@ def grade_run(run: str, corner: dict | None, unit: tuple) -> tuple[dict | None, 
     return {h: grade_history(v, h, vdd, vfo, vcm) for h in rm.RUNS[run]}, None
 
 
-def grade(campaign: Path) -> int:
-    from kltsim import reset_memory_record
-    envelopes = {run: load_envelope(campaign, run) for run in rm.RUNS}
+def evaluate(campaign: Path, envelopes: dict) -> dict:
+    """Validate inputs and grade in memory. Missing units stay on the grid."""
     if envelopes["memory"] is None:
         raise SystemExit(f"{campaign}: memory envelope missing")
-    for run, env in envelopes.items():
-        # a unit counts only if the worker ran the deck stored beside the request
-        ran = ((env or {}).get("environment") or {}).get("netlist_sha256")
-        body = hashlib.sha256((campaign / f"{run}.body.spice").read_bytes()).hexdigest()
-        if env is not None and ran != body:
-            raise SystemExit(f"{run}: the envelope ran netlist {ran}, not {run}.body.spice ({body})")
+    jobs = {run: evidence.validate(campaign, run, env) if env is not None else []
+            for run, env in envelopes.items()}
     data = {run: corner_values(env) if env else {} for run, env in envelopes.items()}
     results = {}
     for unit in units():
@@ -378,8 +403,9 @@ def grade(campaign: Path) -> int:
         entry.update(zip(("process", "vdd", "temp_c", "cs_pf", "vcm"), unit))
         entry["vfo"] = rm.full_overdrive(unit[1], unit[4])
         results[key] = entry
-    out = {
-        "schema": 1,
+    return {
+        "schema": 2,
+        "worker_jobs": jobs,
         "campaign": campaign.name,
         "max_width_uv": rm.MAX_WIDTH_UV,
         "resolution_uv": RESOLUTION_UV,
@@ -390,5 +416,39 @@ def grade(campaign: Path) -> int:
             for run in rm.RUNS},
         "units": results,
     }
-    (campaign / "results.json").write_text(json.dumps(out, indent=1) + "\n")
-    return reset_memory_record.write(campaign, envelopes, out)
+
+
+def publish(results: Path, data: str, record: Path, markdown: str) -> None:
+    """Link complete files without replacing a concurrent grader's output."""
+    record.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=results.parent) as a, TemporaryDirectory(dir=record.parent) as b:
+        first, second = Path(a) / results.name, Path(b) / record.name
+        first.write_text(data)
+        second.write_text(markdown)
+        os.link(first, results)
+        try:
+            os.link(second, record)
+        except BaseException:
+            # A competing record can appear after the initial check.
+            if results.exists() and first.samefile(results):
+                results.unlink()
+            raise
+
+
+def grade(campaign: Path) -> int:
+    from kltsim import reset_memory_record
+
+    results = campaign / "results.json"
+    record = rm.EXPERIMENT / "records" / f"{campaign.name}.md"
+    for path in (results, record):
+        if path.exists() or path.is_symlink():
+            raise SystemExit(f"{path} exists. Grade a new campaign.")
+    envelopes = {run: load_envelope(campaign, run) for run in rm.RUNS}
+    out = evaluate(campaign, envelopes)
+    markdown = reset_memory_record.render(campaign, envelopes, out)
+    try:
+        publish(results, json.dumps(out, indent=1, allow_nan=False) + "\n", record, markdown)
+    except FileExistsError as exc:
+        raise SystemExit(f"Grade refused, destination already exists ({exc})") from exc
+    print(record)
+    return 0

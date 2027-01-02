@@ -1,5 +1,10 @@
 # Campaign 20270101-214757-67a5bf3: state when the session stopped
 
+> **Correction on 2027-01-02.** All 270 R7 values are withheld.
+> [The correction](../../records/20270101-214757-67a5bf3-correction.md)
+> supersedes the readings below. `results.json` now records the withdrawal.
+> The initial JSON is preserved unchanged as `results.withdrawn.json`.
+
 > **Finished on 2027-01-02.** Both reports were collected at 03:05 UTC and the
 > campaign is graded: [the record](../../records/20270101-214757-67a5bf3.md)
 > and `results.json`. The sections below are kept as written at each stop; the

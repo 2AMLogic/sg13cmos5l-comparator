@@ -12,13 +12,13 @@
   market.
 - **Supersedes**: none
 
-This record was committed before the first graded run of R7. The campaign it
-governs is recorded under [`sim/reset-memory/`](../../sim/reset-memory/).
-The consumer answered the five questions this record had asked, while that
-campaign was on the fleet and before any unit of it was read. Its readings
-were taken in before the campaign was graded; they are the consumer's, not a
-reaction to these results, and each one's effect on the units is counted under
-[The consumer's answer](#the-consumers-answer).
+**Correction, 2027-01-02.** The [first campaign's bounds are withdrawn at
+all 270 units](../../sim/reset-memory/records/20270101-214757-67a5bf3-correction.md).
+It lacked part of the evidence for a fresh decision and used the nominal
+repeat in place of the delayed reference. The definitions below include
+the corrected checks. The first version of this record preceded the run.
+[The consumer's answer](#the-consumers-answer) recounts the changes made
+during that run, before the omissions were found in review.
 
 ## Source
 
@@ -103,7 +103,8 @@ point with `clk` low. `t0` is the start of its probed ramp.
 | Time | Event |
 |---|---|
 | `t0` − 12.5 ns | S1: initialising strobe at −`V_FO`. `dout` ends low |
-| `t0` − 9.375 ns | Sources step to the level of the S2 slot; trim on |
+| `t0` − 9.375 ns | S1 starts falling |
+| `t0` − 9.25 ns | Sources step to the level of the S2 slot, trim on |
 | `t0` − 7.25 ns | Trim off, sources still |
 | `t0` − 6.25 ns | S2: the preceding strobe, or no pulse |
 | `t0` − 3.0 ns | Sources step to the probed level; trim on |
@@ -166,21 +167,18 @@ slow, which R3 grades. It still shows on which side of the threshold it sits.
 **A fresh decision.** The consumer asks for three readings at each of S2 and
 S3, so that a held or an unresolved probe cannot supply a bracket endpoint:
 
-1. At the previous evaluation's end, the decision and which latch node was
-   low. For S1 the deck reads the outputs: `dout` ≤ 10 % and `doutb` ≥ 90 %.
-   For S2 it reads the latch nodes and both outputs, and they must show the
-   decision of the programmed sign.
-2. Just before the new rise, the outputs still hold that decision, and both
-   latch nodes have left the low band. This record requires `lp` and `ln` ≥ 90 %
-   of supply at `t0`, which is stricter than the consumer's 10 %, and keeps
-   it: the reset is what R7 is about. The outputs holding the decision at `t0`
-   is the consumer's reading and was added to the grader with its answer.
-3. At the new fall, one row of the 90/10 % table, which the decision check
-   above is.
+1. At S1 capture `lp` and `dout` must be low and `ln` and `doutb` high.
+   At S2 capture, when present, all four must show the programmed sign.
+2. At the start of each subsequent rising ramp both outputs must still
+   hold the previous decision and both latch nodes must have returned to
+   ≥ 90 % of supply. This retains a stricter precharge check than the
+   consumer's > 10 %. The reference goes directly from S1 to S3.
+3. At the new capture all four nodes must show the same decision under the
+   90/10 % rule. The S3 outputs must also pass the later hold check.
 
-For S2 to S3 all three links are read from the latch. For S1 to S3 in the
-reference the first link is the outputs alone; the latch nodes at the end of S1
-are not measured, and the campaign says so.
+For example, a negative S2 repeats S1. Even with unchanged outputs, `lp`
+must be low at S1 capture, high before S2 and low again at S2 capture.
+Seeing it reset at S3 alone cannot establish this sequence.
 
 ### Qualification of a probe
 
@@ -190,12 +188,12 @@ history at that point.
 | Check | Condition |
 |---|---|
 | Corner applied | Temperature, supply, common mode, `C_s` and `V_FO` read back as requested |
-| Initialisation | `vinp − vinn` at the start of S1's ramp within ±2 % of −`V_FO`. `dout` ≤ 10 % and `doutb` ≥ 90 % at S1's capture |
+| Initialisation | `vinp − vinn` at the start of S1's ramp within ±2 % of −`V_FO`. Both latch nodes and both outputs show a low decision at S1 capture |
 | Preceding decision (negative, positive) | `vinp − vinn` at the start of S2's ramp within ±2 % of ±`V_FO`. At S2's capture the latch nodes and both outputs show a decision of that sign |
-| Outputs hold | At `t0` the outputs still show the decision of S2, or of S1 in the reference |
+| Outputs hold | Both outputs show S1's decision before S2 when present. At `t0` both show S2's decision, or S1's in the reference |
 | Sources still | `cal` is zero, and the largest and smallest value of each source agree as printed, from 1.0 ns before the ramp to the start of the falling ramp, for S2 and for S3. "As printed" is defined below |
 | Pins | Each pin within 1 mV of the common mode at `t0` |
-| Reset | `lp` and `ln` ≥ 90 % of supply at `t0` |
+| Reset | `lp` and `ln` ≥ 90 % of supply before S2 when present and at `t0` |
 
 **What the source check can show.** The simulator prints a measured value to
 six digits. Two extremes agree when they differ by no more than 1 nV plus 1.5
@@ -245,9 +243,8 @@ A **graded** bracket, one whose uncertainty enters R8, must also satisfy
 4. `b − a` ≤ **4 µV**.
 
 The graded brackets are the reference, negative and positive of the nominal
-run, and the reference of the long-reset run, which the repeat check compares
-with the nominal reference. A history without a valid graded bracket has no
-bracket, with the reason recorded, and the point has no R7 value.
+run, and the nominal repeat in the long run. A missing graded bracket
+leaves the point without an R7 value and the record gives the reason.
 
 **Why 4 µV.** For a reference bracket of width `w_r` and a bracket of width
 `w` after the decision, `U − L ≤ w_r + w`. At the limit that is 8 µV, 11 % of
@@ -287,38 +284,45 @@ reports `max(L₊, L₋)` and `max(U₊, U₋)`, each taken independently. Two e
   width, so the control is as firm on a wide interval as on a narrow one. A
   history with no transition, or with a probe that fails a qualification
   check, withholds the point.
-- **Long reset (diagnostic, does not gate).** The negative and the positive
-  history with the probed strobe 5 periods later, so 34.375 ns of reset in
-  place of 3.125 ns, with the pins stepped to the probed level at the same
-  3.0 ns before `t0`. Reported for each sign: the signed change against the
-  long-reset reference, its `L` and `U`, and the nominal change minus the
+- **Long reset (diagnostic, does not gate).** Delay S3 and its trim by five
+  periods (31.25 ns) in all three histories, `lref`, `lneg` and `lpos`.
+  Keep S1 and the S2 slot fixed, including the missing pulse for `lref`.
+  S1 is then 43.75 ns old in all three histories. The conditioned reset
+  lasts 34.375 ns. Each probe trims from 3.0 to 1.0 ns before its own rise.
+  For each sign report the signed change against the delayed
+  reference, its `L` and `U`, and the nominal change minus the
   long-reset change, which estimates how much the extra reset removed. The
   consumer's answer is that a shift which survives the long reset is R7 too,
   since the converter's next decision sees it, so a persistent shift does not
-  withhold the point; the record says where one is seen. A conditioned history
-  of the long run without a valid graded bracket leaves that sign without a
-  diagnostic at the point and is a note, not a withholding.
-- **Repeat (a check on the fixture, gates).** The long-reset run carries the
-  reference again. Its bracket and the main run's must overlap (`L` = 0). The
-  two runs differ in transient length and in which instances share the time
+  withhold the point. A failed bracket for a delayed history leaves that
+  sign without a diagnostic. A failed `lref` bracket removes both diagnostics.
+- **Repeat (a check on the fixture, gates).** The long run also carries
+  `ref` at the nominal S1 age of 12.5 ns. Its bracket and the main run's
+  must overlap (`L` = 0). The two runs differ in transient length and in
+  which instances share the time
   steps, so a reference that moved between them would put the nominal brackets
   in doubt. The check is this repository's own; the consumer's answer does not
-  mention it. When the long-reset reference has no valid graded bracket the
+  mention it. When the nominal repeat has no valid graded bracket the
   check cannot be made, and the point is withheld for that.
 
 ### Coverage, order and subset rule
 
 1. `memory`: reference, negative, positive and the disturbance, at
    45 points × 2 source sizes × 3 common modes = 270 units.
-2. `long`: reference and both long-reset histories, at the same 270 units.
+2. `long`: nominal repeat, delayed reference and both long-reset histories,
+   at the same 270 units.
 
 Solver: `reltol` 1e-5, `vntol` 0.1 nV, `abstol` 1 fA, `chgtol` 1e-18 C, and a
 largest time step of 10 ps, in both runs.
 
-There is no subset. A unit that is missing, errors or fails a check is listed
-with its reason and is not a pass. No histories are rerun with other levels
-after the results are read. A point without a graded bracket stays without a
-value.
+Grade only the production grid and the generated measurement definitions.
+Verify batch execution, the bound netlist, worker PDK stamp and exact corner
+assignment, including jobs collected before a resume. Require a successful
+corner, exit code zero, no error diagnostics and finite readings. Only the
+optional timing crossings (`tres` and `ttrk`) can be null. A finite mid-rail
+reading is an unresolved decision. Missing evidence cannot count as one.
+List each missing or failed unit with its reason. No histories are rerun
+with other levels after the results are read.
 
 A value at the three common modes is not a value for the range 0.50 to
 0.70 V.
@@ -352,34 +356,33 @@ were therefore not seen before the graded run.
 
 ## The consumer's answer
 
-The campaign's decks were built from commit `67a5bf3` and did not change; no
-reading below needed a deck change, so nothing was rerun. The grader changed
-to take the answer, before the campaign was graded and after 162 `memory`
-units and 135 `long` units had been read on a scratch copy. The effect of each
-change on those units is stated. The units the changes moved all went from
-withheld to valued; none moved the other way, and no value changed.
+The table describes the original grader at `b8f7246`. The campaign used the
+decks built from `67a5bf3`. The grader changed after 162 `memory` units and
+135 `long` units had been read on a scratch copy. The initial interpretation
+missed two requirements in the consumer's note. The correction above
+supersedes the historical counts and requires new measurements.
 
 | Point | Asked | Consumer's answer | Taken as | Units moved |
 |---|---|---|---|---|
 | 1 Reference | No pulse, `−V_FO` held through the empty slot | Confirmed, as a convention; one reference for both signs; each history trims its own probe | Already so | 0 |
-| 2 Initial state | `S1` at `−V_FO`; latch nodes checked | Confirmed; three readings for a fresh decision | "Outputs hold" added to the qualification table; the 90 % reset kept over the consumer's 10 % | 0 (no probe failed it) |
+| 2 Initial state | `S1` at `−V_FO` | Three readings for a fresh decision | Only `dout` checked before S3, reset checked at S3 only | 0 under that incomplete check |
 | 3 Measured input | `vinp − vinn` at the pins at `t0` | Confirmed | Already so | 0 |
 | 4 Capture | 3.12 ns after `t0` | `t0` + 3.125 ns, with the fresh-decision readings | Kept at 3.12 ns (see above) | 0 |
 | 5 Held state | Long reset must leave no change; a persistent shift withholds | A shift that survives a long reset is R7 and is counted; long reset is a diagnostic; only the disturbed control gates | Long reset reported, not gating; the repeat check kept as this repository's own | 2: `tt/−40/1.08` at both source sizes, 0.500 V, whose long-reset brackets were 22 µV wide while the nominal ones were graded |
 | Width | 4 µV for every bracket | 4 µV for the three graded brackets; a wider interval with valid endpoints still bounds a shift for diagnosis and does not enter R8 | The disturbance's interval is open in width | 11: all at 0.500 V and 1.20 V at 125 °C or 1.32 V, where the disturbed interval is 9 to 17 µV wide with every probe resolved and one transition |
 
-On the 108 of those units that had both runs, 91 had a value under this record
-as first written and 104 under it as it stands. No unit had a long-reset change
-with `L` above zero, so the held-state reading moved none of them by itself.
+On the 108 of those units that had both runs, the original grader reported
+91 values before those changes and 104 afterwards. Its long-reset
+comparison mixed two different S1 ages, so it cannot establish what the
+long reset removed.
 
 **Why this is not a rule fitted to results.** The consumer wrote its answer
 from the campaign's design, before any result of it was posted, and the note
 says "No comparator was simulated". The two changes that moved units make the
 control rules what the consumer wrote: one drops a gate the consumer rejects,
 the other moves the width limit from a diagnostic to the brackets whose width
-is an uncertainty in R8. The units are counted above and marked in the record,
-and `results.json` carries `disturbed_wide` and the long-reset brackets, so
-#26 can exclude them if it prefers the first rule.
+is an uncertainty in R8. The archived `results.withdrawn.json` preserves
+those flags and comparisons for audit only.
 
 ## Changed after campaign units were read
 
@@ -439,8 +442,9 @@ launched), and the stored envelope is a reduced copy of the tool's report
 
 ## Consequences
 
-- #26 takes `max(L)` and `max(U)` per point from the campaign's
-  `results.json`. Until this record is ratified they are proposed values.
+- #26 can take `max(L)` and `max(U)` only for qualified units of a new
+  campaign. The first campaign supplies no R7 term at any point. A null
+  bound cannot be treated as zero.
 - When this record is ratified, the "Not yet defined" entry of
   `target-spec.md` for the R7 history points here. This PR does not edit that
   table.

@@ -336,6 +336,12 @@ Mismatch is off in all of these runs. None of them is an offset result.
 
 ## Reset memory bench (`reset-memory/`)
 
+**All 270 units of the first campaign are withheld.** See the
+[correction](reset-memory/records/20270101-214757-67a5bf3-correction.md)
+and [corrected results](reset-memory/campaigns/20270101-214757-67a5bf3/results.json).
+The original deck lacks readings needed to establish the preceding decision
+and a delayed reference. Use a new campaign ID for the revised bench.
+
 Threshold change after a full-overdrive decision one period earlier, at the
 SAR ADC profile's strobe, source and load (R7). The definitions are
 [DR-0007](../spec/decision-records/0007-reset-memory-definitions.md), which is
@@ -360,27 +366,36 @@ PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C
 
 `reduce` keeps what grading reads from the tool's report: the counts, the
 environment and provenance blocks and, for each corner, its identity, status,
-diagnostics, job and the name and value of every measurement. It drops the
+diagnostics, job and the name, status and value of every measurement. It drops the
 coverage section and the per-measurement limit fields, which are most of a
 report of about 100 MB, and stores the SHA-256 of the full report in
 `reduced_from`. The grader also reads a full report saved as
-`<run>.envelope.json`.
+`<run>.envelope.json`. Keep just one envelope per run.
 
 `grade` writes `results.json` beside the requests and the record under
-`reset-memory/records/`. It refuses to overwrite a record. Both runs are 270
+`reset-memory/records/`. It refuses to overwrite either output. Both runs are 270
 units (45 points × two source sizes × three common modes) and belong on the
 fleet. `build <dir> --pilot` writes six units per run for bring-up, and
 `build <dir> --probe <corner> <VDD> <°C> <C_s pF> <V_CM>` writes one unit to
-run locally. Neither is graded.
+run locally. Neither is graded. The requests and bodies must match the production
+builder and the DUT bound by `sim/dut.json`. The grader verifies each report's
+request identity and batch backend, the exact corner axes and ID, and the
+assigned worker's netlist and executed PDK stamp. Keep
+`artifacts/<run>/batch-run-history.json` to verify earlier jobs on a resume.
+An errored corner or a missing or non-finite reading withholds the unit.
+Only the two timing measurements marked `on_unreached: null` (`tres` and
+`ttrk`) can have null values.
 
 A unit has a value only if the reference, negative and positive brackets of
 the nominal run are within 4 µV with every probe qualified, and the controls
 of the same unit pass: a stated imbalance must move the threshold by more than
 the search resolution, on an interval that may be wider than 4 µV (it bounds a
 shift and does not enter R8), and the reference must repeat between the two
-runs. The long-reset run is a diagnostic: its changes, and how much of the
-nominal shift the extra reset removed, are reported and do not gate, as the
-consumer's answer asks. Everything else is listed as withheld or noted.
+runs. The latch must show a fresh decision even when the output polarity
+repeats. The long run carries both the nominal repeat (`ref`) and a separate
+delayed reference (`lref`). The diagnostic compares `lneg` and `lpos` with
+`lref` and reports how much of the nominal shift the extra reset removed.
+A persistent shift still contributes in full to R7.
 
 ## Refusals
 

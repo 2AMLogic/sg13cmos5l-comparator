@@ -119,20 +119,15 @@ The converter's repo answered the open measurement questions while that
 campaign ran. Against its answer the campaign lacks one sign of R6 and, at
 0.500 and 0.700 V, one graded half of an R9 sweep
 ([second record](sim/array-source-kickback/records/20270101-182110-83d5164-consumer-note.md)).
-The other rows are not measured.
+That campaign covered only R5, R6 and R9.
 
-**Reset memory (R7) is measured on the same schematic**
-([record](sim/reset-memory/records/20270101-214757-67a5bf3.md), definitions
-proposed in [DR-0007](spec/decision-records/0007-reset-memory-definitions.md)).
-Noise and mismatch are off. At 244 of 270 units the reference and both
-histories after a full-overdrive decision bracket the threshold within 4 µV
-and the controls pass: there the threshold change one period after the
-decision is at most 3.97 µV, and no change above the brackets was found. The
-26 withheld units are at the slow corners, where probes near the threshold had
-not decided by the end of the strobe; they are listed, not counted. The
-converter's answer on the reference history and on a shift that survives a long
-reset was taken in before grading
-([sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34)).
+**Reset memory (R7) is withheld at all 270 points.** The R7 campaign used
+the per-finger schematic (`design/comparator.fingers.spice`) with noise and
+mismatch off. Its samples cannot show that the latch made a fresh decision
+before each probe. The long-reset comparison also lacks a reference of the
+same age. The [correction](sim/reset-memory/records/20270101-214757-67a5bf3-correction.md)
+withdraws the initial bounds from the R8 sum in #26. A new campaign needs
+the checks in [DR-0007](spec/decision-records/0007-reset-memory-definitions.md).
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews

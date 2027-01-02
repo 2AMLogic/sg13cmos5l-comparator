@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from kltsim import reset_memory as rm
 
 REPO = Path(__file__).resolve().parents[2]
 LIMIT_R8_UV = {10.15: 80.0, 12.0: 70.0}   # the R8 sum, graded in #26
-HISTORY_TITLE = {"ref": "reference", "neg": "negative", "pos": "positive",
-                 "dis": "disturbed", "lneg": "long reset, negative",
-                 "lpos": "long reset, positive"}
 
 
 def sha(path: Path) -> str:
@@ -36,7 +34,7 @@ def value_of(unit: dict) -> str:
 
 def br(history: dict | None) -> str:
     if history is None:
-        return "not run"
+        return "unavailable"
     if not history["valid"]:
         if history.get("low") is not None and history.get("high") is not None:
             return f"({history['low']:.3f}, {history['high']:.3f}) ✗"
@@ -44,23 +42,9 @@ def br(history: dict | None) -> str:
     return f"({history['low']:.3f}, {history['high']:.3f})"
 
 
-def jobs_of(envelope: dict | None) -> list[dict]:
-    remote = ((envelope or {}).get("environment") or {}).get("remote") or {}
-    jobs = remote.get("jobs") or remote.get("shards") or remote.get("fleet") or []
-    if not jobs and remote.get("job_id"):
-        jobs = [remote]
-    seen = {j.get("job_id") for j in jobs}
-    # a resumed request reports its last pass's jobs and the fleet rows it saw
-    jobs += [{"job_id": j} for j in remote.get("job_ids") or [] if j not in seen]
-    return jobs
-
-
 def provenance(campaign: Path, run: str, envelope: dict | None) -> dict:
     env = (envelope or {}).get("environment") or {}
     prov = (envelope or {}).get("provenance") or {}
-    stamps = sorted({str(j.get("worker_pdk_stamp") or j.get("pdk_stamp")
-                         or (j.get("record") or {}).get("worker_pdk_stamp"))
-                     for j in jobs_of(envelope)})
     return {
         "request_sha256": sha(campaign / f"{run}.request.json"),
         "body_sha256": sha(campaign / f"{run}.body.spice"),
@@ -68,19 +52,13 @@ def provenance(campaign: Path, run: str, envelope: dict | None) -> dict:
         "engine": f"{env.get('engine')} {env.get('engine_version')}",
         "klt": prov.get("klt_version"),
         "pdk": (prov.get("pdk") or {}).get("version"),
-        "jobs": [j.get("job_id") for j in jobs_of(envelope)],
-        "worker_pdk_stamps": stamps,
         "corners": (envelope or {}).get("corner_count"),
         "errored": (envelope or {}).get("errored"),
     }
 
 
-def write(campaign: Path, envelopes: dict, results: dict) -> int:
-    records = rm.EXPERIMENT / "records"
-    record = records / f"{campaign.name}.md"
-    if record.exists():
-        raise SystemExit(f"{record} exists. Records are append-only: grade a new campaign.")
-    records.mkdir(parents=True, exist_ok=True)
+def render(campaign: Path, envelopes: dict, results: dict) -> str:
+    """Render the record before either destination is published."""
     units = results["units"]
     dut = json.loads((REPO / "sim" / "dut.json").read_text())
     pdk = json.loads((REPO / "sim" / "pdk.json").read_text())
@@ -88,7 +66,7 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     valued = {k: u for k, u in units.items() if u["U_uv"] is not None}
     withheld = {k: u for k, u in units.items() if u["U_uv"] is None}
     prov = {run: provenance(campaign, run, envelopes[run]) for run in rm.RUNS}
-    rel = campaign.relative_to(REPO)
+    rel = os.path.relpath(campaign, REPO)
     out: list[str] = []
     add = out.append
 
@@ -98,11 +76,10 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
         "`Status: proposed`. The consumer was asked about the reference history in "
         "[sg13cmos5l-sar-adc#34](https://github.com/2AMLogic/sg13cmos5l-sar-adc/issues/34) "
         "before the run. Its answer, [PR #35]"
-        "(https://github.com/2AMLogic/sg13cmos5l-sar-adc/pull/35), merged after the campaign "
-        "was submitted and before any unit of it was read: one reference at `−V_FO` without "
-        "the pulse for both signs, `S1` at `−V_FO` in every history, the level read at the "
-        "pins at `t0`, capture at the end of the evaluation half, and a shift that survives a "
-        "long reset counted in R7. DR-0007 takes each reading and lists what it changed.")
+        "(https://github.com/2AMLogic/sg13cmos5l-sar-adc/pull/35), specifies one reference at "
+        "`−V_FO` without the pulse for both signs, `S1` at `−V_FO` in every history, the level read at the "
+        "pins at `t0`, capture at the end of evaluation, and a shift that survives a "
+        "long reset counted in R7. DR-0007 samples 5 ps before the falling ramp.")
     add("")
     add("**Scope.** Schematic netlist, noise and mismatch off, at the sampled supplies, "
         "temperatures, corners, common modes (0.500, 0.600, 0.700 V) and source sizes "
@@ -116,19 +93,10 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add(f"- **{len(valued)} of {len(units)} units have an R7 value.** "
         f"{len(withheld)} are withheld and listed with the reason under "
         "[Withheld units](#withheld-units). A withheld unit is not a pass.")
-    if withheld:
-        close = ("bracket", "no probe decided")
-        unclosed = [k for k, u in withheld.items()
-                    if u["withheld"] and all(w.split(": ")[-1].startswith(close)
-                                             or "run missing" in w for w in u["withheld"])]
-        others = [k for k in withheld if k not in unclosed]
-        add(f"- Of the withheld units, {len(unclosed)} have no bracket that closes and no "
-            "other reason: probes within 2 µV of the threshold had not reached the rails at "
-            "capture, or the finders at ±20 µV both lie on one side of it. That is decision "
-            "time, which R3 grades; such a unit says nothing about a threshold change. "
-            + (f"The other {len(others)} fail a qualification or control check: "
-               f"{', '.join(f'`{k}`' for k in others)}." if others else
-               "No unit fails a qualification or control check."))
+    incomplete = sum(u["memory"] is None or u["long"] is None for u in units.values())
+    if incomplete:
+        add(f"- {incomplete} units lack a complete, successful pair of runs. "
+            "Missing readings cannot establish unresolved decisions.")
     if valued:
         ls, us = [u["L_uv"] for u in valued.values()], [u["U_uv"] for u in valued.values()]
         worst = max(valued, key=lambda k: valued[k]["U_uv"])
@@ -180,10 +148,13 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
         widths = [valued[k]["memory"]["dis"]["width_uv"] for k in wide]
         add(f"- {len(wide)} valued units pass the disturbance control on an interval wider "
             f"than {results['max_width_uv']:g} µV ({span(widths)} µV), marked `yes*` below and "
-            "`disturbed_wide` in `results.json`. Every probe of such an interval resolved, "
-            "with one low-to-high transition; its `L` is a bound whatever its width. The "
+            "`disturbed_wide` in `results.json`. Each interval has one resolved "
+            "low-to-high transition. Its `L` is a bound whatever its width. The "
             "width limit is for the three graded brackets, whose uncertainty enters R8. "
             "Under DR-0007 as first written these units would be withheld.")
+    add("- The delayed reference and both conditioned histories share the same S1 age "
+        "at the probe (43.75 ns). Only the repeat check uses the nominal reference "
+        "of the long run (12.5 ns).")
     for key, title in (("long_neg", "negative"), ("long_pos", "positive")):
         got = [u["controls"][key] for u in units.values() if u["controls"].get(key)]
         zero = sum(1 for g in got if g["L"] == 0)
@@ -219,9 +190,10 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
             if p["level_uv"] is not None and p["programmed_uv"] is not None]
     times = [p["resolve_ns"] - (rm.times(h, 0 if p["arm"][-2] == "f" else 1)["t0"])
              for _, h, p in probes if p["resolve_ns"] is not None]
-    add(f"- {len(probes)} probes ran. {len(failed)} failed a qualification check "
-        "(clock, initialisation, preceding pin level and decision, outputs holding that "
-        "decision before the next rise, sources still, pins, reset). The checks are those "
+    add(f"- {len(probes)} probes had complete measurements. {len(failed)} failed a qualification check "
+        "(initialisation, preceding pin level and decision, both outputs holding the "
+        "decision and both latch nodes reset before each subsequent rise, sources still, "
+        "pins). The checks are those "
         "of DR-0007, read from each probe's own waveforms.")
     add(f"- {len(resolved)} probes resolved high or low by capture; "
         f"{len(probes) - len(resolved) - len(failed)} did not. {len(kept)} of the resolved "
@@ -270,14 +242,7 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     if not withheld:
         add("None.")
     else:
-        reasons: dict[str, list[str]] = {}
-        for key, u in withheld.items():
-            for why in u["withheld"]:
-                # group by the rule that failed, not by the instance or the number in it
-                head = why.split(":")[0] if why.count(":") else why
-                reasons.setdefault(head, []).append(key)
-        add("Units are named `corner/°C/VDD/C_s/V_CM`. A unit can appear under more than "
-            "one reason.")
+        add("Units are named `corner/°C/VDD/C_s/V_CM`.")
         add("")
         add("| unit | reasons |")
         add("|---|---|")
@@ -300,8 +265,9 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("PYTHONPATH=sim python3 sim/kltsim/reset_memory.py grade $C")
     add("```")
     add("")
-    add("The grader refuses to overwrite a record. To re-read this campaign, copy its "
-        "directory without `results.json` and grade the copy.")
+    add("The grader refuses to overwrite either output. To re-read this campaign, copy its "
+        "directory under a new name without `results.json` and grade the copy. Include "
+        "`artifacts/<run>/batch-run-history.json` for any resumed jobs.")
     add("")
     add("## Provenance")
     add("")
@@ -318,7 +284,7 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
     add("|---|---|---|---|---|---|---|---|")
     for run, p in prov.items():
         add(f"| `{run}` | {p['corners']} | {p['errored']} | {p['engine']} | {p['klt']} "
-            f"| `{p['pdk']}` | `{p['ran_netlist_sha256']}` | {len(p['jobs'])} |")
+            f"| `{p['pdk']}` | `{p['ran_netlist_sha256']}` | {len(results['worker_jobs'][run])} |")
     add("")
     add("| file | sha256 |")
     add("|---|---|")
@@ -335,11 +301,5 @@ def write(campaign: Path, envelopes: dict, results: dict) -> int:
         "digits show (about 1.5 µV for a source near 0.5 V). Below that it rests on the "
         "trim being measured off.")
     add("- The mirrored initialisation (`dout` high before the preceding strobe) was not run.")
-    add("- The latch nodes at the end of `S1`: the deck reads the outputs there, and the "
-        "latch nodes from the rise of `S2` or `S3` on. The chain the consumer asks for, a "
-        "low node that rises in reset and falls again in the next evaluation, is read for "
-        "`S2` to `S3`; for `S1` to `S3` in the reference its first link is the outputs.")
     add("- No verdict for R7 or R8. #26 forms the sum.")
-    record.write_text("\n".join(out) + "\n")
-    print(record)
-    return 0
+    return "\n".join(out) + "\n"
